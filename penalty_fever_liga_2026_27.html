@@ -1,0 +1,4272 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+<meta name="theme-color" content="#060913">
+<title>Penalty Fever — Carrera Liga 2026/27</title>
+<style>
+  :root {
+    --bg-0: #060913;
+    --bg-1: #0d1527;
+    --bg-2: #15223d;
+    --glass: rgba(16, 25, 46, 0.82);
+    --glass-strong: rgba(11, 18, 34, 0.94);
+    --border: rgba(255, 255, 255, 0.11);
+    --text: #f3f6fc;
+    --muted: #93a3c0;
+    --accent: #22c55e;
+    --accent-2: #3b82f6;
+    --gold: #f59e0b;
+    --danger: #ef4444;
+    --champions: #3b82f6;
+    --europa: #f97316;
+    --conference: #10b981;
+    --promo: #22c55e;
+    --playoff: #38bdf8;
+    --relegation: #ef4444;
+    --radius: 16px;
+    --safe-top: env(safe-area-inset-top, 0px);
+    --safe-bottom: env(safe-area-inset-bottom, 0px);
+    --safe-left: env(safe-area-inset-left, 0px);
+    --safe-right: env(safe-area-inset-right, 0px);
+  }
+
+  * {
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  html, body {
+    min-height: 100dvh;
+    background: radial-gradient(circle at 50% 0%, #162647 0%, var(--bg-0) 68%);
+    color: var(--text);
+    font-family: system-ui, -apple-system, 'Segoe UI', Roboto, Ubuntu, sans-serif;
+    overscroll-behavior: none;
+    overflow-x: hidden;
+  }
+
+  body.in-match {
+    height: 100dvh;
+    overflow: hidden;
+    user-select: none;
+    -webkit-user-select: none;
+  }
+
+  button {
+    font-family: inherit;
+    cursor: pointer;
+    border: none;
+    color: inherit;
+    min-height: 44px;
+    transition: transform 0.12s ease, background 0.18s ease, box-shadow 0.18s ease, opacity 0.18s ease;
+    touch-action: manipulation;
+  }
+  button:active:not(:disabled) { transform: scale(0.97); }
+  button:disabled { opacity: 0.42; cursor: not-allowed; }
+
+  .app-shell {
+    max-width: 1180px;
+    margin: 0 auto;
+    padding: calc(10px + var(--safe-top)) calc(12px + var(--safe-right)) calc(24px + var(--safe-bottom)) calc(12px + var(--safe-left));
+    min-height: 100dvh;
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+  }
+
+  body.in-match .app-shell {
+    height: 100dvh;
+    max-width: 100%;
+    padding: calc(6px + var(--safe-top)) calc(8px + var(--safe-right)) calc(8px + var(--safe-bottom)) calc(8px + var(--safe-left));
+    gap: 6px;
+  }
+
+  .topbar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    padding: 8px 14px;
+    background: var(--glass);
+    backdrop-filter: blur(14px);
+    -webkit-backdrop-filter: blur(14px);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    box-shadow: 0 10px 28px rgba(0, 0, 0, 0.34);
+    flex-shrink: 0;
+  }
+
+  body.in-match .topbar {
+    display: none;
+  }
+
+  .brand {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    cursor: pointer;
+    min-height: 44px;
+  }
+  .brand-ball {
+    width: 36px;
+    height: 36px;
+    border-radius: 50%;
+    background: radial-gradient(circle at 30% 30%, #ffffff, #cbd5e1 65%, #64748b);
+    display: grid;
+    place-items: center;
+    box-shadow: 0 0 18px rgba(34, 197, 94, 0.45);
+    font-size: 19px;
+    flex-shrink: 0;
+  }
+  .brand h1 {
+    font-size: 1.05rem;
+    font-weight: 900;
+    letter-spacing: 0.3px;
+    line-height: 1.08;
+  }
+  .brand span {
+    display: block;
+    font-size: 0.68rem;
+    color: var(--accent);
+    font-weight: 800;
+    letter-spacing: 1px;
+    text-transform: uppercase;
+  }
+
+  .topbar-actions {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    flex-wrap: wrap;
+    justify-content: flex-end;
+  }
+
+  .icon-btn {
+    background: rgba(255, 255, 255, 0.08);
+    border: 1px solid rgba(255, 255, 255, 0.13);
+    border-radius: 12px;
+    padding: 8px 12px;
+    font-size: 0.84rem;
+    font-weight: 700;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+  }
+  .icon-btn:hover { background: rgba(255, 255, 255, 0.16); }
+
+  .glass-card {
+    background: var(--glass);
+    backdrop-filter: blur(14px);
+    -webkit-backdrop-filter: blur(14px);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 16px;
+    box-shadow: 0 14px 36px rgba(0, 0, 0, 0.36);
+  }
+
+  .btn-primary {
+    background: linear-gradient(135deg, #22c55e, #15803d);
+    color: #fff;
+    padding: 12px 20px;
+    border-radius: 13px;
+    font-weight: 800;
+    font-size: 0.94rem;
+    letter-spacing: 0.2px;
+    box-shadow: 0 8px 22px rgba(34, 197, 94, 0.34);
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+  }
+  .btn-primary:hover:not(:disabled) { filter: brightness(1.07); }
+
+  .btn-secondary {
+    background: linear-gradient(135deg, #2563eb, #1d4ed8);
+    color: #fff;
+    padding: 12px 20px;
+    border-radius: 13px;
+    font-weight: 800;
+    font-size: 0.92rem;
+    box-shadow: 0 8px 22px rgba(37, 99, 235, 0.3);
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+  }
+  .btn-secondary:hover:not(:disabled) { filter: brightness(1.08); }
+
+  .btn-gold {
+    background: linear-gradient(135deg, #f59e0b, #d97706);
+    color: #0b1120;
+    padding: 12px 20px;
+    border-radius: 13px;
+    font-weight: 900;
+    font-size: 0.94rem;
+    box-shadow: 0 8px 22px rgba(245, 158, 11, 0.35);
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+  }
+
+  .btn-ghost {
+    background: rgba(255, 255, 255, 0.07);
+    border: 1px solid rgba(255, 255, 255, 0.14);
+    padding: 10px 15px;
+    border-radius: 12px;
+    font-weight: 700;
+    font-size: 0.86rem;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+  }
+  .btn-ghost:hover:not(:disabled) { background: rgba(255, 255, 255, 0.15); }
+
+  .btn-danger {
+    background: rgba(239, 68, 68, 0.16);
+    border: 1px solid rgba(239, 68, 68, 0.45);
+    color: #fca5a5;
+    padding: 10px 14px;
+    border-radius: 12px;
+    font-weight: 700;
+    font-size: 0.86rem;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+  }
+  .btn-danger:hover:not(:disabled) { background: rgba(239, 68, 68, 0.28); color: #fff; }
+
+  .view { display: none; animation: fadeIn 0.2s ease; }
+  .view.active { display: block; }
+  @keyframes fadeIn {
+    from { opacity: 0; transform: translateY(5px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+
+  .hero {
+    text-align: center;
+    padding: 28px 18px;
+    background: linear-gradient(160deg, rgba(22, 39, 74, 0.9), rgba(10, 17, 34, 0.92));
+    border: 1px solid var(--border);
+    border-radius: 22px;
+    position: relative;
+    overflow: hidden;
+  }
+  .hero::before {
+    content: "";
+    position: absolute;
+    inset: -50% -20% auto;
+    height: 240px;
+    background: radial-gradient(ellipse, rgba(34, 197, 94, 0.22), transparent 70%);
+    pointer-events: none;
+  }
+  .hero-badge {
+    display: inline-block;
+    padding: 5px 13px;
+    border-radius: 999px;
+    background: rgba(34, 197, 94, 0.15);
+    border: 1px solid rgba(34, 197, 94, 0.36);
+    color: #86efac;
+    font-size: 0.75rem;
+    font-weight: 800;
+    letter-spacing: 0.7px;
+    text-transform: uppercase;
+    margin-bottom: 12px;
+  }
+  .hero h2 {
+    font-size: clamp(1.65rem, 5vw, 2.85rem);
+    font-weight: 900;
+    letter-spacing: -0.5px;
+    margin-bottom: 8px;
+  }
+  .hero p {
+    color: var(--muted);
+    max-width: 640px;
+    margin: 0 auto 22px;
+    line-height: 1.5;
+    font-size: 0.94rem;
+  }
+  .hero-actions {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 10px;
+  }
+  .hero-actions button { min-width: 195px; flex: 1 1 195px; max-width: 260px; }
+
+  .saved-banner {
+    margin: 18px auto 0;
+    max-width: 640px;
+    padding: 13px 16px;
+    border-radius: 14px;
+    background: rgba(34, 197, 94, 0.11);
+    border: 1px solid rgba(34, 197, 94, 0.34);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    flex-wrap: wrap;
+    text-align: left;
+  }
+  .saved-info { display: flex; align-items: center; gap: 11px; }
+  .saved-info strong { display: block; font-size: 0.94rem; }
+  .saved-info small { color: var(--muted); font-size: 0.8rem; }
+
+  .feature-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+    gap: 12px;
+    margin-top: 14px;
+  }
+  .feature-box {
+    background: var(--glass);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    padding: 14px;
+  }
+  .feature-box h4 { font-size: 0.92rem; margin-bottom: 5px; color: #e2e8f0; }
+  .feature-box p { font-size: 0.82rem; color: var(--muted); line-height: 1.45; }
+
+  .section-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 10px;
+    margin-bottom: 14px;
+  }
+  .section-header h3 { font-size: 1.2rem; font-weight: 900; }
+
+  .segmented {
+    display: inline-flex;
+    background: rgba(0, 0, 0, 0.32);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 3px;
+    gap: 3px;
+    flex-wrap: wrap;
+  }
+  .segmented button {
+    background: transparent;
+    padding: 8px 13px;
+    min-height: 38px;
+    border-radius: 9px;
+    font-size: 0.82rem;
+    font-weight: 700;
+    color: var(--muted);
+  }
+  .segmented button.active {
+    background: var(--accent-2);
+    color: #fff;
+    box-shadow: 0 4px 12px rgba(59, 130, 246, 0.35);
+  }
+
+  .setup-controls {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 14px;
+    align-items: flex-end;
+    justify-content: space-between;
+    margin-bottom: 14px;
+  }
+
+  .team-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(162px, 1fr));
+    gap: 8px;
+    max-height: 44dvh;
+    overflow-y: auto;
+    padding-right: 4px;
+    -webkit-overflow-scrolling: touch;
+  }
+  .team-card {
+    background: rgba(255, 255, 255, 0.04);
+    border: 1.5px solid rgba(255, 255, 255, 0.09);
+    border-radius: 12px;
+    padding: 10px;
+    display: flex;
+    align-items: center;
+    gap: 9px;
+    text-align: left;
+  }
+  .team-card:hover { background: rgba(255, 255, 255, 0.09); border-color: rgba(255, 255, 255, 0.24); }
+  .team-card.selected {
+    background: rgba(34, 197, 94, 0.16);
+    border-color: var(--accent);
+    box-shadow: 0 0 0 2px rgba(34, 197, 94, 0.25);
+  }
+  .team-card-info { min-width: 0; flex: 1; }
+  .team-card-name {
+    font-size: 0.84rem;
+    font-weight: 700;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .team-card-meta {
+    font-size: 0.7rem;
+    color: var(--muted);
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    margin-top: 2px;
+  }
+
+  .setup-footer {
+    margin-top: 14px;
+    padding-top: 14px;
+    border-top: 1px solid var(--border);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 10px;
+  }
+
+  .quick-match-cols {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 14px;
+  }
+  @media (max-width: 820px) {
+    .quick-match-cols { grid-template-columns: 1fr; }
+  }
+  .quick-col {
+    background: rgba(0, 0, 0, 0.22);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    padding: 12px;
+  }
+  .quick-col-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-bottom: 10px;
+  }
+
+  /* LEAGUE HUB */
+  .league-top {
+    display: grid;
+    grid-template-columns: 1.3fr 1fr;
+    gap: 12px;
+    margin-bottom: 12px;
+  }
+  @media (max-width: 860px) {
+    .league-top { grid-template-columns: 1fr; }
+  }
+
+  .next-match-card {
+    background: linear-gradient(135deg, rgba(22, 41, 78, 0.9), rgba(13, 22, 42, 0.94));
+    border: 1px solid rgba(59, 130, 246, 0.34);
+    border-radius: var(--radius);
+    padding: 16px;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    gap: 12px;
+  }
+  .next-match-card.playoff-card {
+    background: linear-gradient(135deg, rgba(92, 52, 12, 0.88), rgba(20, 26, 48, 0.95));
+    border-color: rgba(245, 158, 11, 0.55);
+  }
+  .matchup-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-around;
+    gap: 10px;
+    padding: 6px 0;
+  }
+  .matchup-team {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 5px;
+    text-align: center;
+    flex: 1;
+    min-width: 0;
+  }
+  .matchup-team strong { font-size: 0.92rem; line-height: 1.2; }
+  .matchup-team span { font-size: 0.7rem; color: var(--muted); text-transform: uppercase; letter-spacing: 0.6px; }
+  .vs-pill {
+    padding: 5px 11px;
+    border-radius: 999px;
+    background: rgba(255, 255, 255, 0.08);
+    font-weight: 900;
+    font-size: 0.82rem;
+    color: var(--gold);
+    flex-shrink: 0;
+  }
+
+  .club-summary-card {
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    gap: 10px;
+  }
+  .club-stats-mini {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 7px;
+  }
+  .stat-pill {
+    background: rgba(255, 255, 255, 0.05);
+    border: 1px solid var(--border);
+    border-radius: 11px;
+    padding: 8px 4px;
+    text-align: center;
+  }
+  .stat-pill strong { display: block; font-size: 1.05rem; font-weight: 900; }
+  .stat-pill span { font-size: 0.68rem; color: var(--muted); text-transform: uppercase; }
+
+  .tabs-bar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 10px;
+    margin-bottom: 12px;
+  }
+
+  /* TABLE WITH STICKY TEAM COL ON MOBILE */
+  .table-wrap {
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+    border-radius: 12px;
+    border: 1px solid var(--border);
+    background: rgba(6, 10, 22, 0.45);
+  }
+  table.standings {
+    width: 100%;
+    border-collapse: separate;
+    border-spacing: 0;
+    font-size: 0.84rem;
+    min-width: 580px;
+  }
+  table.standings th {
+    background: #0c1426;
+    color: var(--muted);
+    font-weight: 800;
+    text-transform: uppercase;
+    font-size: 0.7rem;
+    letter-spacing: 0.5px;
+    padding: 10px 7px;
+    text-align: center;
+    border-bottom: 1px solid var(--border);
+  }
+  table.standings td {
+    padding: 9px 7px;
+    text-align: center;
+    border-top: 1px solid rgba(255, 255, 255, 0.06);
+    background: transparent;
+  }
+  table.standings th.sticky-pos,
+  table.standings td.sticky-pos {
+    position: sticky;
+    left: 0;
+    z-index: 3;
+    width: 38px;
+    min-width: 38px;
+    background: #0d1527;
+  }
+  table.standings th.col-team,
+  table.standings td.col-team {
+    position: sticky;
+    left: 38px;
+    z-index: 3;
+    text-align: left;
+    padding-left: 8px;
+    padding-right: 10px;
+    min-width: 155px;
+    max-width: 195px;
+    background: #0d1527;
+    box-shadow: 4px 0 10px rgba(0, 0, 0, 0.25);
+  }
+  table.standings th.sticky-pos,
+  table.standings th.col-team {
+    background: #0b1222;
+    z-index: 4;
+  }
+  table.standings tr.user-row td {
+    background: rgba(34, 197, 94, 0.16);
+    font-weight: 800;
+  }
+  table.standings tr.user-row td.sticky-pos,
+  table.standings tr.user-row td.col-team {
+    background: #122d26;
+  }
+  table.standings td.col-pts { font-weight: 900; color: #fff; font-size: 0.92rem; }
+  .pos-cell { font-weight: 800; position: relative; }
+  .zone-bar {
+    position: absolute;
+    left: 0;
+    top: 2px;
+    bottom: 2px;
+    width: 4px;
+    border-radius: 0 4px 4px 0;
+  }
+  .z-champions { background: var(--champions); }
+  .z-europa { background: var(--europa); }
+  .z-conference { background: var(--conference); }
+  .z-promo { background: var(--promo); }
+  .z-playoff { background: var(--playoff); }
+  .z-relegation { background: var(--relegation); }
+
+  .team-cell-flex {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    min-width: 0;
+  }
+  .team-cell-flex span {
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .legend {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 12px;
+    margin-top: 10px;
+    font-size: 0.76rem;
+    color: var(--muted);
+  }
+  .legend-item { display: inline-flex; align-items: center; gap: 5px; }
+  .legend-dot { width: 10px; height: 10px; border-radius: 3px; }
+
+  .round-nav {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 10px;
+    margin-bottom: 12px;
+  }
+  .round-nav strong { font-size: 0.96rem; min-width: 145px; text-align: center; }
+
+  .fixtures-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(275px, 1fr));
+    gap: 8px;
+  }
+  .fixture-item {
+    background: rgba(255, 255, 255, 0.04);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 9px 10px;
+    display: grid;
+    grid-template-columns: 1fr auto 1fr;
+    align-items: center;
+    gap: 7px;
+    font-size: 0.82rem;
+  }
+  .fixture-item.user-fixture {
+    border-color: rgba(34, 197, 94, 0.6);
+    background: rgba(34, 197, 94, 0.11);
+  }
+  .fix-team { display: flex; align-items: center; gap: 6px; min-width: 0; }
+  .fix-team.home { justify-content: flex-end; text-align: right; }
+  .fix-team span { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .fix-score {
+    background: rgba(0, 0, 0, 0.44);
+    border-radius: 8px;
+    padding: 4px 9px;
+    font-weight: 900;
+    font-size: 0.84rem;
+    min-width: 50px;
+    text-align: center;
+  }
+
+  .history-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(270px, 1fr));
+    gap: 10px;
+  }
+  .history-card {
+    background: rgba(255, 255, 255, 0.04);
+    border: 1px solid var(--border);
+    border-radius: 13px;
+    padding: 13px;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+  .history-card-head {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    font-weight: 800;
+    font-size: 0.9rem;
+    color: var(--gold);
+  }
+
+  /* SAVE SLOTS */
+  .slots-grid {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    text-align: left;
+    margin: 12px 0;
+  }
+  .slot-card {
+    background: rgba(255, 255, 255, 0.05);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    padding: 12px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    flex-wrap: wrap;
+  }
+  .slot-meta {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    min-width: 0;
+    flex: 1;
+  }
+  .slot-meta strong { display: block; font-size: 0.9rem; }
+  .slot-meta small { display: block; font-size: 0.76rem; color: var(--muted); }
+  .slot-actions { display: flex; gap: 6px; flex-wrap: wrap; }
+  .slot-actions button { padding: 8px 12px; min-height: 40px; font-size: 0.8rem; }
+
+  /* MATCH FULL-VIEWPORT MOBILE-FIRST LAYOUT */
+  #view-match.active {
+    display: flex;
+    flex-direction: column;
+    flex: 1;
+    min-height: 0;
+    gap: 6px;
+    max-width: 1080px;
+    width: 100%;
+    margin: 0 auto;
+  }
+
+  .match-hud {
+    background: var(--glass-strong);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    padding: 7px 10px;
+    display: grid;
+    grid-template-columns: 1fr auto 1fr;
+    align-items: center;
+    gap: 8px;
+    flex-shrink: 0;
+  }
+  .hud-side { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+  .hud-side.right { align-items: flex-end; }
+  .hud-team-line { display: flex; align-items: center; gap: 6px; min-width: 0; }
+  .hud-side.right .hud-team-line { flex-direction: row-reverse; }
+  .hud-abbr { font-weight: 900; font-size: 0.92rem; letter-spacing: 0.5px; }
+  .hud-fullname { font-size: 0.75rem; color: var(--muted); display: none; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  @media (min-width: 720px) { .hud-fullname { display: inline; } }
+  .hud-dots { display: flex; gap: 4px; flex-wrap: wrap; }
+  .kick-dot {
+    width: 11px;
+    height: 11px;
+    border-radius: 50%;
+    background: rgba(255, 255, 255, 0.16);
+    border: 1.5px solid rgba(255, 255, 255, 0.25);
+  }
+  .kick-dot.goal { background: #22c55e; border-color: #86efac; box-shadow: 0 0 7px rgba(34, 197, 94, 0.7); }
+  .kick-dot.miss { background: #ef4444; border-color: #fca5a5; box-shadow: 0 0 7px rgba(239, 68, 68, 0.6); }
+  .kick-dot.current { border-color: #f59e0b; background: rgba(245, 158, 11, 0.35); transform: scale(1.18); }
+
+  .hud-center { text-align: center; padding: 0 4px; }
+  .hud-score { font-size: clamp(1.3rem, 4.2vw, 2rem); font-weight: 900; letter-spacing: 2px; line-height: 1; }
+  .hud-meta { font-size: 0.66rem; color: var(--gold); font-weight: 800; text-transform: uppercase; letter-spacing: 0.5px; margin-top: 3px; }
+
+  .canvas-stage {
+    position: relative;
+    flex: 1;
+    min-height: 220px;
+    width: 100%;
+    background: #06101f;
+    border-radius: 16px;
+    overflow: hidden;
+    border: 1px solid rgba(255, 255, 255, 0.14);
+    box-shadow: 0 14px 40px rgba(0, 0, 0, 0.55);
+    touch-action: none;
+    user-select: none;
+  }
+  #game-canvas {
+    display: block;
+    width: 100%;
+    height: 100%;
+    cursor: crosshair;
+    touch-action: none;
+  }
+
+  .match-controls-bar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    background: var(--glass-strong);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    padding: 8px 10px;
+    flex-shrink: 0;
+  }
+  .turn-hint {
+    font-size: 0.84rem;
+    color: #e2e8f0;
+    font-weight: 600;
+    line-height: 1.3;
+    flex: 1;
+  }
+  .turn-hint span { color: var(--accent); font-weight: 800; }
+  .match-btn-group { display: flex; gap: 6px; align-items: center; flex-shrink: 0; }
+
+  .shoot-action-btn {
+    min-height: 52px;
+    min-width: 168px;
+    font-size: 0.96rem;
+    padding: 12px 20px;
+    border-radius: 14px;
+  }
+
+  @media (max-width: 640px) {
+    .match-controls-bar {
+      flex-direction: column;
+      align-items: stretch;
+      padding: 8px;
+      gap: 7px;
+    }
+    .turn-hint { text-align: center; font-size: 0.8rem; }
+    .match-btn-group { width: 100%; }
+    .shoot-action-btn { flex: 1; min-height: 54px; font-size: 1rem; }
+  }
+
+  @media (max-height: 500px) and (orientation: landscape) {
+    .match-hud { padding: 4px 8px; }
+    .hud-score { font-size: 1.2rem; }
+    .match-controls-bar { flex-direction: row; padding: 5px 8px; }
+    .shoot-action-btn { min-height: 44px; padding: 8px 16px; }
+  }
+
+  /* MODALS & TOAST */
+  .modal-backdrop {
+    position: fixed;
+    inset: 0;
+    background: rgba(3, 7, 18, 0.82);
+    backdrop-filter: blur(8px);
+    -webkit-backdrop-filter: blur(8px);
+    display: none;
+    align-items: center;
+    justify-content: center;
+    padding: 14px;
+    z-index: 120;
+  }
+  .modal-backdrop.open { display: flex; }
+  .modal-box {
+    width: 100%;
+    max-width: 540px;
+    background: linear-gradient(160deg, #13213e, #0b1325);
+    border: 1px solid rgba(255, 255, 255, 0.16);
+    border-radius: 20px;
+    padding: 20px;
+    box-shadow: 0 24px 60px rgba(0, 0, 0, 0.68);
+    text-align: center;
+    max-height: 90dvh;
+    overflow-y: auto;
+    -webkit-overflow-scrolling: touch;
+  }
+  .modal-box h3 { font-size: 1.35rem; font-weight: 900; margin-bottom: 6px; }
+  .modal-box p { color: var(--muted); font-size: 0.9rem; line-height: 1.48; margin-bottom: 14px; }
+  .modal-actions {
+    display: flex;
+    justify-content: center;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-top: 14px;
+  }
+  .modal-score-big {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 16px;
+    margin: 12px 0;
+    padding: 12px;
+    border-radius: 14px;
+    background: rgba(0, 0, 0, 0.3);
+  }
+  .modal-score-num { font-size: 2.2rem; font-weight: 900; }
+  .mini-results-list {
+    text-align: left;
+    margin-top: 10px;
+    max-height: 170px;
+    overflow-y: auto;
+    border-top: 1px solid var(--border);
+    padding-top: 8px;
+    font-size: 0.78rem;
+  }
+  .mini-res-row {
+    display: flex;
+    justify-content: space-between;
+    gap: 8px;
+    padding: 4px 6px;
+    border-radius: 6px;
+  }
+  .mini-res-row:nth-child(odd) { background: rgba(255, 255, 255, 0.03); }
+
+  .summary-pill-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+    text-align: left;
+    margin: 10px 0;
+  }
+  @media (max-width: 480px) {
+    .summary-pill-grid { grid-template-columns: 1fr; }
+  }
+  .summary-box {
+    background: rgba(0, 0, 0, 0.28);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 10px;
+    font-size: 0.8rem;
+  }
+  .summary-box h5 {
+    font-size: 0.72rem;
+    text-transform: uppercase;
+    letter-spacing: 0.6px;
+    color: var(--muted);
+    margin-bottom: 6px;
+  }
+  .summary-team-line {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    padding: 2px 0;
+    font-weight: 700;
+  }
+
+  .toast {
+    position: fixed;
+    left: 50%;
+    bottom: calc(18px + var(--safe-bottom));
+    transform: translate(-50%, 24px);
+    background: rgba(15, 23, 42, 0.96);
+    border: 1px solid rgba(34, 197, 94, 0.5);
+    color: #fff;
+    padding: 11px 18px;
+    border-radius: 12px;
+    font-size: 0.86rem;
+    font-weight: 700;
+    box-shadow: 0 12px 30px rgba(0, 0, 0, 0.5);
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.22s ease, transform 0.22s ease;
+    z-index: 200;
+    max-width: 92vw;
+    text-align: center;
+  }
+  .toast.show { opacity: 1; transform: translate(-50%, 0); }
+
+  .shield-svg {
+    flex-shrink: 0;
+    display: block;
+    filter: drop-shadow(0 2px 4px rgba(0, 0, 0, 0.4));
+  }
+</style>
+</head>
+<body>
+<div class="app-shell">
+  <header class="topbar">
+    <div class="brand" id="btn-brand-home">
+      <div class="brand-ball">⚽</div>
+      <div>
+        <h1>PENALTY FEVER</h1>
+        <span>Carrera 2026/27</span>
+      </div>
+    </div>
+    <div class="topbar-actions">
+      <button class="icon-btn" id="btn-nav-league" style="display:none;">🏆 Mi Carrera</button>
+      <button class="icon-btn" id="btn-open-saves">💾 Guardados</button>
+      <button class="icon-btn" id="btn-sound" aria-label="Silenciar o activar sonido">🔊</button>
+    </div>
+  </header>
+
+  <!-- INICIO -->
+  <section id="view-home" class="view active">
+    <div class="hero">
+      <div class="hero-badge">Temporada 2026/27+ · 52 Clubes · Móvil y PC</div>
+      <h2>Carrera de Penaltis 2026/27</h2>
+      <p>Lleva a tu club de Segunda a la gloria en Primera, disputa Playoffs de ascenso con muerte súbita, controla cada disparo y estirada táctil y guarda tu progreso en ranuras o archivo JSON.</p>
+      <div class="hero-actions">
+        <button class="btn-primary" id="btn-start-new-league">🏆 Nueva Carrera</button>
+        <button class="btn-secondary" id="btn-open-quick">⚡ Partido Rápido</button>
+        <button class="btn-ghost" id="btn-home-saves">💾 Cargar / Exportar</button>
+      </div>
+      <div id="saved-league-box" class="saved-banner" style="display:none;">
+        <div class="saved-info">
+          <div id="saved-shield"></div>
+          <div>
+            <strong id="saved-title">Carrera en curso</strong>
+            <small id="saved-subtitle">Temporada 2026/27</small>
+          </div>
+        </div>
+        <button class="btn-primary" id="btn-continue-league" style="padding:10px 18px;font-size:0.88rem;">▶ Continuar</button>
+      </div>
+    </div>
+
+    <div class="feature-grid">
+      <div class="feature-box">
+        <h4>📱 Optimizado para Móvil</h4>
+        <p>Pantalla completa sin scroll durante el partido, botón ergonómico para el pulgar al chutar y toque directo sobre la portería para estirarte como portero.</p>
+      </div>
+      <div class="feature-box">
+        <h4>🏃 Físicas Articuladas + Red 3D</h4>
+        <p>Lanzador con carrera curva y seguimiento corporal, portero balístico con vuelo y deslizamiento en el césped, efecto Magnus y red masa-muelle deformable.</p>
+      </div>
+      <div class="feature-box">
+        <h4>📈 Ascensos, Descensos y Playoff</h4>
+        <p>Primera y Segunda corren en paralelo cada curso con Playoff de ascenso, pool de Primera RFEF, regla de filiales y palmarés histórico multitemporada.</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- CONFIGURACIÓN CARRERA -->
+  <section id="view-league-setup" class="view">
+    <div class="glass-card">
+      <div class="section-header">
+        <h3>Nueva Carrera 2026/27</h3>
+        <button class="btn-ghost" id="btn-back-home-1">← Volver</button>
+      </div>
+      <div class="setup-controls">
+        <div>
+          <div style="font-size:0.74rem;color:var(--muted);margin-bottom:5px;font-weight:800;text-transform:uppercase;">División Inicial</div>
+          <div class="segmented" id="setup-div-seg">
+            <button class="active" data-div="primera">Primera (20)</button>
+            <button data-div="segunda">Segunda (22)</button>
+          </div>
+        </div>
+        <div>
+          <div style="font-size:0.74rem;color:var(--muted);margin-bottom:5px;font-weight:800;text-transform:uppercase;">Calendario</div>
+          <div class="segmented" id="setup-format-seg">
+            <button class="active" data-fmt="single">Una vuelta</button>
+            <button data-fmt="double">Ida y vuelta</button>
+          </div>
+        </div>
+      </div>
+
+      <div id="league-team-grid" class="team-grid"></div>
+
+      <div class="setup-footer">
+        <div id="league-selected-preview" style="display:flex;align-items:center;gap:10px;font-weight:700;color:var(--muted);">
+          Selecciona tu club para empezar
+        </div>
+        <button class="btn-primary" id="btn-confirm-league" disabled>Comenzar Temporada →</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- HUB CARRERA -->
+  <section id="view-league-hub" class="view">
+    <div class="league-top">
+      <div class="next-match-card" id="hub-match-card">
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;">
+          <span id="hub-division-badge" style="font-size:0.75rem;font-weight:900;color:var(--accent);text-transform:uppercase;letter-spacing:0.7px;">LaLiga EA Sports</span>
+          <span id="hub-round-badge" style="font-size:0.8rem;font-weight:800;color:var(--muted);">Jornada 1</span>
+        </div>
+        <div class="matchup-row" id="hub-next-matchup"></div>
+        <div style="display:flex;gap:8px;justify-content:center;flex-wrap:wrap;">
+          <button class="btn-primary" id="btn-play-round" style="flex:1;min-width:190px;">⚽ Jugar Partido</button>
+          <button class="btn-gold" id="btn-view-season-summary" style="display:none;flex:1;">🏆 Resumen y Nueva Temporada</button>
+        </div>
+      </div>
+
+      <div class="glass-card club-summary-card">
+        <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;">
+          <div style="display:flex;align-items:center;gap:11px;min-width:0;">
+            <div id="hub-user-shield"></div>
+            <div style="min-width:0;">
+              <strong id="hub-user-name" style="font-size:1.05rem;display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">Equipo</strong>
+              <small id="hub-user-zone" style="color:var(--muted);font-size:0.78rem;">Temporada 2026/27</small>
+            </div>
+          </div>
+          <div style="display:flex;gap:6px;">
+            <button class="btn-ghost" id="btn-hub-saves" style="padding:8px 11px;font-size:0.8rem;">💾 Guardar</button>
+            <button class="btn-danger" id="btn-reset-league" style="padding:8px 11px;font-size:0.8rem;">Nueva</button>
+          </div>
+        </div>
+        <div class="club-stats-mini">
+          <div class="stat-pill"><strong id="stat-pos">-</strong><span>Pos</span></div>
+          <div class="stat-pill"><strong id="stat-pts">0</strong><span>Pts</span></div>
+          <div class="stat-pill"><strong id="stat-record">0-0-0</strong><span>G-E-P</span></div>
+          <div class="stat-pill"><strong id="stat-gd">0</strong><span>DG</span></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="glass-card">
+      <div class="tabs-bar">
+        <div class="segmented" id="hub-tabs">
+          <button class="active" data-tab="standings">📊 Clasificación</button>
+          <button data-tab="fixtures">📅 Jornadas</button>
+          <button data-tab="history">🏅 Palmarés</button>
+        </div>
+        <div class="segmented" id="hub-div-filter">
+          <button class="active" data-div="primera">1ª División</button>
+          <button data-div="segunda">2ª División</button>
+        </div>
+      </div>
+
+      <div id="tab-standings">
+        <div class="table-wrap">
+          <table class="standings">
+            <thead>
+              <tr>
+                <th class="sticky-pos">Pos</th>
+                <th class="col-team">Equipo</th>
+                <th>PJ</th>
+                <th>G</th>
+                <th>E</th>
+                <th>P</th>
+                <th>GF</th>
+                <th>GC</th>
+                <th>DG</th>
+                <th>Pts</th>
+              </tr>
+            </thead>
+            <tbody id="standings-body"></tbody>
+          </table>
+        </div>
+        <div class="legend" id="standings-legend"></div>
+      </div>
+
+      <div id="tab-fixtures" style="display:none;">
+        <div class="round-nav">
+          <button class="btn-ghost" id="btn-prev-round">← Ant</button>
+          <strong id="fixtures-round-label">Jornada 1</strong>
+          <button class="btn-ghost" id="btn-next-round">Sig →</button>
+        </div>
+        <div class="fixtures-grid" id="fixtures-list"></div>
+      </div>
+
+      <div id="tab-history" style="display:none;">
+        <div id="history-content"></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- PARTIDO RÁPIDO -->
+  <section id="view-quick-setup" class="view">
+    <div class="glass-card">
+      <div class="section-header">
+        <h3>Partido Rápido (Muerte Súbita)</h3>
+        <button class="btn-ghost" id="btn-back-home-2">← Volver</button>
+      </div>
+      <div class="quick-match-cols">
+        <div class="quick-col">
+          <div class="quick-col-head">
+            <strong>Tu Equipo</strong>
+            <div class="segmented" id="quick-p1-div">
+              <button class="active" data-div="primera">1ª</button>
+              <button data-div="segunda">2ª</button>
+              <button data-div="rfef">1ª RFEF</button>
+            </div>
+          </div>
+          <div id="quick-p1-grid" class="team-grid" style="max-height:30dvh;"></div>
+        </div>
+        <div class="quick-col">
+          <div class="quick-col-head">
+            <strong>Rival (CPU)</strong>
+            <div class="segmented" id="quick-cpu-div">
+              <button class="active" data-div="primera">1ª</button>
+              <button data-div="segunda">2ª</button>
+              <button data-div="rfef">1ª RFEF</button>
+            </div>
+          </div>
+          <div id="quick-cpu-grid" class="team-grid" style="max-height:30dvh;"></div>
+        </div>
+      </div>
+      <div class="setup-footer">
+        <div id="quick-matchup-preview" style="font-weight:700;color:var(--muted);">Elige ambos equipos</div>
+        <button class="btn-primary" id="btn-start-quick-match" disabled>⚽ Jugar Tanda</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- VISTA PARTIDO FULL-SCREEN -->
+  <section id="view-match" class="view">
+    <div class="match-hud">
+      <div class="hud-side left">
+        <div class="hud-team-line">
+          <div id="hud-home-shield"></div>
+          <span class="hud-abbr" id="hud-home-abbr">LOC</span>
+          <span class="hud-fullname" id="hud-home-name">Local</span>
+        </div>
+        <div class="hud-dots" id="hud-home-dots"></div>
+      </div>
+
+      <div class="hud-center">
+        <div class="hud-score" id="hud-score">0 - 0</div>
+        <div class="hud-meta" id="hud-meta">Tanda · Tiro 1/5</div>
+      </div>
+
+      <div class="hud-side right">
+        <div class="hud-team-line">
+          <div id="hud-away-shield"></div>
+          <span class="hud-abbr" id="hud-away-abbr">VIS</span>
+          <span class="hud-fullname" id="hud-away-name">Visitante</span>
+        </div>
+        <div class="hud-dots" id="hud-away-dots"></div>
+      </div>
+    </div>
+
+    <div class="canvas-stage" id="canvas-stage">
+      <canvas id="game-canvas"></canvas>
+    </div>
+
+    <div class="match-controls-bar">
+      <div class="turn-hint" id="match-hint">Prepárate...</div>
+      <div class="match-btn-group">
+        <button class="btn-primary shoot-action-btn" id="btn-match-action">🎯 Fijar</button>
+        <button class="icon-btn" id="btn-match-sound" aria-label="Sonido">🔊</button>
+        <button class="btn-ghost" id="btn-exit-match" style="padding:10px 12px;">Salir</button>
+      </div>
+    </div>
+  </section>
+</div>
+
+<!-- MODAL CONFIRMACIÓN -->
+<div class="modal-backdrop" id="modal-confirm">
+  <div class="modal-box">
+    <h3 id="confirm-title">Confirmar</h3>
+    <p id="confirm-text"></p>
+    <div class="modal-actions">
+      <button class="btn-ghost" id="confirm-cancel">Cancelar</button>
+      <button class="btn-danger" id="confirm-ok">Confirmar</button>
+    </div>
+  </div>
+</div>
+
+<!-- MODAL GUARDADOS -->
+<div class="modal-backdrop" id="modal-saves">
+  <div class="modal-box">
+    <h3>💾 Gestión de Partidas</h3>
+    <p style="margin-bottom:8px;">Tu carrera se autoguarda tras cada partido. Usa las 3 ranuras manuales o exporta/importa un archivo JSON para llevarla entre móvil y PC.</p>
+    <div class="slots-grid" id="save-slots-list"></div>
+    <div class="modal-actions" style="border-top:1px solid var(--border);padding-top:12px;">
+      <button class="btn-secondary" id="btn-export-json">⬇ Exportar .JSON</button>
+      <button class="btn-ghost" id="btn-import-json">⬆ Importar .JSON</button>
+      <input type="file" id="input-import-json" accept="application/json,.json" style="display:none;">
+      <button class="btn-ghost" id="btn-close-saves">Cerrar</button>
+    </div>
+  </div>
+</div>
+
+<!-- MODAL FIN DE PARTIDO -->
+<div class="modal-backdrop" id="modal-match-end">
+  <div class="modal-box">
+    <h3 id="end-title">Final</h3>
+    <p id="end-subtitle" style="margin-bottom:6px;"></p>
+    <div class="modal-score-big" id="end-score-box"></div>
+    <div id="end-round-results" class="mini-results-list" style="display:none;"></div>
+    <div class="modal-actions" id="end-actions"></div>
+  </div>
+</div>
+
+<!-- MODAL FIN DE TEMPORADA -->
+<div class="modal-backdrop" id="modal-season-end">
+  <div class="modal-box">
+    <div style="font-size:2.3rem;margin-bottom:4px;">🏆</div>
+    <h3 id="season-end-title">Fin de Temporada</h3>
+    <p id="season-end-desc"></p>
+    <div id="season-end-details"></div>
+    <div id="relegated-offer-box" style="display:none;margin-top:12px;text-align:left;">
+      <div style="font-size:0.84rem;font-weight:800;color:var(--gold);margin-bottom:8px;">Tu club descendió a Primera RFEF. Elige un club disponible de Segunda para continuar tu carrera:</div>
+      <div id="relegated-club-grid" class="team-grid" style="max-height:210px;"></div>
+    </div>
+    <div class="modal-actions">
+      <button class="btn-ghost" id="btn-season-close">Ver Tablas</button>
+      <button class="btn-primary" id="btn-season-next">Avanzar a Siguiente Temporada →</button>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+(() => {
+  'use strict';
+
+  const AUTO_KEY = 'pf_career_auto_v2';
+  const SLOT_PREFIX = 'pf_career_slot_v2_';
+  const MUTE_KEY = 'pf_muted_v2';
+
+  const CLUBS_MASTER = {
+    primera: [
+      { id: 'ath', name: 'Athletic Club', abbr: 'ATH', primary: '#d91e2a', secondary: '#ffffff', pattern: 'stripes', shorts: '#111827', socks: '#111827', gk: '#22c55e', rating: 83 },
+      { id: 'atm', name: 'Atlético de Madrid', abbr: 'ATM', primary: '#d61f2c', secondary: '#ffffff', pattern: 'stripes', shorts: '#1d3b8b', socks: '#d61f2c', gk: '#facc15', rating: 87 },
+      { id: 'osa', name: 'CA Osasuna', abbr: 'OSA', primary: '#c8102e', secondary: '#1b2c5c', pattern: 'sleeves', shorts: '#1b2c5c', socks: '#111827', gk: '#38bdf8', rating: 77 },
+      { id: 'ala', name: 'Deportivo Alavés', abbr: 'ALA', primary: '#0056a3', secondary: '#ffffff', pattern: 'stripes', shorts: '#0056a3', socks: '#ffffff', gk: '#f97316', rating: 75 },
+      { id: 'dep', name: 'Deportivo de La Coruña', abbr: 'DEP', primary: '#0055a5', secondary: '#ffffff', pattern: 'stripes', shorts: '#0055a5', socks: '#0055a5', gk: '#a3e635', rating: 76 },
+      { id: 'elc', name: 'Elche CF', abbr: 'ELC', primary: '#ffffff', secondary: '#008c45', pattern: 'hoops', shorts: '#ffffff', socks: '#ffffff', gk: '#fb923c', rating: 74 },
+      { id: 'bar', name: 'FC Barcelona', abbr: 'BAR', primary: '#004d98', secondary: '#a50044', pattern: 'stripes', shorts: '#004d98', socks: '#004d98', gk: '#fde047', rating: 89 },
+      { id: 'get', name: 'Getafe CF', abbr: 'GET', primary: '#005999', secondary: '#ffffff', pattern: 'solid', shorts: '#005999', socks: '#005999', gk: '#f43f5e', rating: 76 },
+      { id: 'lev', name: 'Levante UD', abbr: 'LEV', primary: '#004282', secondary: '#b2182b', pattern: 'stripes', shorts: '#0b2545', socks: '#0b2545', gk: '#4ade80', rating: 75 },
+      { id: 'mal', name: 'Málaga CF', abbr: 'MAL', primary: '#38bdf8', secondary: '#ffffff', pattern: 'stripes', shorts: '#0284c7', socks: '#38bdf8', gk: '#f59e0b', rating: 75 },
+      { id: 'rac', name: 'Racing de Santander', abbr: 'RAC', primary: '#ffffff', secondary: '#008542', pattern: 'sleeves', shorts: '#111827', socks: '#008542', gk: '#f43f5e', rating: 76 },
+      { id: 'ray', name: 'Rayo Vallecano', abbr: 'RAY', primary: '#ffffff', secondary: '#e11d2a', pattern: 'sash', shorts: '#ffffff', socks: '#ffffff', gk: '#0ea5e9', rating: 77 },
+      { id: 'cel', name: 'RC Celta de Vigo', abbr: 'CEL', primary: '#7dd3fc', secondary: '#ffffff', pattern: 'solid', shorts: '#ffffff', socks: '#7dd3fc', gk: '#fb923c', rating: 79 },
+      { id: 'esp', name: 'RCD Espanyol', abbr: 'ESP', primary: '#0072ce', secondary: '#ffffff', pattern: 'stripes', shorts: '#0072ce', socks: '#ffffff', gk: '#facc15', rating: 77 },
+      { id: 'bet', name: 'Real Betis', abbr: 'BET', primary: '#00954c', secondary: '#ffffff', pattern: 'stripes', shorts: '#ffffff', socks: '#00954c', gk: '#c084fc', rating: 82 },
+      { id: 'rma', name: 'Real Madrid', abbr: 'RMA', primary: '#ffffff', secondary: '#d4af37', pattern: 'solid', shorts: '#ffffff', socks: '#ffffff', gk: '#22c55e', rating: 90 },
+      { id: 'rso', name: 'Real Sociedad', abbr: 'RSO', primary: '#0067b1', secondary: '#ffffff', pattern: 'stripes', shorts: '#ffffff', socks: '#0067b1', gk: '#fb7185', rating: 82 },
+      { id: 'sev', name: 'Sevilla FC', abbr: 'SEV', primary: '#ffffff', secondary: '#d81e28', pattern: 'sleeves', shorts: '#ffffff', socks: '#111827', gk: '#38bdf8', rating: 80 },
+      { id: 'val', name: 'Valencia CF', abbr: 'VAL', primary: '#ffffff', secondary: '#f97316', pattern: 'solid', shorts: '#111827', socks: '#ffffff', gk: '#a855f7', rating: 80 },
+      { id: 'vil', name: 'Villarreal CF', abbr: 'VIL', primary: '#facc15', secondary: '#005187', pattern: 'solid', shorts: '#facc15', socks: '#facc15', gk: '#ef4444', rating: 83 }
+    ],
+    segunda: [
+      { id: 'ceu', name: 'AD Ceuta FC', abbr: 'CEU', primary: '#ffffff', secondary: '#111827', pattern: 'sleeves', shorts: '#ffffff', socks: '#111827', gk: '#22c55e', rating: 69 },
+      { id: 'alb', name: 'Albacete Balompié', abbr: 'ALB', primary: '#ffffff', secondary: '#7f1d1d', pattern: 'solid', shorts: '#ffffff', socks: '#ffffff', gk: '#0ea5e9', rating: 71 },
+      { id: 'bur', name: 'Burgos CF', abbr: 'BUR', primary: '#ffffff', secondary: '#1f2937', pattern: 'solid', shorts: '#111827', socks: '#ffffff', gk: '#f59e0b', rating: 72 },
+      { id: 'cad', name: 'Cádiz CF', abbr: 'CAD', primary: '#facc15', secondary: '#0047ab', pattern: 'solid', shorts: '#0047ab', socks: '#facc15', gk: '#ef4444', rating: 75 },
+      { id: 'cas', name: 'CD Castellón', abbr: 'CAS', primary: '#111827', secondary: '#ffffff', pattern: 'stripes', shorts: '#ffffff', socks: '#111827', gk: '#38bdf8', rating: 72 },
+      { id: 'eld', name: 'CD Eldense', abbr: 'ELD', primary: '#1d4ed8', secondary: '#be123c', pattern: 'stripes', shorts: '#1e3a8a', socks: '#1e3a8a', gk: '#4ade80', rating: 70 },
+      { id: 'leg', name: 'CD Leganés', abbr: 'LEG', primary: '#0055a5', secondary: '#ffffff', pattern: 'stripes', shorts: '#ffffff', socks: '#ffffff', gk: '#fb923c', rating: 75 },
+      { id: 'ten', name: 'CD Tenerife', abbr: 'TEN', primary: '#ffffff', secondary: '#0055a5', pattern: 'sash', shorts: '#0055a5', socks: '#ffffff', gk: '#a3e635', rating: 73 },
+      { id: 'sab', name: 'CE Sabadell', abbr: 'SAB', primary: '#0066cc', secondary: '#ffffff', pattern: 'halves', shorts: '#0066cc', socks: '#0066cc', gk: '#f43f5e', rating: 69 },
+      { id: 'cor', name: 'Córdoba CF', abbr: 'COR', primary: '#008c45', secondary: '#ffffff', pattern: 'stripes', shorts: '#ffffff', socks: '#008c45', gk: '#facc15', rating: 72 },
+      { id: 'and', name: 'FC Andorra', abbr: 'AND', primary: '#1d4ed8', secondary: '#facc15', pattern: 'sash', shorts: '#1d4ed8', socks: '#dc2626', gk: '#fb7185', rating: 71 },
+      { id: 'gir', name: 'Girona FC', abbr: 'GIR', primary: '#e11d2a', secondary: '#ffffff', pattern: 'stripes', shorts: '#e11d2a', socks: '#e11d2a', gk: '#38bdf8', rating: 78 },
+      { id: 'gra', name: 'Granada CF', abbr: 'GRA', primary: '#d91e2a', secondary: '#ffffff', pattern: 'hoops', shorts: '#1d4ed8', socks: '#ffffff', gk: '#22c55e', rating: 76 },
+      { id: 'cef', name: 'RC Celta Fortuna', abbr: 'CEF', primary: '#7dd3fc', secondary: '#1e3a8a', pattern: 'sleeves', shorts: '#ffffff', socks: '#7dd3fc', gk: '#f97316', rating: 70, parentId: 'cel' },
+      { id: 'mll', name: 'RCD Mallorca', abbr: 'MLL', primary: '#d91e2a', secondary: '#111827', pattern: 'solid', shorts: '#111827', socks: '#d91e2a', gk: '#4ade80', rating: 77 },
+      { id: 'ovi', name: 'Real Oviedo', abbr: 'OVI', primary: '#0047ab', secondary: '#ffffff', pattern: 'solid', shorts: '#ffffff', socks: '#0047ab', gk: '#facc15', rating: 75 },
+      { id: 'rsb', name: 'Real Sociedad B', abbr: 'RSB', primary: '#0067b1', secondary: '#ffffff', pattern: 'stripes', shorts: '#0067b1', socks: '#0067b1', gk: '#f43f5e', rating: 70, parentId: 'rso' },
+      { id: 'spo', name: 'Real Sporting de Gijón', abbr: 'SPO', primary: '#d91e2a', secondary: '#ffffff', pattern: 'stripes', shorts: '#1d4ed8', socks: '#d91e2a', gk: '#a3e635', rating: 75 },
+      { id: 'vll', name: 'Real Valladolid', abbr: 'VLL', primary: '#6d28d9', secondary: '#ffffff', pattern: 'stripes', shorts: '#ffffff', socks: '#6d28d9', gk: '#f59e0b', rating: 76 },
+      { id: 'eib', name: 'SD Eibar', abbr: 'EIB', primary: '#1e3a8a', secondary: '#b91c1c', pattern: 'stripes', shorts: '#1e3a8a', socks: '#1e3a8a', gk: '#38bdf8', rating: 75 },
+      { id: 'alm', name: 'UD Almería', abbr: 'ALM', primary: '#e11d2a', secondary: '#ffffff', pattern: 'stripes', shorts: '#e11d2a', socks: '#ffffff', gk: '#22c55e', rating: 77 },
+      { id: 'lpa', name: 'UD Las Palmas', abbr: 'LPA', primary: '#facc15', secondary: '#0055a5', pattern: 'solid', shorts: '#0055a5', socks: '#0055a5', gk: '#fb7185', rating: 76 }
+    ],
+    rfef: [
+      { id: 'mur', name: 'Real Murcia', abbr: 'MUR', primary: '#b91c1c', secondary: '#ffffff', pattern: 'solid', shorts: '#ffffff', socks: '#b91c1c', gk: '#38bdf8', rating: 71 },
+      { id: 'nas', name: 'Nàstic de Tarragona', abbr: 'NAS', primary: '#dc2626', secondary: '#ffffff', pattern: 'sleeves', shorts: '#ffffff', socks: '#dc2626', gk: '#facc15', rating: 71 },
+      { id: 'pon', name: 'SD Ponferradina', abbr: 'PON', primary: '#1d4ed8', secondary: '#ffffff', pattern: 'stripes', shorts: '#1d4ed8', socks: '#ffffff', gk: '#22c55e', rating: 71 },
+      { id: 'her', name: 'Hércules CF', abbr: 'HER', primary: '#0284c7', secondary: '#ffffff', pattern: 'stripes', shorts: '#111827', socks: '#0284c7', gk: '#f97316', rating: 70 },
+      { id: 'rec', name: 'Recreativo de Huelva', abbr: 'REC', primary: '#1d4ed8', secondary: '#ffffff', pattern: 'stripes', shorts: '#ffffff', socks: '#1d4ed8', gk: '#a855f7', rating: 70 },
+      { id: 'cul', name: 'Cultural Leonesa', abbr: 'CUL', primary: '#ffffff', secondary: '#b91c1c', pattern: 'solid', shorts: '#ffffff', socks: '#ffffff', gk: '#22c55e', rating: 71 },
+      { id: 'car', name: 'FC Cartagena', abbr: 'CAR', primary: '#111827', secondary: '#ffffff', pattern: 'stripes', shorts: '#111827', socks: '#111827', gk: '#facc15', rating: 71 },
+      { id: 'mir', name: 'CD Mirandés', abbr: 'MIR', primary: '#dc2626', secondary: '#111827', pattern: 'sleeves', shorts: '#111827', socks: '#dc2626', gk: '#38bdf8', rating: 72 },
+      { id: 'ibi', name: 'UD Ibiza', abbr: 'IBI', primary: '#38bdf8', secondary: '#ffffff', pattern: 'hoops', shorts: '#38bdf8', socks: '#ffffff', gk: '#fb7185', rating: 71 },
+      { id: 'fer', name: 'Racing de Ferrol', abbr: 'FER', primary: '#15803d', secondary: '#ffffff', pattern: 'solid', shorts: '#ffffff', socks: '#15803d', gk: '#f59e0b', rating: 71 }
+    ]
+  };
+
+  const ALL_CLUBS = [...CLUBS_MASTER.primera, ...CLUBS_MASTER.segunda, ...CLUBS_MASTER.rfef];
+  const TEAM_MAP = Object.fromEntries(ALL_CLUBS.map(t => [t.id, t]));
+
+  function createShieldSVG(team, size = 30) {
+    const uid = `sh_${team.id}_${Math.random().toString(36).slice(2, 6)}`;
+    let pat = `<rect width="40" height="44" fill="${team.primary}"/>`;
+    if (team.pattern === 'stripes') {
+      pat = `<rect width="40" height="44" fill="${team.primary}"/>
+        <rect x="6" width="6" height="44" fill="${team.secondary}"/>
+        <rect x="17" width="6" height="44" fill="${team.secondary}"/>
+        <rect x="28" width="6" height="44" fill="${team.secondary}"/>`;
+    } else if (team.pattern === 'hoops') {
+      pat = `<rect width="40" height="44" fill="${team.primary}"/>
+        <rect y="13" width="40" height="9" fill="${team.secondary}"/>
+        <rect y="29" width="40" height="8" fill="${team.secondary}"/>`;
+    } else if (team.pattern === 'sash') {
+      pat = `<rect width="40" height="44" fill="${team.primary}"/>
+        <polygon points="0,34 32,0 40,0 40,9 9,44 0,44" fill="${team.secondary}"/>`;
+    } else if (team.pattern === 'halves') {
+      pat = `<rect width="20" height="22" fill="${team.primary}"/><rect x="20" width="20" height="22" fill="${team.secondary}"/>
+        <rect y="22" width="20" height="22" fill="${team.secondary}"/><rect x="20" y="22" width="20" height="22" fill="${team.primary}"/>`;
+    } else if (team.pattern === 'sleeves') {
+      pat = `<rect width="40" height="44" fill="${team.primary}"/>
+        <rect width="10" height="44" fill="${team.secondary}" opacity="0.92"/>
+        <rect x="30" width="10" height="44" fill="${team.secondary}" opacity="0.92"/>`;
+    } else {
+      pat = `<rect width="40" height="44" fill="${team.primary}"/><rect width="40" height="8" fill="${team.secondary}" opacity="0.9"/>`;
+    }
+    return `<svg class="shield-svg" width="${size}" height="${Math.round(size * 1.1)}" viewBox="0 0 40 44" aria-hidden="true">
+      <defs><clipPath id="${uid}"><path d="M20 2 L37 7 V22 C37 32 29 39 20 42 C11 39 3 32 3 22 V7 Z"/></clipPath></defs>
+      <g clip-path="url(#${uid})">${pat}</g>
+      <path d="M20 2 L37 7 V22 C37 32 29 39 20 42 C11 39 3 32 3 22 V7 Z" fill="none" stroke="rgba(255,255,255,0.88)" stroke-width="2.2"/>
+    </svg>`;
+  }
+
+  function vibrate(pattern) {
+    try {
+      if (navigator && typeof navigator.vibrate === 'function') navigator.vibrate(pattern);
+    } catch (_) {}
+  }
+
+  /* ==================== WEB AUDIO API (MOBILE SAFE) ==================== */
+  class AudioEngine {
+    constructor() {
+      this.ctx = null;
+      this.muted = false;
+      try { this.muted = localStorage.getItem(MUTE_KEY) === '1'; } catch (_) {}
+      const unlock = () => {
+        if (!this.ctx) {
+          const AC = window.AudioContext || window.webkitAudioContext;
+          if (AC) this.ctx = new AC();
+        }
+        if (this.ctx && this.ctx.state === 'suspended') {
+          this.ctx.resume().catch(() => {});
+        }
+      };
+      ['pointerdown', 'touchstart', 'click', 'keydown'].forEach(ev => {
+        window.addEventListener(ev, unlock, { passive: true });
+      });
+    }
+    ensure() {
+      if (this.muted) return null;
+      if (!this.ctx) {
+        const AC = window.AudioContext || window.webkitAudioContext;
+        if (!AC) return null;
+        this.ctx = new AC();
+      }
+      if (this.ctx.state === 'suspended') this.ctx.resume().catch(() => {});
+      return this.ctx;
+    }
+    toggleMute() {
+      this.muted = !this.muted;
+      try { localStorage.setItem(MUTE_KEY, this.muted ? '1' : '0'); } catch (_) {}
+      return this.muted;
+    }
+    playClick(freq = 540) {
+      const ctx = this.ensure();
+      if (!ctx) return;
+      const t = ctx.currentTime;
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+      osc.type = 'triangle';
+      osc.frequency.setValueAtTime(freq, t);
+      osc.frequency.exponentialRampToValueAtTime(freq * 1.32, t + 0.045);
+      gain.gain.setValueAtTime(0.09, t);
+      gain.gain.exponentialRampToValueAtTime(0.001, t + 0.055);
+      osc.connect(gain).connect(ctx.destination);
+      osc.start(t);
+      osc.stop(t + 0.06);
+    }
+    playWhistle() {
+      const ctx = this.ensure();
+      if (!ctx) return;
+      const t = ctx.currentTime;
+      const osc = ctx.createOscillator();
+      const lfo = ctx.createOscillator();
+      const lfoGain = ctx.createGain();
+      const gain = ctx.createGain();
+      osc.type = 'sine';
+      osc.frequency.setValueAtTime(2720, t);
+      lfo.frequency.setValueAtTime(32, t);
+      lfoGain.gain.setValueAtTime(105, t);
+      lfo.connect(lfoGain).connect(osc.frequency);
+      gain.gain.setValueAtTime(0.001, t);
+      gain.gain.linearRampToValueAtTime(0.12, t + 0.03);
+      gain.gain.setValueAtTime(0.12, t + 0.25);
+      gain.gain.exponentialRampToValueAtTime(0.001, t + 0.39);
+      osc.connect(gain).connect(ctx.destination);
+      osc.start(t); lfo.start(t);
+      osc.stop(t + 0.41); lfo.stop(t + 0.41);
+    }
+    playKick(power = 0.8) {
+      const ctx = this.ensure();
+      if (!ctx) return;
+      const t = ctx.currentTime;
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+      osc.type = 'sine';
+      osc.frequency.setValueAtTime(140 + power * 70, t);
+      osc.frequency.exponentialRampToValueAtTime(36, t + 0.14);
+      gain.gain.setValueAtTime(0.24 + power * 0.16, t);
+      gain.gain.exponentialRampToValueAtTime(0.001, t + 0.16);
+      osc.connect(gain).connect(ctx.destination);
+      osc.start(t); osc.stop(t + 0.17);
+    }
+    playPost() {
+      const ctx = this.ensure();
+      if (!ctx) return;
+      const t = ctx.currentTime;
+      [310, 665, 1180].forEach((f, i) => {
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+        osc.type = i === 0 ? 'triangle' : 'sine';
+        osc.frequency.setValueAtTime(f, t);
+        gain.gain.setValueAtTime(0.19 / (i + 1), t);
+        gain.gain.exponentialRampToValueAtTime(0.001, t + 0.56);
+        osc.connect(gain).connect(ctx.destination);
+        osc.start(t); osc.stop(t + 0.58);
+      });
+    }
+    playSave() {
+      const ctx = this.ensure();
+      if (!ctx) return;
+      const t = ctx.currentTime;
+      const len = Math.floor(ctx.sampleRate * 0.16);
+      const buf = ctx.createBuffer(1, len, ctx.sampleRate);
+      const d = buf.getChannelData(0);
+      for (let i = 0; i < len; i++) d[i] = (Math.random() * 2 - 1) * Math.exp(-i / (len * 0.24));
+      const src = ctx.createBufferSource();
+      src.buffer = buf;
+      const filt = ctx.createBiquadFilter();
+      filt.type = 'bandpass';
+      filt.frequency.setValueAtTime(580, t);
+      const gain = ctx.createGain();
+      gain.gain.setValueAtTime(0.4, t);
+      src.connect(filt).connect(gain).connect(ctx.destination);
+      src.start(t);
+    }
+    playNetSwish() {
+      const ctx = this.ensure();
+      if (!ctx) return;
+      const t = ctx.currentTime;
+      const len = Math.floor(ctx.sampleRate * 0.24);
+      const buf = ctx.createBuffer(1, len, ctx.sampleRate);
+      const d = buf.getChannelData(0);
+      for (let i = 0; i < len; i++) d[i] = (Math.random() * 2 - 1) * Math.sin((i / len) * Math.PI);
+      const src = ctx.createBufferSource();
+      src.buffer = buf;
+      const filt = ctx.createBiquadFilter();
+      filt.type = 'highpass';
+      filt.frequency.setValueAtTime(1600, t);
+      const gain = ctx.createGain();
+      gain.gain.setValueAtTime(0.14, t);
+      src.connect(filt).connect(gain).connect(ctx.destination);
+      src.start(t);
+    }
+    playCrowdGoal() {
+      const ctx = this.ensure();
+      if (!ctx) return;
+      const t = ctx.currentTime;
+      const dur = 1.5;
+      const len = Math.floor(ctx.sampleRate * dur);
+      const buf = ctx.createBuffer(1, len, ctx.sampleRate);
+      const d = buf.getChannelData(0);
+      let b0 = 0, b1 = 0, b2 = 0;
+      for (let i = 0; i < len; i++) {
+        const w = Math.random() * 2 - 1;
+        b0 = 0.997 * b0 + w * 0.029;
+        b1 = 0.985 * b1 + w * 0.032;
+        b2 = 0.950 * b2 + w * 0.048;
+        d[i] = (b0 + b1 + b2 + w * 0.07) * 1.4;
+      }
+      const src = ctx.createBufferSource();
+      src.buffer = buf;
+      const filt = ctx.createBiquadFilter();
+      filt.type = 'bandpass';
+      filt.frequency.setValueAtTime(680, t);
+      filt.frequency.linearRampToValueAtTime(1180, t + 0.42);
+      filt.Q.setValueAtTime(0.75, t);
+      const gain = ctx.createGain();
+      gain.gain.setValueAtTime(0.01, t);
+      gain.gain.linearRampToValueAtTime(0.28, t + 0.14);
+      gain.gain.setValueAtTime(0.24, t + 0.8);
+      gain.gain.exponentialRampToValueAtTime(0.001, t + dur);
+      src.connect(filt).connect(gain).connect(ctx.destination);
+      src.start(t);
+    }
+    playMissCrowd() {
+      const ctx = this.ensure();
+      if (!ctx) return;
+      const t = ctx.currentTime;
+      const osc = ctx.createOscillator();
+      const filt = ctx.createBiquadFilter();
+      const gain = ctx.createGain();
+      osc.type = 'sawtooth';
+      osc.frequency.setValueAtTime(235, t);
+      osc.frequency.exponentialRampToValueAtTime(140, t + 0.52);
+      filt.type = 'lowpass';
+      filt.frequency.setValueAtTime(500, t);
+      gain.gain.setValueAtTime(0.08, t);
+      gain.gain.exponentialRampToValueAtTime(0.001, t + 0.56);
+      osc.connect(filt).connect(gain).connect(ctx.destination);
+      osc.start(t); osc.stop(t + 0.58);
+    }
+  }
+  const audio = new AudioEngine();
+
+  /* ==================== CAREER & MULTI-SEASON ENGINE ==================== */
+  function formatSeasonLabel(yearStart) {
+    return `${yearStart}/${String((yearStart + 1) % 100).padStart(2, '0')}`;
+  }
+
+  function generateSchedule(teamIds, doubleRound) {
+    const list = [...teamIds];
+    for (let i = list.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+      [list[i], list[j]] = [list[j], list[i]];
+    }
+    const n = list.length;
+    const rounds = [];
+    const arr = [...list];
+    const half = n / 2;
+    for (let r = 0; r < n - 1; r++) {
+      const matches = [];
+      for (let i = 0; i < half; i++) {
+        const t1 = arr[i];
+        const t2 = arr[n - 1 - i];
+        const flip = (r + i) % 2 === 1;
+        matches.push({ home: flip ? t2 : t1, away: flip ? t1 : t2, homeGoals: null, awayGoals: null, played: false });
+      }
+      rounds.push(matches);
+      arr.splice(1, 0, arr.pop());
+    }
+    if (doubleRound) {
+      const second = rounds.map(rm => rm.map(m => ({ home: m.away, away: m.home, homeGoals: null, awayGoals: null, played: false })));
+      return [...rounds, ...second];
+    }
+    return rounds;
+  }
+
+  function simulatePenaltyMatch(homeId, awayId, suddenDeath = false) {
+    const h = TEAM_MAP[homeId];
+    const a = TEAM_MAP[awayId];
+    const hp = Math.min(0.86, Math.max(0.62, 0.74 + (h.rating - a.rating) * 0.004 + 0.015));
+    const ap = Math.min(0.85, Math.max(0.60, 0.73 + (a.rating - h.rating) * 0.004));
+    let hg = 0, ag = 0;
+    for (let i = 0; i < 5; i++) {
+      if (Math.random() < hp) hg++;
+      if (Math.random() < ap) ag++;
+    }
+    if (suddenDeath) {
+      let guard = 0;
+      while (hg === ag && guard < 20) {
+        if (Math.random() < hp) hg++;
+        if (Math.random() < ap) ag++;
+        guard++;
+      }
+      if (hg === ag) {
+        if (Math.random() < 0.5) hg++; else ag++;
+      }
+    }
+    return { homeGoals: hg, awayGoals: ag };
+  }
+
+  function computeStandings(teamIds, schedule) {
+    const rows = {};
+    teamIds.forEach(id => {
+      rows[id] = { id, team: TEAM_MAP[id], pj: 0, g: 0, e: 0, p: 0, gf: 0, gc: 0, dg: 0, pts: 0 };
+    });
+    schedule.forEach(round => {
+      round.forEach(m => {
+        if (!m.played) return;
+        const hr = rows[m.home];
+        const ar = rows[m.away];
+        if (!hr || !ar) return;
+        hr.pj++; ar.pj++;
+        hr.gf += m.homeGoals; hr.gc += m.awayGoals;
+        ar.gf += m.awayGoals; ar.gc += m.homeGoals;
+        if (m.homeGoals > m.awayGoals) { hr.g++; hr.pts += 3; ar.p++; }
+        else if (m.homeGoals < m.awayGoals) { ar.g++; ar.pts += 3; hr.p++; }
+        else { hr.e++; ar.e++; hr.pts += 1; ar.pts += 1; }
+      });
+    });
+    return Object.values(rows).map(r => { r.dg = r.gf - r.gc; return r; }).sort((a, b) =>
+      b.pts - a.pts || b.dg - a.dg || b.gf - a.gf || a.team.name.localeCompare(b.team.name, 'es')
+    );
+  }
+
+  function getZoneInfo(division, pos) {
+    if (division === 'primera') {
+      if (pos <= 4) return { cls: 'z-champions', label: 'Champions League' };
+      if (pos <= 6) return { cls: 'z-europa', label: 'Europa League' };
+      if (pos === 7) return { cls: 'z-conference', label: 'Conference League' };
+      if (pos >= 18) return { cls: 'z-relegation', label: 'Descenso' };
+      return { cls: '', label: 'Permanencia' };
+    }
+    if (pos <= 2) return { cls: 'z-promo', label: 'Ascenso directo' };
+    if (pos <= 6) return { cls: 'z-playoff', label: 'Playoff de ascenso' };
+    if (pos >= 19) return { cls: 'z-relegation', label: 'Descenso a 1ª RFEF' };
+    return { cls: '', label: 'Permanencia' };
+  }
+
+  function createCareerObject(division, format, userTeamId) {
+    const primeraIds = CLUBS_MASTER.primera.map(t => t.id);
+    const segundaIds = CLUBS_MASTER.segunda.map(t => t.id);
+    const rfefIds = CLUBS_MASTER.rfef.map(t => t.id);
+    const doubleRound = format === 'double';
+    return {
+      version: 2,
+      seasonYear: 2026,
+      format,
+      userDivision: division,
+      userTeamId,
+      rosters: { primera: primeraIds, segunda: segundaIds, rfef: rfefIds },
+      schedules: {
+        primera: generateSchedule(primeraIds, doubleRound),
+        segunda: generateSchedule(segundaIds, doubleRound)
+      },
+      roundsPlayed: { primera: 0, segunda: 0 },
+      stage: 'regular', // 'regular' | 'playoff_semi' | 'playoff_final' | 'season_end'
+      playoff: null,
+      seasonSummary: null,
+      history: []
+    };
+  }
+
+  function simulateOtherDivisionRound(career, targetRatio) {
+    const otherDiv = career.userDivision === 'primera' ? 'segunda' : 'primera';
+    const totalOther = career.schedules[otherDiv].length;
+    const targetPlayed = Math.min(totalOther, Math.round(targetRatio * totalOther));
+    while (career.roundsPlayed[otherDiv] < targetPlayed) {
+      const rIdx = career.roundsPlayed[otherDiv];
+      career.schedules[otherDiv][rIdx].forEach(m => {
+        if (!m.played) {
+          const sim = simulatePenaltyMatch(m.home, m.away, false);
+          m.homeGoals = sim.homeGoals;
+          m.awayGoals = sim.awayGoals;
+          m.played = true;
+        }
+      });
+      career.roundsPlayed[otherDiv]++;
+    }
+  }
+
+  function getEligiblePromotionCandidates(segStandings, primeraStayingIds) {
+    return segStandings.filter(r => {
+      const parent = r.team.parentId;
+      if (!parent) return true;
+      return !primeraStayingIds.includes(parent);
+    });
+  }
+
+  function setupEndOfRegularSeason(career) {
+    // Asegurar que ambas divisiones terminaron su fase regular
+    ['primera', 'segunda'].forEach(div => {
+      while (career.roundsPlayed[div] < career.schedules[div].length) {
+        const rIdx = career.roundsPlayed[div];
+        career.schedules[div][rIdx].forEach(m => {
+          if (!m.played) {
+            const sim = simulatePenaltyMatch(m.home, m.away, false);
+            m.homeGoals = sim.homeGoals;
+            m.awayGoals = sim.awayGoals;
+            m.played = true;
+          }
+        });
+        career.roundsPlayed[div]++;
+      }
+    });
+
+    const pTable = computeStandings(career.rosters.primera, career.schedules.primera);
+    const sTable = computeStandings(career.rosters.segunda, career.schedules.segunda);
+    const primeraStaying = pTable.slice(0, 17).map(r => r.id);
+    const eligible = getEligiblePromotionCandidates(sTable, primeraStaying);
+    const directPromo = eligible.slice(0, 2).map(r => r.id);
+    const playoffSeeds = eligible.slice(2, 6).map(r => r.id);
+
+    const playoffObj = {
+      directPromo,
+      seeds: playoffSeeds,
+      semis: [
+        { home: playoffSeeds[0], away: playoffSeeds[3], homeGoals: null, awayGoals: null, played: false, winner: null },
+        { home: playoffSeeds[1], away: playoffSeeds[2], homeGoals: null, awayGoals: null, played: false, winner: null }
+      ],
+      final: null,
+      winner: null
+    };
+    career.playoff = playoffObj;
+
+    const userInPlayoff = career.userDivision === 'segunda' && playoffSeeds.includes(career.userTeamId);
+    if (userInPlayoff) {
+      career.stage = 'playoff_semi';
+    } else {
+      // Simular todo el playoff y cerrar temporada
+      playoffObj.semis.forEach(s => {
+        const res = simulatePenaltyMatch(s.home, s.away, true);
+        s.homeGoals = res.homeGoals;
+        s.awayGoals = res.awayGoals;
+        s.played = true;
+        s.winner = res.homeGoals > res.awayGoals ? s.home : s.away;
+      });
+      const fRes = simulatePenaltyMatch(playoffObj.semis[0].winner, playoffObj.semis[1].winner, true);
+      playoffObj.final = {
+        home: playoffObj.semis[0].winner,
+        away: playoffObj.semis[1].winner,
+        homeGoals: fRes.homeGoals,
+        awayGoals: fRes.awayGoals,
+        played: true,
+        winner: fRes.homeGoals > fRes.awayGoals ? playoffObj.semis[0].winner : playoffObj.semis[1].winner
+      };
+      playoffObj.winner = playoffObj.final.winner;
+      finalizeSeasonSummary(career);
+    }
+  }
+
+  function finalizeSeasonSummary(career) {
+    const pTable = computeStandings(career.rosters.primera, career.schedules.primera);
+    const sTable = computeStandings(career.rosters.segunda, career.schedules.segunda);
+
+    const relegatedFromPrimera = pTable.slice(17, 20).map(r => r.id);
+    const stayingPrimera = pTable.slice(0, 17).map(r => r.id);
+    const promotedToPrimera = [...career.playoff.directPromo, career.playoff.winner];
+
+    // Regla de filiales en Segunda: si un primer equipo desciende a Segunda y su filial está en Segunda, el filial desciende forzosamente a 1ª RFEF
+    const forcedBRelegated = [];
+    career.rosters.segunda.forEach(id => {
+      const parent = TEAM_MAP[id].parentId;
+      if (parent && relegatedFromPrimera.includes(parent) && !promotedToPrimera.includes(id)) {
+        forcedBRelegated.push(id);
+      }
+    });
+
+    const relegatedFromSegunda = [...forcedBRelegated];
+    for (let i = sTable.length - 1; i >= 0 && relegatedFromSegunda.length < 4; i--) {
+      const id = sTable[i].id;
+      if (!promotedToPrimera.includes(id) && !relegatedFromSegunda.includes(id)) {
+        relegatedFromSegunda.push(id);
+      }
+    }
+
+    // 4 ascendidos desde Primera RFEF (excluyendo filiales cuyo padre esté en Segunda)
+    const nextSegundaPreview = [
+      ...career.rosters.segunda.filter(id => !promotedToPrimera.includes(id) && !relegatedFromSegunda.includes(id)),
+      ...relegatedFromPrimera
+    ];
+    const rfefCandidates = [...career.rosters.rfef].filter(id => {
+      const parent = TEAM_MAP[id].parentId;
+      return !parent || !nextSegundaPreview.includes(parent);
+    });
+    for (let i = rfefCandidates.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+      [rfefCandidates[i], rfefCandidates[j]] = [rfefCandidates[j], rfefCandidates[i]];
+    }
+    const promotedFromRfef = rfefCandidates.slice(0, 4);
+
+    const nextPrimera = [...stayingPrimera, ...promotedToPrimera];
+    const nextSegunda = [...nextSegundaPreview, ...promotedFromRfef];
+    const nextRfef = [
+      ...career.rosters.rfef.filter(id => !promotedFromRfef.includes(id)),
+      ...relegatedFromSegunda
+    ];
+
+    const userTable = career.userDivision === 'primera' ? pTable : sTable;
+    const userPos = userTable.findIndex(r => r.id === career.userTeamId) + 1;
+    const userRow = userTable[userPos - 1];
+    const userPromoted = career.userDivision === 'segunda' && promotedToPrimera.includes(career.userTeamId);
+    const userRelegatedToSegunda = career.userDivision === 'primera' && relegatedFromPrimera.includes(career.userTeamId);
+    const userRelegatedToRfef = career.userDivision === 'segunda' && relegatedFromSegunda.includes(career.userTeamId);
+
+    let nextUserDiv = career.userDivision;
+    if (userPromoted) nextUserDiv = 'primera';
+    else if (userRelegatedToSegunda) nextUserDiv = 'segunda';
+    else if (userRelegatedToRfef) nextUserDiv = 'rfef';
+
+    const record = {
+      season: formatSeasonLabel(career.seasonYear),
+      userTeamId: career.userTeamId,
+      userDivision: career.userDivision,
+      userPos,
+      userPts: userRow.pts,
+      primeraChampion: pTable[0].id,
+      segundaChampion: sTable[0].id,
+      playoffWinner: career.playoff.winner,
+      trophy: (career.userDivision === 'primera' && userPos === 1) ? 'Campeón 1ª División'
+        : (career.userDivision === 'segunda' && userPos === 1) ? 'Campeón 2ª División'
+        : (career.playoff.winner === career.userTeamId) ? 'Campeón Playoff' : null,
+      outcome: userPromoted ? 'Ascenso a 1ª' : userRelegatedToSegunda ? 'Descenso a 2ª' : userRelegatedToRfef ? 'Descenso a 1ª RFEF' : 'Permanencia'
+    };
+
+    career.history.unshift(record);
+    career.seasonSummary = {
+      primeraChampion: pTable[0].id,
+      segundaChampion: sTable[0].id,
+      promotedToPrimera,
+      relegatedFromPrimera,
+      relegatedFromSegunda,
+      promotedFromRfef,
+      forcedBRelegated,
+      playoffWinner: career.playoff.winner,
+      nextRosters: { primera: nextPrimera, segunda: nextSegunda, rfef: nextRfef },
+      nextUserDiv,
+      userPos,
+      userPts: userRow.pts,
+      outcome: record.outcome
+    };
+    career.stage = 'season_end';
+  }
+
+  function advanceToNextSeason(career, newClubIfRfef = null) {
+    const sum = career.seasonSummary;
+    career.seasonYear++;
+    career.rosters = sum.nextRosters;
+    if (sum.nextUserDiv === 'rfef' && newClubIfRfef) {
+      career.userTeamId = newClubIfRfef;
+      career.userDivision = 'segunda';
+    } else {
+      career.userDivision = sum.nextUserDiv;
+    }
+    const dbl = career.format === 'double';
+    career.schedules = {
+      primera: generateSchedule(career.rosters.primera, dbl),
+      segunda: generateSchedule(career.rosters.segunda, dbl)
+    };
+    career.roundsPlayed = { primera: 0, segunda: 0 };
+    career.stage = 'regular';
+    career.playoff = null;
+    career.seasonSummary = null;
+  }
+
+  /* ==================== SPRING-MASS DEFORMABLE NET ==================== */
+  class DeformableNet {
+    constructor(goalW, goalH, goalZ, depth) {
+      this.gw = goalW;
+      this.gh = goalH;
+      this.gz = goalZ;
+      this.depth = depth;
+      this.reset();
+    }
+    reset() {
+      const hw = this.gw * 0.5;
+      const bz = this.gz + this.depth;
+      this.nodes = [];
+      this.springs = [];
+
+      const makeGrid = (cols, rows, posFn, pinFn) => {
+        const grid = [];
+        for (let r = 0; r <= rows; r++) {
+          const rowArr = [];
+          for (let c = 0; c <= cols; c++) {
+            const p = posFn(c / cols, r / rows);
+            const node = { x: p.x, y: p.y, z: p.z, ox: p.x, oy: p.y, oz: p.z, vx: 0, vy: 0, vz: 0, pin: pinFn(c, r, cols, rows) };
+            this.nodes.push(node);
+            rowArr.push(node);
+          }
+          grid.push(rowArr);
+        }
+        for (let r = 0; r <= rows; r++) {
+          for (let c = 0; c <= cols; c++) {
+            if (c < cols) this.addSpring(grid[r][c], grid[r][c + 1]);
+            if (r < rows) this.addSpring(grid[r][c], grid[r + 1][c]);
+          }
+        }
+        return grid;
+      };
+
+      this.backGrid = makeGrid(12, 6,
+        (u, v) => ({ x: -hw + u * this.gw, y: v * this.gh * 0.94, z: bz }),
+        (c, r, cols, rows) => r === 0 || r === rows || c === 0 || c === cols
+      );
+      this.roofGrid = makeGrid(12, 3,
+        (u, v) => ({ x: -hw + u * this.gw, y: this.gh * (1 - 0.06 * v), z: this.gz + v * this.depth }),
+        (c, r, cols, rows) => r === 0 || r === rows || c === 0 || c === cols
+      );
+      this.leftGrid = makeGrid(3, 6,
+        (u, v) => ({ x: -hw, y: v * this.gh * (1 - 0.06 * u), z: this.gz + u * this.depth }),
+        (c, r, cols, rows) => c === 0 || c === cols || r === 0 || r === rows
+      );
+      this.rightGrid = makeGrid(3, 6,
+        (u, v) => ({ x: hw, y: v * this.gh * (1 - 0.06 * u), z: this.gz + u * this.depth }),
+        (c, r, cols, rows) => c === 0 || c === cols || r === 0 || r === rows
+      );
+    }
+    addSpring(a, b) {
+      const rest = Math.hypot(b.x - a.x, b.y - a.y, b.z - a.z);
+      this.springs.push({ a, b, rest });
+    }
+    applyBallImpact(ball) {
+      const radius = 1.05;
+      let hit = false;
+      for (let i = 0; i < this.nodes.length; i++) {
+        const n = this.nodes[i];
+        if (n.pin) continue;
+        const dx = n.x - ball.x;
+        const dy = n.y - ball.y;
+        const dz = n.z - ball.z;
+        const dist = Math.hypot(dx, dy, dz);
+        if (dist < radius) {
+          const factor = (1 - dist / radius);
+          n.vx += ball.vx * 0.36 * factor;
+          n.vy += ball.vy * 0.32 * factor;
+          n.vz += ball.vz * 0.42 * factor;
+          hit = true;
+        }
+      }
+      return hit;
+    }
+    update(dt) {
+      const k = 120;
+      const restore = 26;
+      const damp = Math.pow(0.06, dt);
+
+      for (let i = 0; i < this.springs.length; i++) {
+        const sp = this.springs[i];
+        const dx = sp.b.x - sp.a.x;
+        const dy = sp.b.y - sp.a.y;
+        const dz = sp.b.z - sp.a.z;
+        const dist = Math.hypot(dx, dy, dz) || 0.0001;
+        const force = (dist - sp.rest) * k;
+        const fx = (dx / dist) * force * dt;
+        const fy = (dy / dist) * force * dt;
+        const fz = (dz / dist) * force * dt;
+        if (!sp.a.pin) { sp.a.vx += fx; sp.a.vy += fy; sp.a.vz += fz; }
+        if (!sp.b.pin) { sp.b.vx -= fx; sp.b.vy -= fy; sp.b.vz -= fz; }
+      }
+
+      for (let i = 0; i < this.nodes.length; i++) {
+        const n = this.nodes[i];
+        if (n.pin) continue;
+        n.vx += (n.ox - n.x) * restore * dt;
+        n.vy += (n.oy - n.y) * restore * dt;
+        n.vz += (n.oz - n.z) * restore * dt;
+        n.vx *= damp; n.vy *= damp; n.vz *= damp;
+        n.x += n.vx * dt; n.y += n.vy * dt; n.z += n.vz * dt;
+      }
+    }
+    draw(ctx, projectFn) {
+      ctx.strokeStyle = 'rgba(235, 245, 255, 0.36)';
+      ctx.lineWidth = 1.1;
+      const drawGrid = grid => {
+        const rows = grid.length;
+        const cols = grid[0].length;
+        for (let r = 0; r < rows; r++) {
+          ctx.beginPath();
+          for (let c = 0; c < cols; c++) {
+            const p = projectFn(grid[r][c].x, grid[r][c].y, grid[r][c].z);
+            if (c === 0) ctx.moveTo(p.x, p.y); else ctx.lineTo(p.x, p.y);
+          }
+          ctx.stroke();
+        }
+        for (let c = 0; c < cols; c++) {
+          ctx.beginPath();
+          for (let r = 0; r < rows; r++) {
+            const p = projectFn(grid[r][c].x, grid[r][c].y, grid[r][c].z);
+            if (r === 0) ctx.moveTo(p.x, p.y); else ctx.lineTo(p.x, p.y);
+          }
+          ctx.stroke();
+        }
+      };
+      drawGrid(this.backGrid);
+      drawGrid(this.roofGrid);
+      drawGrid(this.leftGrid);
+      drawGrid(this.rightGrid);
+    }
+  }
+
+  /* ==================== ADVANCED PHYSICS PENALTY ENGINE ==================== */
+  class PenaltyEngine {
+    constructor(canvas, onHudUpdate, onMatchEnd) {
+      this.canvas = canvas;
+      this.ctx = canvas.getContext('2d');
+      this.onHudUpdate = onHudUpdate;
+      this.onMatchEnd = onMatchEnd;
+
+      this.GOAL_W = 7.32;
+      this.GOAL_H = 2.44;
+      this.GOAL_Z = 11.0;
+      this.GOAL_DEPTH = 2.2;
+      this.BALL_R = 0.22;
+
+      this.net = new DeformableNet(this.GOAL_W, this.GOAL_H, this.GOAL_Z, this.GOAL_DEPTH);
+
+      this.rafId = null;
+      this.lastTime = 0;
+      this.running = false;
+      this.width = 900;
+      this.height = 560;
+
+      this.cam = { z: -5.4, y: 2.0, targetZ: -5.4, targetY: 2.0, shake: 0 };
+      this.postVib = 0;
+      this.crowdExcitement = 0;
+
+      this.mode = 'league';
+      this.homeTeam = null;
+      this.awayTeam = null;
+      this.userSide = 'home';
+      this.homeKicks = [];
+      this.awayKicks = [];
+      this.turnIndex = 0;
+      this.phase = 'idle';
+      this.phaseTimer = 0;
+
+      this.shootStep = 0;
+      this.meterPos = 0.5;
+      this.meterDir = 1;
+      this.chosenAimX = 0;
+      this.chosenAimY = 0.5;
+      this.chosenPower = 0.72;
+
+      this.pointerX = 0;
+      this.pointerY = 1.15;
+      this.hasHoverPointer = false;
+      this.playerDived = false;
+      this.tapMarker = { x: 0, y: 1.15, timer: 0 };
+      this.cpuShotTarget = { x: 0, y: 1.2, power: 0.75, spinY: 0, missOut: false };
+      this.hintVisible = false;
+
+      this.kicker = { x: -1.6, z: -3.4, speed: 0, stride: 0, lean: 0, state: 'idle', kickT: 0, power: 0.7, height: 0.5, reaction: 0 };
+      this.keeper = {
+        x: 0, y: 0, z: this.GOAL_Z - 0.48,
+        vx: 0, vy: 0,
+        airborne: false, sliding: false, diving: false,
+        angle: 0, targetAngle: 0, side: 0,
+        targetX: 0, targetY: 1.1,
+        reachExt: 0, reaction: 0, caughtBall: false
+      };
+      this.ball = {
+        x: 0, y: this.BALL_R, z: 0,
+        vx: 0, vy: 0, vz: 0,
+        spinX: 0, spinY: 0, rot: 0,
+        active: false, held: false, netHit: false, trail: []
+      };
+
+      this.banner = { text: '', color: '#fff', timer: 0 };
+      this.particles = [];
+      this.crowdSeeds = Array.from({ length: 165 }, () => ({
+        x: Math.random(),
+        row: Math.floor(Math.random() * 5),
+        color: ['#ef4444', '#3b82f6', '#facc15', '#22c55e', '#f8fafc', '#fb923c', '#a855f7'][Math.floor(Math.random() * 7)],
+        phase: Math.random() * Math.PI * 2
+      }));
+
+      this.bindEvents();
+    }
+
+    bindEvents() {
+      this.resize = this.resize.bind(this);
+      window.addEventListener('resize', this.resize);
+      window.addEventListener('orientationchange', () => setTimeout(this.resize, 150));
+
+      const toGoalPlane = (clientX, clientY) => {
+        const rect = this.canvas.getBoundingClientRect();
+        const sx = (clientX - rect.left) * (this.width / rect.width);
+        const sy = (clientY - rect.top) * (this.height / rect.height);
+        return this.screenToGoalPlane(sx, sy);
+      };
+
+      this.canvas.addEventListener('pointermove', e => {
+        if (!this.running) return;
+        if (e.pointerType === 'mouse') this.hasHoverPointer = true;
+        const p = toGoalPlane(e.clientX, e.clientY);
+        this.pointerX = Math.max(-4.4, Math.min(4.4, p.x));
+        this.pointerY = Math.max(0.15, Math.min(2.9, p.y));
+      });
+
+      this.canvas.addEventListener('pointerdown', e => {
+        if (!this.running) return;
+        e.preventDefault();
+        const p = toGoalPlane(e.clientX, e.clientY);
+        this.pointerX = Math.max(-4.4, Math.min(4.4, p.x));
+        this.pointerY = Math.max(0.15, Math.min(2.9, p.y));
+        this.handleActionInput(true);
+      });
+
+      window.addEventListener('keydown', e => {
+        if (!this.running) return;
+        if (e.code === 'Space') {
+          e.preventDefault();
+          this.handleActionInput(false);
+        }
+      });
+    }
+
+    resize() {
+      const stage = this.canvas.parentElement;
+      if (!stage) return;
+      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      const rect = stage.getBoundingClientRect();
+      this.width = Math.max(280, rect.width);
+      this.height = Math.max(220, rect.height);
+      this.canvas.width = Math.round(this.width * dpr);
+      this.canvas.height = Math.round(this.height * dpr);
+      this.ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    }
+
+    project(x, y, z) {
+      const isPortrait = this.height > this.width * 0.92;
+      const fov = isPortrait ? this.width * 1.18 : Math.min(this.width * 0.9, this.height * 1.48);
+      const dz = Math.max(0.55, z - this.cam.z);
+      const scale = fov / dz;
+      const horizonY = this.height * (isPortrait ? 0.42 : 0.43);
+      return {
+        x: this.width * 0.5 + x * scale,
+        y: horizonY + (this.cam.y - y) * scale,
+        scale
+      };
+    }
+
+    screenToGoalPlane(sx, sy) {
+      const p0 = this.project(0, 0, this.GOAL_Z);
+      const p1 = this.project(1, 1, this.GOAL_Z);
+      const pxPerM = p1.x - p0.x;
+      return { x: (sx - p0.x) / pxPerM, y: (p0.y - sy) / pxPerM };
+    }
+
+    startMatch({ mode, homeTeam, awayTeam, userSide }) {
+      this.mode = mode;
+      this.homeTeam = homeTeam;
+      this.awayTeam = awayTeam;
+      this.userSide = userSide;
+      this.homeKicks = [];
+      this.awayKicks = [];
+      this.turnIndex = 0;
+      this.particles = [];
+      this.banner.timer = 0;
+      this.running = true;
+      this.resize();
+      this.setupNextTurn();
+      this.lastTime = performance.now();
+      cancelAnimationFrame(this.rafId);
+      const loop = now => {
+        if (!this.running) return;
+        const dt = Math.min(0.035, (now - this.lastTime) / 1000);
+        this.lastTime = now;
+        this.update(dt);
+        this.draw();
+        this.rafId = requestAnimationFrame(loop);
+      };
+      this.rafId = requestAnimationFrame(loop);
+    }
+
+    stop() {
+      this.running = false;
+      cancelAnimationFrame(this.rafId);
+    }
+
+    isHomeTurn() { return this.turnIndex % 2 === 0; }
+    isUserShooting() { return (this.isHomeTurn() && this.userSide === 'home') || (!this.isHomeTurn() && this.userSide === 'away'); }
+    getKickingTeam() { return this.isHomeTurn() ? this.homeTeam : this.awayTeam; }
+    getDefendingTeam() { return this.isHomeTurn() ? this.awayTeam : this.homeTeam; }
+
+    setupNextTurn() {
+      this.net.reset();
+      this.ball = { x: 0, y: this.BALL_R, z: 0, vx: 0, vy: 0, vz: 0, spinX: 0, spinY: 0, rot: 0, active: false, held: false, netHit: false, trail: [] };
+      this.kicker = { x: -1.55, z: -3.4, speed: 0, stride: 0, lean: 0, state: 'idle', kickT: 0, power: 0.72, height: 0.5, reaction: 0 };
+      this.keeper = {
+        x: 0, y: 0, z: this.GOAL_Z - 0.48,
+        vx: 0, vy: 0, airborne: false, sliding: false, diving: false,
+        angle: 0, targetAngle: 0, side: 0, targetX: 0, targetY: 1.1,
+        reachExt: 0, reaction: 0, caughtBall: false
+      };
+      this.cam.targetZ = -5.4;
+      this.cam.targetY = 2.0;
+      this.playerDived = false;
+      this.hintVisible = false;
+      this.shotResolved = false;
+
+      audio.playWhistle();
+
+      if (this.isUserShooting()) {
+        this.phase = 'user_shoot_aim';
+        this.shootStep = 0;
+        this.meterPos = 0.5;
+        this.meterDir = 1;
+      } else {
+        this.phase = 'cpu_prepare';
+        this.phaseTimer = 0;
+        this.prepareCpuShot();
+      }
+      this.notifyHud();
+    }
+
+    prepareCpuShot() {
+      const kicker = this.getKickingTeam();
+      const skill = Math.max(0, Math.min(1, (kicker.rating - 68) / 24));
+      const missOut = Math.random() < Math.max(0.04, 0.11 - skill * 0.05);
+      let tx, ty;
+      if (missOut) {
+        const s = Math.random() < 0.5 ? -1 : 1;
+        tx = s * (this.GOAL_W * 0.5 + 0.25 + Math.random() * 0.65);
+        ty = 1.45 + Math.random() * 1.4;
+      } else {
+        const roll = Math.random();
+        if (roll < 0.42) tx = -(1.25 + Math.random() * 2.05);
+        else if (roll < 0.84) tx = 1.25 + Math.random() * 2.05;
+        else tx = (Math.random() - 0.5) * 2.1;
+        ty = 0.34 + Math.random() * 1.84;
+      }
+      this.cpuShotTarget = {
+        x: tx,
+        y: ty,
+        power: 0.66 + Math.random() * 0.27,
+        spinY: (Math.random() - 0.5) * 4.2,
+        missOut
+      };
+    }
+
+    triggerKeeperDive(tx, ty) {
+      const gk = this.keeper;
+      if (gk.diving) return;
+      gk.diving = true;
+      gk.airborne = true;
+      gk.sliding = false;
+      gk.targetX = Math.max(-3.55, Math.min(3.55, tx));
+      gk.targetY = Math.max(0.32, Math.min(2.35, ty));
+      gk.side = gk.targetX >= gk.x ? 1 : -1;
+
+      const dx = gk.targetX - gk.x;
+      const dy = Math.max(0, gk.targetY - 1.05);
+      const flightT = 0.38;
+      gk.vx = Math.max(-9.2, Math.min(9.2, dx / flightT));
+      gk.vy = Math.max(1.4, Math.min(5.9, (dy + 0.5 * 11.5 * flightT * flightT) / flightT));
+      gk.targetAngle = gk.side * Math.min(1.42, Math.abs(dx) * 0.42 + (ty < 0.9 ? 0.52 : 0.24));
+    }
+
+    handleActionInput(fromPointer) {
+      if (!this.running) return;
+
+      if (this.phase === 'user_shoot_aim') {
+        audio.playClick(500 + this.shootStep * 150);
+        vibrate(12);
+        if (this.shootStep === 0) {
+          this.chosenAimX = (this.meterPos - 0.5) * 2;
+          this.shootStep = 1;
+          this.meterPos = 0.14;
+          this.meterDir = 1;
+        } else if (this.shootStep === 1) {
+          this.chosenAimY = this.meterPos;
+          this.shootStep = 2;
+          this.meterPos = 0.08;
+          this.meterDir = 1;
+        } else {
+          this.chosenPower = this.meterPos;
+          this.phase = 'user_runup';
+          this.phaseTimer = 0;
+          this.kicker.state = 'runup';
+          this.kicker.power = this.chosenPower;
+          this.kicker.height = this.chosenAimY;
+          this.cam.targetZ = -4.2;
+          this.cam.targetY = 1.85;
+        }
+        this.notifyHud();
+      } else if (!this.isUserShooting() && (this.phase === 'cpu_prepare' || this.phase === 'cpu_runup' || this.phase === 'ball_flight')) {
+        if (!this.playerDived && (this.hintVisible || this.phase === 'ball_flight')) {
+          this.playerDived = true;
+          this.tapMarker = { x: this.pointerX, y: this.pointerY, timer: 0.45 };
+          this.triggerKeeperDive(this.pointerX, this.pointerY);
+          audio.playClick(430);
+          vibrate(16);
+        } else if (!fromPointer && this.hintVisible && !this.playerDived) {
+          this.playerDived = true;
+          this.triggerKeeperDive(this.pointerX, this.pointerY);
+        }
+      }
+    }
+
+    launchUserBall() {
+      const hw = this.GOAL_W * 0.5;
+      let targetX = this.chosenAimX * (hw + 0.52);
+      let targetY = 0.24 + this.chosenAimY * (this.GOAL_H + 0.34);
+
+      if (this.chosenPower > 0.84) {
+        const excess = (this.chosenPower - 0.84) / 0.16;
+        targetY += 0.52 + excess * 1.38;
+        targetX += (Math.random() - 0.5) * 0.65 * excess;
+      } else if (this.chosenPower < 0.24) {
+        targetY *= 0.62;
+      }
+
+      const flightT = 0.74 - this.chosenPower * 0.25;
+      const g = 9.81;
+      const spinY = -this.chosenAimX * (2.6 + this.chosenPower * 2.8);
+      const magnusX = spinY * 0.42;
+
+      const b = this.ball;
+      b.active = true;
+      b.x = 0; b.y = this.BALL_R; b.z = 0;
+      b.spinY = spinY;
+      b.spinX = 8 + this.chosenPower * 12;
+      b.vz = this.GOAL_Z / flightT;
+      b.vx = (targetX - 0.5 * magnusX * flightT * flightT) / flightT;
+      b.vy = (targetY - this.BALL_R + 0.5 * g * flightT * flightT) / flightT;
+      b.trail = [];
+
+      audio.playKick(this.chosenPower);
+      vibrate(this.chosenPower > 0.72 ? 26 : 16);
+      this.cam.shake = 2.5 + this.chosenPower * 4.5;
+      this.cam.targetZ = -2.7;
+      this.cam.targetY = 1.72;
+      this.spawnTurf(0, 0, 12);
+
+      // Portero IA decide estirada
+      const def = this.getDefendingTeam();
+      const gkSkill = 0.42 + Math.max(0, Math.min(1, (def.rating - 68) / 24)) * 0.33;
+      const readsRight = Math.random() < gkSkill;
+      let dx, dy;
+      if (readsRight) {
+        const err = (1 - gkSkill) * 1.45;
+        dx = targetX + (Math.random() - 0.5) * err;
+        dy = Math.max(0.35, Math.min(2.25, targetY + (Math.random() - 0.5) * err * 0.7));
+      } else {
+        dx = (targetX >= 0 ? -1 : 1) * (1.25 + Math.random() * 1.9);
+        dy = 0.48 + Math.random() * 1.25;
+      }
+      this.triggerKeeperDive(dx, dy);
+
+      this.kicker.state = 'followthrough';
+      this.kicker.kickT = 0;
+      this.phase = 'ball_flight';
+      this.phaseTimer = 0;
+      this.shotResolved = false;
+    }
+
+    launchCpuBall() {
+      const t = this.cpuShotTarget;
+      const flightT = 0.71 - t.power * 0.19;
+      const g = 9.81;
+      const magnusX = t.spinY * 0.42;
+
+      const b = this.ball;
+      b.active = true;
+      b.x = 0; b.y = this.BALL_R; b.z = 0;
+      b.spinY = t.spinY;
+      b.spinX = 12;
+      b.vz = this.GOAL_Z / flightT;
+      b.vx = (t.x - 0.5 * magnusX * flightT * flightT) / flightT;
+      b.vy = (t.y - this.BALL_R + 0.5 * g * flightT * flightT) / flightT;
+      b.trail = [];
+
+      audio.playKick(t.power);
+      vibrate(14);
+      this.cam.shake = 2.8;
+      this.cam.targetZ = -2.8;
+      this.spawnTurf(0, 0, 10);
+
+      this.kicker.state = 'followthrough';
+      this.kicker.kickT = 0;
+      this.phase = 'ball_flight';
+      this.phaseTimer = 0;
+      this.shotResolved = false;
+    }
+
+    spawnTurf(wx, wz, count = 8, color = '#4ade80') {
+      const p = this.project(wx, 0.05, wz);
+      for (let i = 0; i < count; i++) {
+        this.particles.push({
+          x: p.x + (Math.random() - 0.5) * 14,
+          y: p.y,
+          vx: (Math.random() - 0.5) * 120,
+          vy: -45 - Math.random() * 95,
+          size: 2.5 + Math.random() * 3,
+          color: i % 3 === 0 ? '#92400e' : color,
+          life: 0.35 + Math.random() * 0.35
+        });
+      }
+    }
+
+    spawnSparks(wx, wy, wz) {
+      const p = this.project(wx, wy, wz);
+      for (let i = 0; i < 18; i++) {
+        this.particles.push({
+          x: p.x,
+          y: p.y,
+          vx: (Math.random() - 0.5) * 260,
+          vy: (Math.random() - 0.5) * 240,
+          size: 3 + Math.random() * 3,
+          color: i % 2 === 0 ? '#fef08a' : '#ffffff',
+          life: 0.35 + Math.random() * 0.25
+        });
+      }
+    }
+
+    spawnConfetti(team) {
+      const colors = [team.primary, team.secondary, '#facc15', '#ffffff'];
+      for (let i = 0; i < 46; i++) {
+        this.particles.push({
+          x: this.width * (0.16 + Math.random() * 0.68),
+          y: this.height * 0.25,
+          vx: (Math.random() - 0.5) * 300,
+          vy: -130 - Math.random() * 190,
+          size: 4 + Math.random() * 5,
+          color: colors[i % colors.length],
+          life: 1.1 + Math.random() * 0.65
+        });
+      }
+    }
+
+    update(dt) {
+      this.cam.z += (this.cam.targetZ - this.cam.z) * Math.min(1, dt * 4.5);
+      this.cam.y += (this.cam.targetY - this.cam.y) * Math.min(1, dt * 4.5);
+      if (this.cam.shake > 0) this.cam.shake = Math.max(0, this.cam.shake - dt * 26);
+      if (this.postVib > 0) this.postVib = Math.max(0, this.postVib - dt * 18);
+      this.crowdExcitement = Math.max(0, this.crowdExcitement - dt * 0.72);
+      if (this.banner.timer > 0) this.banner.timer = Math.max(0, this.banner.timer - dt);
+      if (this.tapMarker.timer > 0) this.tapMarker.timer = Math.max(0, this.tapMarker.timer - dt);
+
+      for (let i = this.particles.length - 1; i >= 0; i--) {
+        const pt = this.particles[i];
+        pt.x += pt.vx * dt;
+        pt.y += pt.vy * dt;
+        pt.vy += 340 * dt;
+        pt.life -= dt;
+        if (pt.life <= 0) this.particles.splice(i, 1);
+      }
+
+      this.net.update(dt);
+
+      if (this.phase === 'user_shoot_aim') {
+        const speeds = [1.48, 1.78, 2.08];
+        this.meterPos += this.meterDir * speeds[this.shootStep] * dt;
+        if (this.meterPos >= 1) { this.meterPos = 1; this.meterDir = -1; }
+        if (this.meterPos <= 0) { this.meterPos = 0; this.meterDir = 1; }
+        // Portero bascula ligeramente en espera activa
+        this.keeper.x = Math.sin(performance.now() * 0.0032) * 0.25;
+      } else if (this.phase === 'user_runup') {
+        this.phaseTimer += dt;
+        this.updateKickerRunup(this.phaseTimer / 0.56, dt);
+        if (this.phaseTimer >= 0.56) this.launchUserBall();
+      } else if (this.phase === 'cpu_prepare') {
+        this.phaseTimer += dt;
+        this.keeper.x += (Math.max(-0.55, Math.min(0.55, this.pointerX * 0.15)) - this.keeper.x) * dt * 4;
+        if (this.phaseTimer >= 0.55) {
+          this.hintVisible = true;
+          this.phase = 'cpu_runup';
+          this.phaseTimer = 0;
+          this.kicker.state = 'runup';
+          this.kicker.power = this.cpuShotTarget.power;
+          this.kicker.height = Math.min(1, this.cpuShotTarget.y / this.GOAL_H);
+          this.cam.targetZ = -4.2;
+          this.notifyHud();
+        }
+      } else if (this.phase === 'cpu_runup') {
+        this.phaseTimer += dt;
+        this.updateKickerRunup(this.phaseTimer / 0.64, dt);
+        if (this.phaseTimer >= 0.64) this.launchCpuBall();
+      } else if (this.phase === 'ball_flight') {
+        this.phaseTimer += dt;
+        this.kicker.kickT = Math.min(1, this.kicker.kickT + dt * 3.8);
+
+        // 2 substeps físicos para colisiones exactas
+        const subDt = dt * 0.5;
+        for (let s = 0; s < 2; s++) {
+          this.updateKeeperPhysics(subDt);
+          this.updateBallPhysics(subDt);
+        }
+
+        if (this.shotResolved && this.phaseTimer > 1.42) {
+          this.finishTurn();
+        }
+      } else if (this.phase === 'turn_pause') {
+        this.phaseTimer += dt;
+        if (this.phaseTimer >= 0.95) this.setupNextTurn();
+      }
+    }
+
+    updateKickerRunup(progress, dt) {
+      const t = Math.min(1, progress);
+      const ease = t * t * (1.85 - 0.85 * t);
+      // Trayectoria curva desde (-1.55, -3.4) hasta (-0.28, -0.32)
+      const p0x = -1.55, p0z = -3.4;
+      const c1x = -1.75, c1z = -1.35;
+      const p2x = -0.28, p2z = -0.32;
+      const u = 1 - ease;
+      const nx = u * u * p0x + 2 * u * ease * c1x + ease * ease * p2x;
+      const nz = u * u * p0z + 2 * u * ease * c1z + ease * ease * p2z;
+      const spd = Math.hypot(nx - this.kicker.x, nz - this.kicker.z) / Math.max(0.001, dt);
+      this.kicker.x = nx;
+      this.kicker.z = nz;
+      this.kicker.speed = spd;
+      this.kicker.stride += spd * dt * 2.55;
+      this.kicker.lean = Math.sin(t * Math.PI) * 0.24;
+      if (Math.random() < dt * 11 && t > 0.2) this.spawnTurf(nx, nz, 2, '#22c55e');
+
+      if (!this.keeper.diving) {
+        this.keeper.x += (nx * 0.22 - this.keeper.x) * dt * 5;
+      }
+    }
+
+    updateKeeperPhysics(dt) {
+      const gk = this.keeper;
+      if (!gk.diving) return;
+
+      gk.reachExt = Math.min(1, gk.reachExt + dt * 5.2);
+
+      if (gk.airborne) {
+        gk.x += gk.vx * dt;
+        gk.y += gk.vy * dt;
+        gk.vy -= 11.5 * dt;
+        gk.angle += (gk.targetAngle - gk.angle) * Math.min(1, dt * 9.5);
+
+        if (gk.y <= 0 && gk.vy < 0) {
+          gk.y = 0;
+          if (Math.abs(gk.vy) > 2.2) {
+            gk.vy = -gk.vy * 0.2;
+          } else {
+            gk.vy = 0;
+            gk.airborne = false;
+            gk.sliding = true;
+          }
+          this.spawnTurf(gk.x, gk.z, 9, '#4ade80');
+        }
+      } else if (gk.sliding) {
+        gk.x += gk.vx * dt;
+        gk.vx *= Math.pow(0.04, dt);
+        gk.angle += (gk.side * 1.48 - gk.angle) * Math.min(1, dt * 8);
+        if (Math.abs(gk.vx) > 0.9 && Math.random() < dt * 16) {
+          this.spawnTurf(gk.x, gk.z, 2, '#86efac');
+        }
+        if (Math.abs(gk.vx) < 0.15) {
+          gk.vx = 0;
+          gk.sliding = false;
+        }
+      }
+      gk.x = Math.max(-4.3, Math.min(4.3, gk.x));
+    }
+
+    getKeeperHitSpheres() {
+      const gk = this.keeper;
+      const torsoY = gk.y + (gk.sliding ? 0.36 : 0.92);
+      const ang = gk.angle;
+      const upX = Math.sin(ang);
+      const upY = Math.cos(ang);
+      const reach = 0.82 + gk.reachExt * 0.42;
+      return {
+        torso: { x: gk.x + upX * 0.25, y: torsoY + upY * 0.18, z: gk.z, r: 0.44 },
+        gloves: {
+          x: gk.x + upX * reach,
+          y: Math.max(0.24, torsoY + upY * reach),
+          z: gk.z,
+          r: this.isUserShooting() ? 0.46 : (this.playerDived ? 0.62 : 0.42)
+        }
+      };
+    }
+
+    updateBallPhysics(dt) {
+      const b = this.ball;
+      if (!b.active) return;
+
+      if (b.held) {
+        const hs = this.getKeeperHitSpheres();
+        b.x = hs.gloves.x;
+        b.y = hs.gloves.y;
+        b.z = hs.gloves.z - 0.15;
+        return;
+      }
+
+      const prevZ = b.z;
+      // Efecto Magnus + arrastre aerodinámico + gravedad
+      const magnusAx = b.spinY * 0.42;
+      const drag = Math.pow(0.88, dt);
+      b.vx = (b.vx + magnusAx * dt) * drag;
+      b.vz *= drag;
+      b.vy -= 9.81 * dt;
+
+      b.x += b.vx * dt;
+      b.y += b.vy * dt;
+      b.z += b.vz * dt;
+      b.rot += (Math.hypot(b.vx, b.vy, b.vz) * 0.9 + Math.abs(b.spinY)) * dt;
+
+      if (b.y < this.BALL_R) {
+        b.y = this.BALL_R;
+        if (Math.abs(b.vy) > 1.2) {
+          b.vy = -b.vy * 0.52;
+          this.spawnTurf(b.x, b.z, 4);
+        } else {
+          b.vy = 0;
+        }
+        b.vx *= 0.86;
+        b.vz *= 0.86;
+      }
+
+      b.trail.push({ x: b.x, y: b.y, z: b.z });
+      if (b.trail.length > 15) b.trail.shift();
+
+      // 1. Colisión física 3D con Portero
+      if (!this.shotResolved && Math.abs(b.z - this.keeper.z) < 0.72 && b.vz > 0) {
+        const hs = this.getKeeperHitSpheres();
+        const dGloves = Math.hypot(b.x - hs.gloves.x, b.y - hs.gloves.y);
+        const dTorso = Math.hypot(b.x - hs.torso.x, b.y - hs.torso.y);
+        const speed = Math.hypot(b.vx, b.vy, b.vz);
+
+        if (dGloves <= hs.gloves.r + this.BALL_R || dTorso <= hs.torso.r + this.BALL_R) {
+          this.shotResolved = true;
+          this.phaseTimer = 0;
+          audio.playSave();
+          vibrate([22, 30, 18]);
+          this.cam.shake = 6.5;
+          this.keeper.reaction = 1;
+          this.kicker.reaction = -1;
+
+          // Blocaje si es centrado/suave, o despeje físico realista si es potente/en ángulo
+          if (speed < 15.5 && dGloves < 0.36 && Math.abs(b.x - this.keeper.x) < 0.85) {
+            b.held = true;
+            this.keeper.caughtBall = true;
+            this.registerOutcome(false, '¡BLOCADA!', '#38bdf8');
+          } else {
+            const hitCenter = dGloves <= dTorso ? hs.gloves : hs.torso;
+            const nx = (b.x - hitCenter.x);
+            const ny = (b.y - hitCenter.y) + 0.32;
+            const nLen = Math.hypot(nx, ny) || 1;
+            b.vz = -Math.abs(b.vz) * 0.34;
+            b.vx = (nx / nLen) * (4.5 + speed * 0.16) + this.keeper.vx * 0.35;
+            b.vy = Math.max(2.2, (ny / nLen) * 5.2);
+            b.spinY = -b.spinY * 1.3;
+            this.registerOutcome(false, '¡PARADÓN!', '#38bdf8');
+          }
+          return;
+        }
+      }
+
+      // 2. Colisión con Postes y Larguero (rebote cilíndrico geométrico)
+      const hw = this.GOAL_W * 0.5;
+      const postR = 0.08;
+      if (Math.abs(b.z - this.GOAL_Z) < 0.36) {
+        const hitLeft = b.y <= this.GOAL_H + 0.12 && Math.hypot(b.x + hw, b.z - this.GOAL_Z) <= postR + this.BALL_R;
+        const hitRight = b.y <= this.GOAL_H + 0.12 && Math.hypot(b.x - hw, b.z - this.GOAL_Z) <= postR + this.BALL_R;
+        const hitBar = Math.abs(b.x) <= hw + 0.14 && Math.hypot(b.y - this.GOAL_H, b.z - this.GOAL_Z) <= postR + this.BALL_R;
+
+        if (hitLeft || hitRight || hitBar) {
+          audio.playPost();
+          vibrate([30, 20, 35]);
+          this.cam.shake = 10;
+          this.postVib = 1;
+          this.spawnSparks(b.x, b.y, this.GOAL_Z);
+
+          if (hitLeft || hitRight) {
+            const px = hitLeft ? -hw : hw;
+            const nx = b.x - px;
+            const nz = b.z - this.GOAL_Z;
+            const len = Math.hypot(nx, nz) || 1;
+            const dot = (b.vx * nx + b.vz * nz) / len;
+            b.vx -= 1.65 * dot * (nx / len);
+            b.vz -= 1.65 * dot * (nz / len);
+            b.z = this.GOAL_Z + (nz / len) * (postR + this.BALL_R + 0.03);
+          } else {
+            const ny = b.y - this.GOAL_H;
+            const nz = b.z - this.GOAL_Z;
+            const len = Math.hypot(ny, nz) || 1;
+            const dot = (b.vy * ny + b.vz * nz) / len;
+            b.vy -= 1.65 * dot * (ny / len);
+            b.vz -= 1.65 * dot * (nz / len);
+            b.z = this.GOAL_Z + (nz / len) * (postR + this.BALL_R + 0.03);
+          }
+
+          if (!this.shotResolved && b.vz < 0) {
+            this.shotResolved = true;
+            this.phaseTimer = 0;
+            this.kicker.reaction = -1;
+            this.keeper.reaction = 1;
+            this.registerOutcome(false, '¡AL PALO!', '#f59e0b');
+            return;
+          }
+        }
+      }
+
+      // 3. Cruce de línea de gol
+      if (!this.shotResolved && prevZ < this.GOAL_Z && b.z >= this.GOAL_Z) {
+        this.shotResolved = true;
+        this.phaseTimer = 0;
+        const insideX = Math.abs(b.x) < hw - postR;
+        const insideY = b.y < this.GOAL_H - postR && b.y >= 0;
+
+        if (insideX && insideY) {
+          audio.playCrowdGoal();
+          vibrate([25, 35, 55]);
+          this.crowdExcitement = 1.65;
+          this.kicker.reaction = 1;
+          this.keeper.reaction = -1;
+          this.spawnConfetti(this.getKickingTeam());
+          this.registerOutcome(true, '¡GOOOL!', '#22c55e');
+        } else {
+          audio.playMissCrowd();
+          vibrate(20);
+          this.kicker.reaction = -1;
+          this.keeper.reaction = 1;
+          this.registerOutcome(false, '¡FUERA!', '#ef4444');
+        }
+      }
+
+      // 4. Interacción física con la Red Masa-Muelle
+      const inGoalBox = b.z > this.GOAL_Z + 0.1 && b.z < this.GOAL_Z + this.GOAL_DEPTH + 0.45 && Math.abs(b.x) < hw + 0.15 && b.y < this.GOAL_H + 0.15;
+      if (inGoalBox) {
+        const hitNet = this.net.applyBallImpact(b);
+        if (hitNet && !b.netHit) {
+          b.netHit = true;
+          audio.playNetSwish();
+        }
+        if (b.z > this.GOAL_Z + this.GOAL_DEPTH - this.BALL_R) {
+          b.z = this.GOAL_Z + this.GOAL_DEPTH - this.BALL_R;
+          b.vz *= -0.18;
+          b.vx *= 0.45;
+          b.vy *= 0.5;
+        }
+        if (Math.abs(b.x) > hw - this.BALL_R) {
+          b.x = Math.sign(b.x) * (hw - this.BALL_R);
+          b.vx *= -0.25;
+        }
+        if (b.y > this.GOAL_H * 0.96 - this.BALL_R) {
+          b.y = this.GOAL_H * 0.96 - this.BALL_R;
+          b.vy *= -0.25;
+        }
+      }
+    }
+
+    registerOutcome(isGoal, label, color) {
+      if (this.isHomeTurn()) this.homeKicks.push(isGoal);
+      else this.awayKicks.push(isGoal);
+      this.banner = { text: label, color, timer: 1.35 };
+      this.hintVisible = false;
+      this.notifyHud();
+    }
+
+    getScore() {
+      return {
+        home: this.homeKicks.filter(Boolean).length,
+        away: this.awayKicks.filter(Boolean).length
+      };
+    }
+
+    checkMatchOver() {
+      const hTaken = this.homeKicks.length;
+      const aTaken = this.awayKicks.length;
+      const { home, away } = this.getScore();
+
+      if (this.mode === 'league') {
+        return hTaken >= 5 && aTaken >= 5;
+      }
+      if (hTaken <= 5 && aTaken <= 5) {
+        const hRem = 5 - hTaken;
+        const aRem = 5 - aTaken;
+        if (home > away + aRem) return true;
+        if (away > home + hRem) return true;
+        if (hTaken === 5 && aTaken === 5 && home !== away) return true;
+        return false;
+      }
+      return hTaken === aTaken && home !== away;
+    }
+
+    finishTurn() {
+      if (this.checkMatchOver()) {
+        this.stop();
+        const { home, away } = this.getScore();
+        this.onMatchEnd({ homeGoals: home, awayGoals: away, homeKicks: [...this.homeKicks], awayKicks: [...this.awayKicks] });
+        return;
+      }
+      this.turnIndex++;
+      this.phase = 'turn_pause';
+      this.phaseTimer = 0.55;
+    }
+
+    notifyHud() {
+      const { home, away } = this.getScore();
+      const roundNum = Math.floor(this.turnIndex / 2) + 1;
+      const suddenDeath = this.mode !== 'league' && roundNum > 5;
+      let hint = '';
+      let actionLabel = '🎯 Fijar';
+      let actionEnabled = false;
+
+      if (this.phase === 'user_shoot_aim') {
+        actionEnabled = true;
+        if (this.shootStep === 0) {
+          hint = '<span>DISPARO (1/3):</span> Toca el botón o el campo para fijar la <span>DIRECCIÓN</span>.';
+          actionLabel = '🎯 1. Fijar Dirección';
+        } else if (this.shootStep === 1) {
+          hint = '<span>DISPARO (2/3):</span> Fija la <span>ALTURA</span> del tiro.';
+          actionLabel = '⬆ 2. Fijar Altura';
+        } else {
+          hint = '<span>DISPARO (3/3):</span> Fija la <span>POTENCIA</span> (verde = óptima, roja = alta).';
+          actionLabel = '💥 3. ¡CHUTAR!';
+        }
+      } else if (!this.isUserShooting()) {
+        hint = this.hintVisible
+          ? '<span>¡TOCA LA DIANA!</span> Pulsa directamente sobre el punto de la portería para estirarte.'
+          : '<span>TU PORTERO:</span> Prepárate para tocar la portería en cuanto aparezca la pista...';
+        actionLabel = '🧤 Toca portería';
+        actionEnabled = false;
+      } else {
+        hint = 'Disparo en juego...';
+        actionLabel = '⚽ En curso';
+      }
+
+      this.onHudUpdate({
+        homeScore: home,
+        awayScore: away,
+        homeKicks: this.homeKicks,
+        awayKicks: this.awayKicks,
+        isHomeTurn: this.isHomeTurn(),
+        roundNum,
+        suddenDeath,
+        hint,
+        actionLabel,
+        actionEnabled
+      });
+    }
+
+    /* ==================== RENDERING ==================== */
+    draw() {
+      const ctx = this.ctx;
+      const w = this.width;
+      const h = this.height;
+      ctx.save();
+      if (this.cam.shake > 0.15) {
+        ctx.translate((Math.random() - 0.5) * this.cam.shake, (Math.random() - 0.5) * this.cam.shake);
+      }
+
+      this.drawStadium(ctx, w, h);
+      this.drawPitch(ctx, w, h);
+      this.drawGoal(ctx);
+
+      if (this.ball.z > this.keeper.z) {
+        this.drawBall(ctx);
+        this.drawKeeper(ctx);
+      } else {
+        this.drawKeeper(ctx);
+        if (this.ball.z > 2.2) {
+          this.drawBall(ctx);
+          this.drawKicker(ctx);
+        } else {
+          this.drawKicker(ctx);
+          this.drawBall(ctx);
+        }
+      }
+      if (this.ball.z > this.keeper.z) this.drawKicker(ctx);
+
+      if (this.hintVisible && !this.isUserShooting()) this.drawTargetHint(ctx);
+      if (this.tapMarker.timer > 0) this.drawTapFeedback(ctx);
+      if (!this.isUserShooting() && this.hasHoverPointer && (this.phase === 'cpu_prepare' || this.phase === 'cpu_runup')) {
+        this.drawGloveReticle(ctx);
+      }
+      if (this.phase === 'user_shoot_aim') this.drawShootMeters(ctx, w, h);
+
+      this.drawParticles(ctx);
+      this.drawBanner(ctx, w, h);
+      ctx.restore();
+    }
+
+    drawStadium(ctx, w, h) {
+      const horizonY = h * (h > w * 0.92 ? 0.42 : 0.43);
+      const sky = ctx.createLinearGradient(0, 0, 0, horizonY);
+      sky.addColorStop(0, '#040814');
+      sky.addColorStop(0.55, '#0c1a36');
+      sky.addColorStop(1, '#1a2f56');
+      ctx.fillStyle = sky;
+      ctx.fillRect(0, 0, w, horizonY + 8);
+
+      // Focos nocturnos
+      [w * 0.16, w * 0.84].forEach(lx => {
+        const beam = ctx.createRadialGradient(lx, h * 0.08, 6, lx, h * 0.08, w * 0.35);
+        beam.addColorStop(0, 'rgba(255, 253, 232, 0.48)');
+        beam.addColorStop(0.35, 'rgba(180, 218, 255, 0.11)');
+        beam.addColorStop(1, 'rgba(180, 218, 255, 0)');
+        ctx.fillStyle = beam;
+        ctx.fillRect(0, 0, w, horizonY + 40);
+        ctx.fillStyle = '#fffbeb';
+        ctx.beginPath();
+        ctx.roundRect(lx - 20, h * 0.05, 40, 12, 4);
+        ctx.fill();
+      });
+
+      const standTop = horizonY - h * 0.23;
+      ctx.fillStyle = '#0e172a';
+      ctx.fillRect(0, standTop, w, horizonY - standTop);
+      for (let r = 0; r < 5; r++) {
+        const ry = standTop + 6 + r * ((horizonY - standTop - 16) / 5);
+        ctx.fillStyle = r % 2 === 0 ? '#162139' : '#10192d';
+        ctx.fillRect(0, ry, w, 11);
+      }
+
+      const now = performance.now() * 0.0065;
+      this.crowdSeeds.forEach(c => {
+        const cx = c.x * w;
+        const jump = this.crowdExcitement > 0
+          ? Math.abs(Math.sin(now * 2.5 + c.phase)) * 9 * this.crowdExcitement
+          : Math.sin(now * 0.5 + c.phase) * 1.1;
+        const cy = standTop + 12 + c.row * ((horizonY - standTop - 22) / 5) - jump;
+        ctx.fillStyle = c.color;
+        ctx.beginPath();
+        ctx.arc(cx, cy, 2.5, 0, Math.PI * 2);
+        ctx.fill();
+      });
+
+      // Vallas LED
+      const boardY = horizonY - 14;
+      ctx.fillStyle = '#091020';
+      ctx.fillRect(0, boardY, w, 16);
+      for (let i = 0; i < 8; i++) {
+        ctx.fillStyle = i % 2 === 0 ? '#1d4ed8' : '#16a34a';
+        ctx.fillRect((w / 8) * i + 2, boardY + 2, w / 8 - 4, 12);
+      }
+      ctx.fillStyle = 'rgba(255,255,255,0.85)';
+      ctx.font = 'bold 9px system-ui';
+      ctx.textAlign = 'center';
+      ctx.fillText('PENALTY FEVER  ·  CARRERA 2026/27  ·  LA LIGA  ·  PENALTY FEVER', w * 0.5, boardY + 11);
+    }
+
+    drawPitch(ctx, w, h) {
+      const horizonY = h * (h > w * 0.92 ? 0.42 : 0.43);
+      const grass = ctx.createLinearGradient(0, horizonY, 0, h);
+      grass.addColorStop(0, '#14532d');
+      grass.addColorStop(0.5, '#166534');
+      grass.addColorStop(1, '#15803d');
+      ctx.fillStyle = grass;
+      ctx.fillRect(0, horizonY, w, h - horizonY);
+
+      for (let z = 14; z >= -3; z -= 2.2) {
+        const p1 = this.project(0, 0, z);
+        const p2 = this.project(0, 0, z - 1.1);
+        ctx.fillStyle = 'rgba(255, 255, 255, 0.045)';
+        ctx.fillRect(0, p1.y, w, Math.max(0, p2.y - p1.y));
+      }
+
+      ctx.strokeStyle = 'rgba(255, 255, 255, 0.72)';
+      ctx.lineWidth = 2.2;
+      const glL = this.project(-14, 0, this.GOAL_Z);
+      const glR = this.project(14, 0, this.GOAL_Z);
+      ctx.beginPath(); ctx.moveTo(glL.x, glL.y); ctx.lineTo(glR.x, glR.y); ctx.stroke();
+
+      const smL1 = this.project(-9.16, 0, this.GOAL_Z);
+      const smL2 = this.project(-9.16, 0, this.GOAL_Z - 5.5);
+      const smR2 = this.project(9.16, 0, this.GOAL_Z - 5.5);
+      const smR1 = this.project(9.16, 0, this.GOAL_Z);
+      ctx.beginPath();
+      ctx.moveTo(smL1.x, smL1.y); ctx.lineTo(smL2.x, smL2.y); ctx.lineTo(smR2.x, smR2.y); ctx.lineTo(smR1.x, smR1.y);
+      ctx.stroke();
+
+      const pen = this.project(0, 0, 0);
+      ctx.fillStyle = 'rgba(255,255,255,0.92)';
+      ctx.beginPath(); ctx.ellipse(pen.x, pen.y, 7, 3, 0, 0, Math.PI * 2); ctx.fill();
+    }
+
+    drawGoal(ctx) {
+      const hw = this.GOAL_W * 0.5;
+      const gh = this.GOAL_H;
+      const gz = this.GOAL_Z;
+      const bz = gz + this.GOAL_DEPTH;
+      const vib = this.postVib > 0 ? Math.sin(performance.now() * 0.08) * this.postVib * 2.5 : 0;
+
+      const proj = (x, y, z) => {
+        const p = this.project(x, y, z);
+        return { x: p.x + vib, y: p.y };
+      };
+
+      const fBL = proj(-hw, 0, gz), fTL = proj(-hw, gh, gz), fTR = proj(hw, gh, gz), fBR = proj(hw, 0, gz);
+      const bBL = proj(-hw, 0, bz), bTL = proj(-hw, gh * 0.94, bz), bTR = proj(hw, gh * 0.94, bz), bBR = proj(hw, 0, bz);
+
+      ctx.fillStyle = 'rgba(0, 0, 0, 0.24)';
+      ctx.beginPath();
+      ctx.moveTo(fBL.x, fBL.y); ctx.lineTo(bBL.x, bBL.y); ctx.lineTo(bBR.x, bBR.y); ctx.lineTo(fBR.x, fBR.y);
+      ctx.closePath(); ctx.fill();
+
+      this.net.draw(ctx, (x, y, z) => proj(x, y, z));
+
+      ctx.strokeStyle = 'rgba(203, 213, 225, 0.52)';
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.moveTo(fTL.x, fTL.y); ctx.lineTo(bTL.x, bTL.y); ctx.lineTo(bBL.x, bBL.y);
+      ctx.moveTo(fTR.x, fTR.y); ctx.lineTo(bTR.x, bTR.y); ctx.lineTo(bBR.x, bBR.y);
+      ctx.moveTo(bTL.x, bTL.y); ctx.lineTo(bTR.x, bTR.y);
+      ctx.stroke();
+
+      ctx.lineCap = 'round';
+      ctx.lineJoin = 'round';
+      ctx.strokeStyle = '#94a3b8';
+      ctx.lineWidth = 8.5;
+      ctx.beginPath(); ctx.moveTo(fBL.x, fBL.y); ctx.lineTo(fTL.x, fTL.y); ctx.lineTo(fTR.x, fTR.y); ctx.lineTo(fBR.x, fBR.y); ctx.stroke();
+
+      ctx.strokeStyle = '#ffffff';
+      ctx.lineWidth = 5;
+      ctx.beginPath(); ctx.moveTo(fBL.x, fBL.y); ctx.lineTo(fTL.x, fTL.y); ctx.lineTo(fTR.x, fTR.y); ctx.lineTo(fBR.x, fBR.y); ctx.stroke();
+    }
+
+    drawLimb(ctx, x1, y1, mx, my, x2, y2, w1, w2, col1, col2) {
+      ctx.lineCap = 'round';
+      ctx.strokeStyle = col1;
+      ctx.lineWidth = w1;
+      ctx.beginPath(); ctx.moveTo(x1, y1); ctx.lineTo(mx, my); ctx.stroke();
+      ctx.strokeStyle = col2;
+      ctx.lineWidth = w2;
+      ctx.beginPath(); ctx.moveTo(mx, my); ctx.lineTo(x2, y2); ctx.stroke();
+    }
+
+    drawKeeper(ctx) {
+      const def = this.getDefendingTeam();
+      const gk = this.keeper;
+      const base = this.project(gk.x, gk.y, gk.z);
+      const sh = this.project(gk.x, 0, gk.z);
+      const s = base.scale * 0.0114;
+
+      // Sombra proyectada dinámica
+      const shW = (gk.diving ? 42 : 25) * s * Math.max(0.5, 1 - gk.y * 0.16);
+      ctx.fillStyle = 'rgba(0,0,0,0.36)';
+      ctx.beginPath();
+      ctx.ellipse(sh.x, sh.y, shW, 6.8 * s, 0, 0, Math.PI * 2);
+      ctx.fill();
+
+      ctx.save();
+      const readyBounce = !gk.diving ? Math.abs(Math.sin(performance.now() * 0.009)) * 4.5 * s : 0;
+      const pivotY = gk.sliding ? 26 * s : 64 * s;
+      ctx.translate(base.x, base.y - pivotY + readyBounce);
+      ctx.rotate(gk.angle);
+
+      const ext = gk.diving ? gk.reachExt : 0;
+      const kneeBend = !gk.diving ? 10 * s : 3 * s;
+
+      // Piernas articuladas (cadera -> rodilla -> bota)
+      this.drawLimb(ctx, -10 * s, 20 * s, -15 * s, 40 * s + kneeBend * 0.5, -13 * s - ext * 8 * s, 60 * s, 9.5 * s, 8 * s, '#111827', def.gk);
+      this.drawLimb(ctx, 10 * s, 20 * s, 15 * s, 40 * s + kneeBend * 0.5, 13 * s + ext * 8 * s, 60 * s, 9.5 * s, 8 * s, '#111827', def.gk);
+
+      // Botas
+      ctx.fillStyle = '#0f172a';
+      ctx.beginPath(); ctx.ellipse(-13 * s - ext * 8 * s, 62 * s, 7 * s, 4 * s, 0, 0, Math.PI * 2); ctx.fill();
+      ctx.beginPath(); ctx.ellipse(13 * s + ext * 8 * s, 62 * s, 7 * s, 4 * s, 0, 0, Math.PI * 2); ctx.fill();
+
+      // Pantalón
+      ctx.fillStyle = '#0f172a';
+      ctx.beginPath(); ctx.roundRect(-16 * s, 12 * s, 32 * s, 17 * s, 5 * s); ctx.fill();
+
+      // Torso portero
+      ctx.fillStyle = def.gk;
+      ctx.beginPath(); ctx.roundRect(-18 * s, -28 * s, 36 * s, 43 * s, 8 * s); ctx.fill();
+      ctx.fillStyle = 'rgba(0,0,0,0.22)';
+      ctx.fillRect(-18 * s, -6 * s, 36 * s, 7 * s);
+
+      // Brazos articulados hacia la dirección de parada / reacción
+      let lHandX = -34 * s, lHandY = -6 * s;
+      let rHandX = 34 * s, rHandY = -6 * s;
+      if (gk.diving) {
+        lHandX = -16 * s; lHandY = (-56 - ext * 14) * s;
+        rHandX = 16 * s; rHandY = (-56 - ext * 14) * s;
+      } else if (gk.reaction > 0) {
+        lHandX = -26 * s; lHandY = -52 * s;
+        rHandX = 26 * s; rHandY = -52 * s;
+      }
+      this.drawLimb(ctx, -17 * s, -20 * s, (lHandX - 17 * s) * 0.52, (lHandY - 12 * s) * 0.52, lHandX, lHandY, 8 * s, 7 * s, def.gk, def.gk);
+      this.drawLimb(ctx, 17 * s, -20 * s, (rHandX + 17 * s) * 0.52, (rHandY - 12 * s) * 0.52, rHandX, rHandY, 8 * s, 7 * s, def.gk, def.gk);
+
+      // Guantes de alto contraste
+      [[lHandX, lHandY], [rHandX, rHandY]].forEach(([gx, gy]) => {
+        ctx.fillStyle = '#ffffff';
+        ctx.strokeStyle = '#0ea5e9';
+        ctx.lineWidth = 2;
+        ctx.beginPath(); ctx.arc(gx, gy, 7.6 * s, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+      });
+
+      // Cabeza
+      ctx.fillStyle = '#f1c27d';
+      ctx.beginPath(); ctx.arc(0, -40 * s, 11.5 * s, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = '#1e293b';
+      ctx.beginPath(); ctx.arc(0, -43 * s, 11.2 * s, Math.PI, Math.PI * 2); ctx.fill();
+
+      ctx.restore();
+    }
+
+    drawKicker(ctx) {
+      const team = this.getKickingTeam();
+      const k = this.kicker;
+      const base = this.project(k.x, 0, k.z);
+      const s = base.scale * 0.0115;
+
+      // Sombra en césped
+      ctx.fillStyle = 'rgba(0,0,0,0.38)';
+      ctx.beginPath();
+      ctx.ellipse(base.x, base.y, 24 * s, 7 * s, 0, 0, Math.PI * 2);
+      ctx.fill();
+
+      ctx.save();
+      let jumpY = 0;
+      if (k.reaction > 0) jumpY = Math.abs(Math.sin(performance.now() * 0.012)) * 18 * s;
+      ctx.translate(base.x, base.y - 74 * s - jumpY);
+      ctx.rotate(k.lean + (k.state === 'followthrough' ? Math.sin(k.kickT * Math.PI) * 0.22 * k.power : 0));
+
+      const str = Math.sin(k.stride);
+      const runAmp = k.state === 'runup' ? 1 : 0;
+
+      // Pierna izquierda (apoyo al chutar)
+      let lKneeX = -11 * s, lKneeY = 42 * s, lFootX = -13 * s, lFootY = 70 * s;
+      // Pierna derecha (pierna de golpeo)
+      let rKneeX = 11 * s, rKneeY = 42 * s, rFootX = 13 * s, rFootY = 70 * s;
+
+      if (k.state === 'runup') {
+        lKneeY += -str * 8 * s * runAmp;
+        lFootY += Math.min(0, -str * 18 * s * runAmp);
+        rKneeY += str * 8 * s * runAmp;
+        rFootY += Math.min(0, str * 18 * s * runAmp);
+      } else if (k.state === 'followthrough') {
+        const swing = Math.sin(Math.min(1, k.kickT) * Math.PI * 0.85);
+        rKneeX = (10 - swing * 22) * s;
+        rKneeY = (42 - swing * (12 + k.height * 14)) * s;
+        rFootX = (12 - swing * 36) * s;
+        rFootY = (68 - swing * (26 + k.power * 22)) * s;
+      }
+
+      // Piernas articuladas (muslo piel + media club)
+      this.drawLimb(ctx, -10 * s, 22 * s, lKneeX, lKneeY, lFootX, lFootY, 10.5 * s, 9.5 * s, '#e0ac69', team.socks);
+      this.drawLimb(ctx, 10 * s, 22 * s, rKneeX, rKneeY, rFootX, rFootY, 10.5 * s, 9.5 * s, '#e0ac69', team.socks);
+
+      // Botas
+      ctx.fillStyle = '#0f172a';
+      ctx.beginPath(); ctx.ellipse(lFootX, lFootY + 2 * s, 7.5 * s, 4.2 * s, 0, 0, Math.PI * 2); ctx.fill();
+      ctx.beginPath(); ctx.ellipse(rFootX, rFootY + 2 * s, 7.5 * s, 4.2 * s, 0, 0, Math.PI * 2); ctx.fill();
+
+      // Pantalón oficial
+      ctx.fillStyle = team.shorts;
+      ctx.beginPath(); ctx.roundRect(-19 * s, 11 * s, 38 * s, 21 * s, 5 * s); ctx.fill();
+
+      // Brazos articulados (balanceo opuesto en carrera / reacción)
+      let lElbX = -27 * s, lElbY = -6 * s, lHandX = -31 * s, lHandY = 10 * s;
+      let rElbX = 27 * s, rElbY = -6 * s, rHandX = 31 * s, rHandY = 10 * s;
+      if (k.state === 'runup') {
+        lHandY += str * 14 * s;
+        rHandY -= str * 14 * s;
+      } else if (k.state === 'followthrough' && k.reaction === 0) {
+        lElbX = -34 * s; lElbY = -18 * s; lHandX = -44 * s; lHandY = -28 * s;
+        rElbX = 24 * s; rElbY = 4 * s; rHandX = 18 * s; rHandY = 16 * s;
+      } else if (k.reaction > 0) {
+        lElbX = -28 * s; lElbY = -36 * s; lHandX = -24 * s; lHandY = -58 * s;
+        rElbX = 28 * s; rElbY = -36 * s; rHandX = 24 * s; rHandY = -58 * s;
+      } else if (k.reaction < 0) {
+        lElbX = -26 * s; lElbY = -34 * s; lHandX = -10 * s; lHandY = -48 * s;
+        rElbX = 26 * s; rElbY = -34 * s; rHandX = 10 * s; rHandY = -48 * s;
+      }
+      const sleeveCol = team.pattern === 'sleeves' ? team.secondary : team.primary;
+      this.drawLimb(ctx, -19 * s, -24 * s, lElbX, lElbY, lHandX, lHandY, 8.8 * s, 7.2 * s, sleeveCol, '#e0ac69');
+      this.drawLimb(ctx, 19 * s, -24 * s, rElbX, rElbY, rHandX, rHandY, 8.8 * s, 7.2 * s, sleeveCol, '#e0ac69');
+
+      // Camiseta oficial trasera
+      ctx.save();
+      ctx.beginPath();
+      ctx.roundRect(-20 * s, -34 * s, 40 * s, 47 * s, 9 * s);
+      ctx.clip();
+      ctx.fillStyle = team.primary;
+      ctx.fillRect(-22 * s, -35 * s, 44 * s, 50 * s);
+      ctx.fillStyle = team.secondary;
+      if (team.pattern === 'stripes') {
+        ctx.fillRect(-14 * s, -35 * s, 7 * s, 50 * s);
+        ctx.fillRect(-3.5 * s, -35 * s, 7 * s, 50 * s);
+        ctx.fillRect(7 * s, -35 * s, 7 * s, 50 * s);
+      } else if (team.pattern === 'hoops') {
+        ctx.fillRect(-22 * s, -22 * s, 44 * s, 10 * s);
+        ctx.fillRect(-22 * s, -4 * s, 44 * s, 10 * s);
+      } else if (team.pattern === 'sash') {
+        ctx.beginPath();
+        ctx.moveTo(-22 * s, 10 * s); ctx.lineTo(12 * s, -35 * s); ctx.lineTo(22 * s, -35 * s); ctx.lineTo(-10 * s, 15 * s);
+        ctx.closePath(); ctx.fill();
+      } else if (team.pattern === 'halves') {
+        ctx.fillRect(0, -35 * s, 22 * s, 25 * s);
+        ctx.fillRect(-22 * s, -10 * s, 22 * s, 25 * s);
+      }
+      ctx.restore();
+
+      // Dorsal
+      ctx.fillStyle = team.primary === '#ffffff' || team.primary === '#facc15' ? '#0f172a' : '#ffffff';
+      ctx.font = `900 ${Math.max(10, Math.round(15 * s))}px system-ui`;
+      ctx.textAlign = 'center';
+      ctx.fillText('9', 0, -4 * s);
+
+      // Cabeza trasera
+      ctx.fillStyle = '#f1c27d';
+      ctx.beginPath(); ctx.arc(0, -45 * s, 12 * s, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = '#1e293b';
+      ctx.beginPath(); ctx.arc(0, -46.5 * s, 12 * s, 0.25, Math.PI * 2 - 0.25); ctx.fill();
+
+      ctx.restore();
+    }
+
+    drawBall(ctx) {
+      const b = this.ball;
+      const p = this.project(b.x, b.y, b.z);
+      const r = Math.max(4.5, this.BALL_R * p.scale);
+
+      if (b.trail.length > 2 && !b.held) {
+        for (let i = 0; i < b.trail.length; i++) {
+          const tp = this.project(b.trail[i].x, b.trail[i].y, b.trail[i].z);
+          const tr = Math.max(2, 0.16 * tp.scale * (i / b.trail.length));
+          ctx.fillStyle = `rgba(255, 255, 255, ${(i / b.trail.length) * 0.22})`;
+          ctx.beginPath(); ctx.arc(tp.x, tp.y, tr, 0, Math.PI * 2); ctx.fill();
+        }
+      }
+
+      const sh = this.project(b.x, 0, b.z);
+      const shS = Math.max(0.32, 1 - b.y * 0.24);
+      ctx.fillStyle = 'rgba(0,0,0,0.4)';
+      ctx.beginPath(); ctx.ellipse(sh.x, sh.y, r * 1.15 * shS, r * 0.38 * shS, 0, 0, Math.PI * 2); ctx.fill();
+
+      const grad = ctx.createRadialGradient(p.x - r * 0.3, p.y - r * 0.3, r * 0.1, p.x, p.y, r);
+      grad.addColorStop(0, '#ffffff');
+      grad.addColorStop(0.7, '#e2e8f0');
+      grad.addColorStop(1, '#475569');
+      ctx.fillStyle = grad;
+      ctx.beginPath(); ctx.arc(p.x, p.y, r, 0, Math.PI * 2); ctx.fill();
+
+      ctx.save();
+      ctx.translate(p.x, p.y);
+      ctx.rotate(b.rot);
+      ctx.fillStyle = '#0f172a';
+      for (let i = 0; i < 4; i++) {
+        const a = (i * Math.PI) / 2;
+        ctx.beginPath(); ctx.arc(Math.cos(a) * r * 0.48, Math.sin(a) * r * 0.48, r * 0.22, 0, Math.PI * 2); ctx.fill();
+      }
+      ctx.restore();
+    }
+
+    drawTargetHint(ctx) {
+      const t = this.cpuShotTarget;
+      const p = this.project(t.x, t.y, this.GOAL_Z);
+      const pulse = 0.65 + 0.35 * Math.sin(performance.now() * 0.026);
+      const rad = 22 + pulse * 9;
+
+      ctx.save();
+      ctx.strokeStyle = `rgba(250, 204, 21, ${0.62 + pulse * 0.38})`;
+      ctx.lineWidth = 3.8;
+      ctx.beginPath(); ctx.arc(p.x, p.y, rad, 0, Math.PI * 2); ctx.stroke();
+
+      ctx.fillStyle = 'rgba(239, 68, 68, 0.36)';
+      ctx.beginPath(); ctx.arc(p.x, p.y, 11, 0, Math.PI * 2); ctx.fill();
+
+      ctx.beginPath();
+      ctx.moveTo(p.x - rad - 7, p.y); ctx.lineTo(p.x + rad + 7, p.y);
+      ctx.moveTo(p.x, p.y - rad - 7); ctx.lineTo(p.x, p.y + rad + 7);
+      ctx.stroke();
+      ctx.restore();
+    }
+
+    drawTapFeedback(ctx) {
+      const p = this.project(this.tapMarker.x, this.tapMarker.y, this.GOAL_Z);
+      const alpha = this.tapMarker.timer / 0.45;
+      const rad = 16 + (1 - alpha) * 26;
+      ctx.save();
+      ctx.strokeStyle = `rgba(56, 189, 248, ${alpha})`;
+      ctx.lineWidth = 3;
+      ctx.beginPath(); ctx.arc(p.x, p.y, rad, 0, Math.PI * 2); ctx.stroke();
+      ctx.restore();
+    }
+
+    drawGloveReticle(ctx) {
+      const p = this.project(this.pointerX, this.pointerY, this.GOAL_Z);
+      ctx.save();
+      ctx.translate(p.x, p.y);
+      [-13, 13].forEach(ox => {
+        ctx.fillStyle = 'rgba(255, 255, 255, 0.9)';
+        ctx.strokeStyle = '#0ea5e9';
+        ctx.lineWidth = 2.2;
+        ctx.beginPath(); ctx.roundRect(ox - 9, -12, 18, 22, 7); ctx.fill(); ctx.stroke();
+      });
+      ctx.restore();
+    }
+
+    drawShootMeters(ctx, w, h) {
+      const panelW = Math.min(410, w - 24);
+      const panelX = (w - panelW) * 0.5;
+      const panelY = h - 76;
+
+      ctx.save();
+      ctx.fillStyle = 'rgba(7, 13, 28, 0.86)';
+      ctx.strokeStyle = 'rgba(255, 255, 255, 0.18)';
+      ctx.lineWidth = 1.5;
+      ctx.beginPath(); ctx.roundRect(panelX, panelY, panelW, 64, 14); ctx.fill(); ctx.stroke();
+
+      const barX = panelX + 16;
+      const barW = panelW - 32;
+      const barY = panelY + 34;
+      const barH = 17;
+
+      ctx.font = '800 11.5px system-ui';
+      ctx.fillStyle = '#f1f5f9';
+      ctx.textAlign = 'left';
+
+      if (this.shootStep === 0) {
+        ctx.fillText('1/3 · DIRECCIÓN (Izq — Centro — Der)', barX, panelY + 21);
+        const g = ctx.createLinearGradient(barX, 0, barX + barW, 0);
+        g.addColorStop(0, '#ef4444'); g.addColorStop(0.15, '#22c55e'); g.addColorStop(0.5, '#38bdf8');
+        g.addColorStop(0.85, '#22c55e'); g.addColorStop(1, '#ef4444');
+        ctx.fillStyle = g;
+        ctx.beginPath(); ctx.roundRect(barX, barY, barW, barH, 8); ctx.fill();
+
+        const aimX = (this.meterPos - 0.5) * 2 * (this.GOAL_W * 0.5 + 0.52);
+        const gp = this.project(aimX, 1.15, this.GOAL_Z);
+        ctx.strokeStyle = 'rgba(34, 197, 94, 0.9)';
+        ctx.lineWidth = 2.6;
+        ctx.beginPath(); ctx.moveTo(gp.x, gp.y - 38); ctx.lineTo(gp.x, gp.y + 38); ctx.stroke();
+      } else if (this.shootStep === 1) {
+        ctx.fillText('2/3 · ALTURA (Raso — Escuadra — Alto)', barX, panelY + 21);
+        const g = ctx.createLinearGradient(barX, 0, barX + barW, 0);
+        g.addColorStop(0, '#38bdf8'); g.addColorStop(0.56, '#22c55e'); g.addColorStop(0.82, '#f59e0b'); g.addColorStop(1, '#ef4444');
+        ctx.fillStyle = g;
+        ctx.beginPath(); ctx.roundRect(barX, barY, barW, barH, 8); ctx.fill();
+
+        const aimX = this.chosenAimX * (this.GOAL_W * 0.5 + 0.52);
+        const aimY = 0.24 + this.meterPos * (this.GOAL_H + 0.34);
+        const gp = this.project(aimX, aimY, this.GOAL_Z);
+        ctx.strokeStyle = '#facc15';
+        ctx.lineWidth = 2.8;
+        ctx.beginPath(); ctx.arc(gp.x, gp.y, 14, 0, Math.PI * 2); ctx.stroke();
+      } else {
+        ctx.fillText('3/3 · POTENCIA (Verde = Óptima · Roja = Muy alto)', barX, panelY + 21);
+        const g = ctx.createLinearGradient(barX, 0, barX + barW, 0);
+        g.addColorStop(0, '#64748b'); g.addColorStop(0.35, '#facc15'); g.addColorStop(0.62, '#22c55e');
+        g.addColorStop(0.84, '#22c55e'); g.addColorStop(0.87, '#ef4444'); g.addColorStop(1, '#b91c1c');
+        ctx.fillStyle = g;
+        ctx.beginPath(); ctx.roundRect(barX, barY, barW, barH, 8); ctx.fill();
+      }
+
+      const cx = barX + this.meterPos * barW;
+      ctx.fillStyle = '#ffffff';
+      ctx.strokeStyle = '#0f172a';
+      ctx.lineWidth = 2.2;
+      ctx.beginPath(); ctx.roundRect(cx - 5, barY - 4, 10, barH + 8, 4); ctx.fill(); ctx.stroke();
+      ctx.restore();
+    }
+
+    drawParticles(ctx) {
+      this.particles.forEach(p => {
+        ctx.save();
+        ctx.globalAlpha = Math.max(0, Math.min(1, p.life));
+        ctx.fillStyle = p.color;
+        ctx.fillRect(p.x, p.y, p.size, p.size * 0.72);
+        ctx.restore();
+      });
+    }
+
+    drawBanner(ctx, w, h) {
+      if (this.banner.timer <= 0) return;
+      ctx.save();
+      ctx.globalAlpha = Math.min(1, this.banner.timer * 2.2);
+      ctx.font = `900 ${Math.round(Math.min(54, w * 0.095))}px system-ui`;
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillStyle = 'rgba(0,0,0,0.6)';
+      ctx.fillText(this.banner.text, w * 0.5 + 3, h * 0.28 + 3);
+      ctx.fillStyle = this.banner.color;
+      ctx.fillText(this.banner.text, w * 0.5, h * 0.28);
+      ctx.restore();
+    }
+  }
+
+  /* ==================== UI & SAVE CONTROLLER ==================== */
+  const state = {
+    career: null,
+    setupDiv: 'primera',
+    setupFmt: 'single',
+    setupTeamId: null,
+    hubDivView: 'primera',
+    fixturesViewRound: 0,
+    quickP1Div: 'primera',
+    quickCpuDiv: 'primera',
+    quickP1Id: 'rma',
+    quickCpuId: 'bar',
+    activeMatchContext: null,
+    selectedRelegationClub: null
+  };
+
+  const $ = id => document.getElementById(id);
+
+  let toastTimer = null;
+  function showToast(msg) {
+    const el = $('toast');
+    el.textContent = msg;
+    el.classList.add('show');
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => el.classList.remove('show'), 2600);
+  }
+
+  function updateSoundButtons() {
+    const icon = audio.muted ? '🔇' : '🔊';
+    $('btn-sound').textContent = icon;
+    $('btn-match-sound').textContent = icon;
+  }
+
+  function showView(viewId) {
+    document.body.classList.toggle('in-match', viewId === 'view-match');
+    document.querySelectorAll('.view').forEach(v => v.classList.remove('active'));
+    $(viewId).classList.add('active');
+    $('btn-nav-league').style.display = (state.career && viewId !== 'view-league-hub' && viewId !== 'view-match') ? 'inline-flex' : 'none';
+  }
+
+  function validateCareer(obj) {
+    return obj && obj.rosters && Array.isArray(obj.rosters.primera) && Array.isArray(obj.rosters.segunda) &&
+      obj.schedules && Array.isArray(obj.schedules.primera) && obj.userTeamId && TEAM_MAP[obj.userTeamId];
+  }
+
+  function autoSaveCareer() {
+    if (!state.career) return;
+    try { localStorage.setItem(AUTO_KEY, JSON.stringify(state.career)); } catch (_) {}
+  }
+
+  function loadAutoCareer() {
+    try {
+      const raw = localStorage.getItem(AUTO_KEY);
+      if (!raw) return null;
+      const p = JSON.parse(raw);
+      return validateCareer(p) ? p : null;
+    } catch (_) { return null; }
+  }
+
+  function readSlot(slotNum) {
+    try {
+      const raw = localStorage.getItem(SLOT_PREFIX + slotNum);
+      if (!raw) return null;
+      const p = JSON.parse(raw);
+      return p && validateCareer(p.career) ? p : null;
+    } catch (_) { return null; }
+  }
+
+  function writeSlot(slotNum) {
+    if (!state.career) return;
+    const payload = { savedAt: new Date().toISOString(), career: state.career };
+    try {
+      localStorage.setItem(SLOT_PREFIX + slotNum, JSON.stringify(payload));
+      showToast(`Partida guardada en Ranura ${slotNum}`);
+      renderSaveSlots();
+    } catch (_) {
+      showToast('No se pudo guardar en localStorage');
+    }
+  }
+
+  function deleteSlot(slotNum) {
+    try { localStorage.removeItem(SLOT_PREFIX + slotNum); } catch (_) {}
+    showToast(`Ranura ${slotNum} borrada`);
+    renderSaveSlots();
+  }
+
+  function formatDateShort(iso) {
+    try {
+      const d = new Date(iso);
+      return d.toLocaleString('es-ES', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' });
+    } catch (_) { return ''; }
+  }
+
+  function renderSaveSlots() {
+    const list = $('save-slots-list');
+    let html = '';
+    for (let i = 1; i <= 3; i++) {
+      const slot = readSlot(i);
+      if (slot) {
+        const c = slot.career;
+        const t = TEAM_MAP[c.userTeamId];
+        const divName = c.userDivision === 'primera' ? '1ª Div' : '2ª Div';
+        const rPlayed = c.roundsPlayed[c.userDivision];
+        const rTotal = c.schedules[c.userDivision].length;
+        html += `
+          <div class="slot-card">
+            <div class="slot-meta">
+              ${createShieldSVG(t, 34)}
+              <div>
+                <strong>Ranura ${i} · ${t.name}</strong>
+                <small>${divName} · Temp. ${formatSeasonLabel(c.seasonYear)} · J${Math.min(rPlayed + 1, rTotal)}/${rTotal} · ${formatDateShort(slot.savedAt)}</small>
+              </div>
+            </div>
+            <div class="slot-actions">
+              <button class="btn-primary" data-load="${i}">Cargar</button>
+              ${state.career ? `<button class="btn-secondary" data-save="${i}">Sobrescribir</button>` : ''}
+              <button class="btn-danger" data-del="${i}">Borrar</button>
+            </div>
+          </div>`;
+      } else {
+        html += `
+          <div class="slot-card">
+            <div class="slot-meta">
+              <div>
+                <strong>Ranura ${i} · Vacía</strong>
+                <small>Disponible para guardado manual</small>
+              </div>
+            </div>
+            <div class="slot-actions">
+              <button class="btn-secondary" data-save="${i}" ${state.career ? '' : 'disabled'}>Guardar aquí</button>
+            </div>
+          </div>`;
+      }
+    }
+    list.innerHTML = html;
+
+    list.querySelectorAll('[data-save]').forEach(b => {
+      b.onclick = () => writeSlot(Number(b.dataset.save));
+    });
+    list.querySelectorAll('[data-load]').forEach(b => {
+      b.onclick = () => {
+        const s = readSlot(Number(b.dataset.load));
+        if (!s) return;
+        state.career = s.career;
+        autoSaveCareer();
+        $('modal-saves').classList.remove('open');
+        state.hubDivView = state.career.userDivision;
+        state.fixturesViewRound = Math.min(state.career.roundsPlayed[state.hubDivView], state.career.schedules[state.hubDivView].length - 1);
+        renderLeagueHub();
+        showToast(`Ranura ${b.dataset.load} cargada`);
+      };
+    });
+    list.querySelectorAll('[data-del]').forEach(b => {
+      b.onclick = () => deleteSlot(Number(b.dataset.del));
+    });
+    $('btn-export-json').disabled = !state.career;
+  }
+
+  function openSavesModal() {
+    renderSaveSlots();
+    $('modal-saves').classList.add('open');
+  }
+
+  function showConfirm(title, text, onOk) {
+    $('confirm-title').textContent = title;
+    $('confirm-text').textContent = text;
+    $('modal-confirm').classList.add('open');
+    const ok = $('confirm-ok');
+    const cancel = $('confirm-cancel');
+    const close = () => { $('modal-confirm').classList.remove('open'); ok.onclick = null; cancel.onclick = null; };
+    ok.onclick = () => { close(); onOk(); };
+    cancel.onclick = close;
+  }
+
+  function renderHome() {
+    const box = $('saved-league-box');
+    if (state.career) {
+      const c = state.career;
+      const t = TEAM_MAP[c.userTeamId];
+      const divName = c.userDivision === 'primera' ? 'LaLiga EA Sports' : 'LaLiga Hypermotion';
+      const total = c.schedules[c.userDivision].length;
+      const cur = Math.min(c.roundsPlayed[c.userDivision] + 1, total);
+      $('saved-shield').innerHTML = createShieldSVG(t, 38);
+      $('saved-title').textContent = `${t.name} · ${divName}`;
+      $('saved-subtitle').textContent = c.stage === 'season_end'
+        ? `Temporada ${formatSeasonLabel(c.seasonYear)} finalizada`
+        : c.stage.startsWith('playoff')
+          ? `Temporada ${formatSeasonLabel(c.seasonYear)} · Playoff de Ascenso`
+          : `Temporada ${formatSeasonLabel(c.seasonYear)} · Jornada ${cur}/${total}`;
+      box.style.display = 'flex';
+    } else {
+      box.style.display = 'none';
+    }
+    showView('view-home');
+  }
+
+  function renderLeagueSetupGrid() {
+    const grid = $('league-team-grid');
+    const list = CLUBS_MASTER[state.setupDiv];
+    if (!list.some(t => t.id === state.setupTeamId)) state.setupTeamId = null;
+
+    grid.innerHTML = list.map(t => `
+      <button class="team-card ${state.setupTeamId === t.id ? 'selected' : ''}" data-id="${t.id}">
+        ${createShieldSVG(t, 32)}
+        <div class="team-card-info">
+          <div class="team-card-name">${t.name}</div>
+          <div class="team-card-meta"><span>${t.abbr}</span><span>★ ${t.rating}</span></div>
+        </div>
+      </button>
+    `).join('');
+
+    grid.querySelectorAll('.team-card').forEach(btn => {
+      btn.onclick = () => {
+        audio.playClick(600);
+        state.setupTeamId = btn.dataset.id;
+        renderLeagueSetupGrid();
+      };
+    });
+
+    const preview = $('league-selected-preview');
+    const confirmBtn = $('btn-confirm-league');
+    if (state.setupTeamId) {
+      const t = TEAM_MAP[state.setupTeamId];
+      const rounds = (list.length - 1) * (state.setupFmt === 'double' ? 2 : 1);
+      preview.innerHTML = `${createShieldSVG(t, 28)} <span style="color:#fff;">${t.name}</span> <small style="color:var(--muted);">(${rounds} jornadas)</small>`;
+      confirmBtn.disabled = false;
+    } else {
+      preview.textContent = 'Selecciona tu club para empezar';
+      confirmBtn.disabled = true;
+    }
+  }
+
+  function renderLeagueHub() {
+    const c = state.career;
+    if (!c) { renderHome(); return; }
+
+    const userTable = computeStandings(c.rosters[c.userDivision], c.schedules[c.userDivision]);
+    const userIdx = userTable.findIndex(r => r.id === c.userTeamId);
+    const userRow = userTable[userIdx];
+    const userTeam = TEAM_MAP[c.userTeamId];
+    const zone = getZoneInfo(c.userDivision, userIdx + 1);
+    const seasonLbl = formatSeasonLabel(c.seasonYear);
+
+    $('hub-user-shield').innerHTML = createShieldSVG(userTeam, 42);
+    $('hub-user-name').textContent = userTeam.name;
+    $('hub-user-zone').textContent = `Temp. ${seasonLbl} · ${userIdx + 1}º (${zone.label})`;
+
+    $('stat-pos').textContent = `${userIdx + 1}º`;
+    $('stat-pts').textContent = userRow.pts;
+    $('stat-record').textContent = `${userRow.g}-${userRow.e}-${userRow.p}`;
+    $('stat-gd').textContent = userRow.dg > 0 ? `+${userRow.dg}` : userRow.dg;
+
+    const card = $('hub-match-card');
+    card.classList.remove('playoff-card');
+
+    if (c.stage === 'season_end') {
+      $('hub-division-badge').textContent = `Fin de Temporada ${seasonLbl}`;
+      $('hub-round-badge').textContent = 'Resumen y Ascensos';
+      const champ = TEAM_MAP[c.seasonSummary.primeraChampion];
+      $('hub-next-matchup').innerHTML = `
+        <div class="matchup-team">
+          ${createShieldSVG(champ, 48)}
+          <strong>Campeón 1ª: ${champ.name}</strong>
+          <span>Pulsa abajo para iniciar ${formatSeasonLabel(c.seasonYear + 1)}</span>
+        </div>`;
+      $('btn-play-round').style.display = 'none';
+      $('btn-view-season-summary').style.display = 'inline-flex';
+    } else if (c.stage === 'playoff_semi' || c.stage === 'playoff_final') {
+      card.classList.add('playoff-card');
+      const isSemi = c.stage === 'playoff_semi';
+      const match = isSemi
+        ? c.playoff.semis.find(s => s.home === c.userTeamId || s.away === c.userTeamId)
+        : c.playoff.final;
+      const h = TEAM_MAP[match.home];
+      const a = TEAM_MAP[match.away];
+      $('hub-division-badge').textContent = `Playoff de Ascenso a 1ª · ${seasonLbl}`;
+      $('hub-round-badge').textContent = isSemi ? 'Semifinal (Muerte Súbita)' : 'Gran Final (Muerte Súbita)';
+      $('hub-next-matchup').innerHTML = `
+        <div class="matchup-team">${createShieldSVG(h, 46)}<strong>${h.name}</strong><span>${match.home === c.userTeamId ? 'Local (Tú)' : 'Local'}</span></div>
+        <div class="vs-pill">VS</div>
+        <div class="matchup-team">${createShieldSVG(a, 46)}<strong>${a.name}</strong><span>${match.away === c.userTeamId ? 'Visitante (Tú)' : 'Visitante'}</span></div>`;
+      $('btn-play-round').textContent = isSemi ? '🔥 Jugar Semifinal Playoff' : '🏆 Jugar Final Playoff';
+      $('btn-play-round').style.display = 'inline-flex';
+      $('btn-view-season-summary').style.display = 'none';
+    } else {
+      const rIdx = c.roundsPlayed[c.userDivision];
+      const total = c.schedules[c.userDivision].length;
+      const m = c.schedules[c.userDivision][rIdx].find(x => x.home === c.userTeamId || x.away === c.userTeamId);
+      const h = TEAM_MAP[m.home];
+      const a = TEAM_MAP[m.away];
+      $('hub-division-badge').textContent = (c.userDivision === 'primera' ? 'LaLiga EA Sports' : 'LaLiga Hypermotion') + ` · ${seasonLbl}`;
+      $('hub-round-badge').textContent = `Jornada ${rIdx + 1} / ${total}`;
+      $('hub-next-matchup').innerHTML = `
+        <div class="matchup-team">${createShieldSVG(h, 46)}<strong>${h.name}</strong><span>${m.home === c.userTeamId ? 'Local (Tú)' : 'Local'}</span></div>
+        <div class="vs-pill">VS</div>
+        <div class="matchup-team">${createShieldSVG(a, 46)}<strong>${a.name}</strong><span>${m.away === c.userTeamId ? 'Visitante (Tú)' : 'Visitante'}</span></div>`;
+      $('btn-play-round').textContent = `⚽ Jugar Jornada ${rIdx + 1}`;
+      $('btn-play-round').style.display = 'inline-flex';
+      $('btn-view-season-summary').style.display = 'none';
+    }
+
+    // Actualizar botones selector división tabla
+    $('hub-div-filter').querySelectorAll('button').forEach(b => {
+      b.classList.toggle('active', b.dataset.div === state.hubDivView);
+    });
+
+    renderStandingsTable();
+    renderFixturesRound();
+    renderHistoryTab();
+    showView('view-league-hub');
+  }
+
+  function renderStandingsTable() {
+    const c = state.career;
+    const div = state.hubDivView;
+    const standings = computeStandings(c.rosters[div], c.schedules[div]);
+    $('standings-body').innerHTML = standings.map((r, i) => {
+      const pos = i + 1;
+      const z = getZoneInfo(div, pos);
+      const isUser = r.id === c.userTeamId;
+      return `
+        <tr class="${isUser ? 'user-row' : ''}">
+          <td class="pos-cell sticky-pos">${z.cls ? `<span class="zone-bar ${z.cls}"></span>` : ''}${pos}</td>
+          <td class="col-team">
+            <div class="team-cell-flex">${createShieldSVG(r.team, 20)}<span>${r.team.name}</span></div>
+          </td>
+          <td>${r.pj}</td><td>${r.g}</td><td>${r.e}</td><td>${r.p}</td>
+          <td>${r.gf}</td><td>${r.gc}</td><td>${r.dg > 0 ? '+' + r.dg : r.dg}</td>
+          <td class="col-pts">${r.pts}</td>
+        </tr>`;
+    }).join('');
+
+    $('standings-legend').innerHTML = div === 'primera'
+      ? `<span class="legend-item"><span class="legend-dot z-champions"></span>1-4 Champions</span>
+         <span class="legend-item"><span class="legend-dot z-europa"></span>5-6 Europa</span>
+         <span class="legend-item"><span class="legend-dot z-conference"></span>7 Conference</span>
+         <span class="legend-item"><span class="legend-dot z-relegation"></span>18-20 Descenso</span>`
+      : `<span class="legend-item"><span class="legend-dot z-promo"></span>1-2 Ascenso directo</span>
+         <span class="legend-item"><span class="legend-dot z-playoff"></span>3-6 Playoff ascenso</span>
+         <span class="legend-item"><span class="legend-dot z-relegation"></span>19-22 Descenso 1ª RFEF</span>`;
+  }
+
+  function renderFixturesRound() {
+    const c = state.career;
+    const div = state.hubDivView;
+    const sched = c.schedules[div];
+    const total = sched.length;
+    state.fixturesViewRound = Math.max(0, Math.min(state.fixturesViewRound, total - 1));
+    const r = state.fixturesViewRound;
+    $('fixtures-round-label').textContent = `${div === 'primera' ? '1ª' : '2ª'} · Jornada ${r + 1}/${total}`;
+    $('btn-prev-round').disabled = r <= 0;
+    $('btn-next-round').disabled = r >= total - 1;
+
+    $('fixtures-list').innerHTML = sched[r].map(m => {
+      const h = TEAM_MAP[m.home], a = TEAM_MAP[m.away];
+      const isUser = m.home === c.userTeamId || m.away === c.userTeamId;
+      return `
+        <div class="fixture-item ${isUser ? 'user-fixture' : ''}">
+          <div class="fix-team home"><span>${h.name}</span>${createShieldSVG(h, 19)}</div>
+          <div class="fix-score">${m.played ? `${m.homeGoals} - ${m.awayGoals}` : 'vs'}</div>
+          <div class="fix-team away">${createShieldSVG(a, 19)}<span>${a.name}</span></div>
+        </div>`;
+    }).join('');
+  }
+
+  function renderHistoryTab() {
+    const c = state.career;
+    const box = $('history-content');
+    if (!c.history.length) {
+      box.innerHTML = `<p style="color:var(--muted);text-align:center;padding:24px 8px;">Aún no has completado ninguna temporada. Tu historial de campeones, ascensos y trofeos aparecerá aquí al finalizar el curso ${formatSeasonLabel(c.seasonYear)}.</p>`;
+      return;
+    }
+    box.innerHTML = `<div class="history-grid">` + c.history.map(h => {
+      const u = TEAM_MAP[h.userTeamId];
+      const pCh = TEAM_MAP[h.primeraChampion];
+      const sCh = TEAM_MAP[h.segundaChampion];
+      return `
+        <div class="history-card">
+          <div class="history-card-head">
+            <span>Temp. ${h.season}</span>
+            <span>${h.trophy ? '🏆 ' + h.trophy : h.outcome}</span>
+          </div>
+          <div class="summary-team-line">${createShieldSVG(u, 22)} <span>${u.name} (${h.userDivision === 'primera' ? '1ª' : '2ª'} · ${h.userPos}º · ${h.userPts} pts)</span></div>
+          <div style="font-size:0.78rem;color:var(--muted);">
+            <div>1ª Campeón: <strong style="color:#fff;">${pCh.name}</strong></div>
+            <div>2ª Campeón: <strong style="color:#fff;">${sCh.name}</strong></div>
+          </div>
+        </div>`;
+    }).join('') + `</div>`;
+  }
+
+  function showSeasonSummaryModal() {
+    const c = state.career;
+    const sum = c.seasonSummary;
+    if (!sum) return;
+    const uTeam = TEAM_MAP[c.userTeamId];
+    const lbl = formatSeasonLabel(c.seasonYear);
+    const nextLbl = formatSeasonLabel(c.seasonYear + 1);
+
+    $('season-end-title').textContent = `Resumen Temporada ${lbl}`;
+    $('season-end-desc').textContent = `${uTeam.name} terminó ${sum.userPos}º (${sum.userPts} pts) — ${sum.outcome}.`;
+
+    const listHTML = ids => ids.map(id => `<div class="summary-team-line">${createShieldSVG(TEAM_MAP[id], 18)}<span>${TEAM_MAP[id].name}</span></div>`).join('');
+
+    $('season-end-details').innerHTML = `
+      <div class="summary-pill-grid">
+        <div class="summary-box"><h5>🏆 Campeones</h5>
+          <div class="summary-team-line">${createShieldSVG(TEAM_MAP[sum.primeraChampion], 18)}<span>1ª: ${TEAM_MAP[sum.primeraChampion].name}</span></div>
+          <div class="summary-team-line">${createShieldSVG(TEAM_MAP[sum.segundaChampion], 18)}<span>2ª: ${TEAM_MAP[sum.segundaChampion].name}</span></div>
+          <div class="summary-team-line">${createShieldSVG(TEAM_MAP[sum.playoffWinner], 18)}<span>Playoff: ${TEAM_MAP[sum.playoffWinner].name}</span></div>
+        </div>
+        <div class="summary-box"><h5>⬆ Ascienden a Primera</h5>${listHTML(sum.promotedToPrimera)}</div>
+        <div class="summary-box"><h5>⬇ Descienden a Segunda</h5>${listHTML(sum.relegatedFromPrimera)}</div>
+        <div class="summary-box"><h5>⬇ Descienden a 1ª RFEF</h5>${listHTML(sum.relegatedFromSegunda)}</div>
+        <div class="summary-box" style="grid-column:1/-1;"><h5>⬆ Suben desde 1ª RFEF a Segunda</h5>
+          <div style="display:flex;flex-wrap:wrap;gap:10px;">${listHTML(sum.promotedFromRfef)}</div>
+        </div>
+      </div>`;
+
+    const offerBox = $('relegated-offer-box');
+    const nextBtn = $('btn-season-next');
+    if (sum.nextUserDiv === 'rfef') {
+      offerBox.style.display = 'block';
+      state.selectedRelegationClub = null;
+      nextBtn.disabled = true;
+      nextBtn.textContent = `Fichar y empezar ${nextLbl} →`;
+      const renderOffers = () => {
+        $('relegated-club-grid').innerHTML = sum.nextRosters.segunda.map(id => {
+          const t = TEAM_MAP[id];
+          return `
+            <button class="team-card ${state.selectedRelegationClub === id ? 'selected' : ''}" data-id="${id}">
+              ${createShieldSVG(t, 26)}
+              <div class="team-card-info"><div class="team-card-name">${t.name}</div><div class="team-card-meta"><span>${t.abbr}</span><span>★ ${t.rating}</span></div></div>
+            </button>`;
+        }).join('');
+        $('relegated-club-grid').querySelectorAll('.team-card').forEach(b => {
+          b.onclick = () => {
+            audio.playClick(600);
+            state.selectedRelegationClub = b.dataset.id;
+            nextBtn.disabled = false;
+            renderOffers();
+          };
+        });
+      };
+      renderOffers();
+    } else {
+      offerBox.style.display = 'none';
+      nextBtn.disabled = false;
+      nextBtn.textContent = `Iniciar Temporada ${nextLbl} →`;
+    }
+
+    $('modal-season-end').classList.add('open');
+  }
+
+  function renderQuickSetup() {
+    const renderCol = (divKey, selId, elId, onSel) => {
+      const el = $(elId);
+      el.innerHTML = CLUBS_MASTER[divKey].map(t => `
+        <button class="team-card ${selId === t.id ? 'selected' : ''}" data-id="${t.id}">
+          ${createShieldSVG(t, 26)}
+          <div class="team-card-info"><div class="team-card-name">${t.name}</div><div class="team-card-meta"><span>${t.abbr}</span><span>★ ${t.rating}</span></div></div>
+        </button>`).join('');
+      el.querySelectorAll('.team-card').forEach(b => {
+        b.onclick = () => { audio.playClick(580); onSel(b.dataset.id); renderQuickSetup(); };
+      });
+    };
+    renderCol(state.quickP1Div, state.quickP1Id, 'quick-p1-grid', id => { state.quickP1Id = id; });
+    renderCol(state.quickCpuDiv, state.quickCpuId, 'quick-cpu-grid', id => { state.quickCpuId = id; });
+
+    const p1 = TEAM_MAP[state.quickP1Id];
+    const cpu = TEAM_MAP[state.quickCpuId];
+    const ok = p1 && cpu && p1.id !== cpu.id;
+    $('btn-start-quick-match').disabled = !ok;
+    $('quick-matchup-preview').innerHTML = ok
+      ? `<span style="color:#fff;">${p1.name}</span> vs <span style="color:#fff;">${cpu.name}</span>`
+      : 'Elige dos equipos distintos';
+  }
+
+  /* ---- MATCH ENGINE HOOKS ---- */
+  const engine = new PenaltyEngine(
+    $('game-canvas'),
+    hud => {
+      $('hud-score').textContent = `${hud.homeScore} - ${hud.awayScore}`;
+      $('hud-meta').textContent = hud.suddenDeath
+        ? `Muerte Súbita · Tiro ${hud.roundNum}`
+        : `Tanda · Tiro ${Math.min(5, hud.roundNum)}/5`;
+
+      const dots = (kicks, isNow) => {
+        const count = Math.max(5, kicks.length + (isNow ? 1 : 0));
+        let s = '';
+        for (let i = 0; i < count; i++) {
+          let cls = 'kick-dot';
+          if (i < kicks.length) cls += kicks[i] ? ' goal' : ' miss';
+          else if (i === kicks.length && isNow) cls += ' current';
+          s += `<span class="${cls}"></span>`;
+        }
+        return s;
+      };
+      $('hud-home-dots').innerHTML = dots(hud.homeKicks, hud.isHomeTurn);
+      $('hud-away-dots').innerHTML = dots(hud.awayKicks, !hud.isHomeTurn);
+      $('match-hint').innerHTML = hud.hint;
+      const act = $('btn-match-action');
+      act.textContent = hud.actionLabel;
+      act.disabled = !hud.actionEnabled;
+    },
+    res => handleMatchFinished(res)
+  );
+
+  function launchMatch(ctx) {
+    state.activeMatchContext = ctx;
+    $('hud-home-shield').innerHTML = createShieldSVG(ctx.homeTeam, 28);
+    $('hud-home-abbr').textContent = ctx.homeTeam.abbr;
+    $('hud-home-name').textContent = ctx.homeTeam.name;
+    $('hud-away-shield').innerHTML = createShieldSVG(ctx.awayTeam, 28);
+    $('hud-away-abbr').textContent = ctx.awayTeam.abbr;
+    $('hud-away-name').textContent = ctx.awayTeam.name;
+    showView('view-match');
+    engine.startMatch(ctx);
+  }
+
+  function handleMatchFinished(result) {
+    const ctx = state.activeMatchContext;
+    const uGoals = ctx.userSide === 'home' ? result.homeGoals : result.awayGoals;
+    const cGoals = ctx.userSide === 'home' ? result.awayGoals : result.homeGoals;
+
+    $('end-title').textContent = uGoals > cGoals ? '¡Victoria!' : uGoals < cGoals ? 'Derrota' : 'Empate';
+    $('end-score-box').innerHTML = `
+      <div style="text-align:center;">
+        <div style="display:flex;justify-content:center;margin-bottom:4px;">${createShieldSVG(ctx.homeTeam, 40)}</div>
+        <strong style="font-size:0.84rem;">${ctx.homeTeam.abbr}</strong>
+      </div>
+      <div class="modal-score-num">${result.homeGoals} - ${result.awayGoals}</div>
+      <div style="text-align:center;">
+        <div style="display:flex;justify-content:center;margin-bottom:4px;">${createShieldSVG(ctx.awayTeam, 40)}</div>
+        <strong style="font-size:0.84rem;">${ctx.awayTeam.abbr}</strong>
+      </div>`;
+
+    const resList = $('end-round-results');
+    const actions = $('end-actions');
+
+    if (ctx.mode === 'league') {
+      const c = state.career;
+      const div = c.userDivision;
+      const roundMatches = c.schedules[div][ctx.roundIndex];
+      roundMatches.forEach(m => {
+        if (m.home === ctx.homeTeam.id && m.away === ctx.awayTeam.id) {
+          m.homeGoals = result.homeGoals; m.awayGoals = result.awayGoals; m.played = true;
+        } else if (!m.played) {
+          const sim = simulatePenaltyMatch(m.home, m.away, false);
+          m.homeGoals = sim.homeGoals; m.awayGoals = sim.awayGoals; m.played = true;
+        }
+      });
+      c.roundsPlayed[div]++;
+      simulateOtherDivisionRound(c, c.roundsPlayed[div] / c.schedules[div].length);
+
+      if (c.roundsPlayed[div] >= c.schedules[div].length) {
+        setupEndOfRegularSeason(c);
+      }
+      autoSaveCareer();
+
+      $('end-subtitle').textContent = `Jornada ${ctx.roundIndex + 1} · ${uGoals > cGoals ? '+3 puntos' : uGoals === cGoals ? '+1 punto' : '0 puntos'}`;
+      resList.style.display = 'block';
+      resList.innerHTML = `<div style="font-weight:800;margin-bottom:5px;color:var(--muted);">Jornada ${ctx.roundIndex + 1} (${div === 'primera' ? '1ª' : '2ª'} Div)</div>` +
+        roundMatches.map(m => `<div class="mini-res-row"><span>${TEAM_MAP[m.home].name} vs ${TEAM_MAP[m.away].name}</span><strong>${m.homeGoals} - ${m.awayGoals}</strong></div>`).join('');
+
+      const btnTxt = c.stage === 'season_end' ? 'Ver Resumen de Temporada 🏆'
+        : c.stage === 'playoff_semi' ? '¡Clasificado al Playoff! 🔥' : 'Volver a la Liga →';
+      actions.innerHTML = `<button class="btn-primary" id="btn-end-next">${btnTxt}</button>`;
+      $('btn-end-next').onclick = () => {
+        $('modal-match-end').classList.remove('open');
+        state.hubDivView = c.userDivision;
+        state.fixturesViewRound = ctx.roundIndex;
+        renderLeagueHub();
+        if (c.stage === 'season_end') showSeasonSummaryModal();
+      };
+    } else if (ctx.mode === 'playoff') {
+      const c = state.career;
+      const po = c.playoff;
+      const winnerId = result.homeGoals > result.awayGoals ? ctx.homeTeam.id : ctx.awayTeam.id;
+
+      if (c.stage === 'playoff_semi') {
+        po.semis.forEach(s => {
+          if (s.home === ctx.homeTeam.id && s.away === ctx.awayTeam.id) {
+            s.homeGoals = result.homeGoals; s.awayGoals = result.awayGoals; s.played = true; s.winner = winnerId;
+          } else if (!s.played) {
+            const sim = simulatePenaltyMatch(s.home, s.away, true);
+            s.homeGoals = sim.homeGoals; s.awayGoals = sim.awayGoals; s.played = true;
+            s.winner = sim.homeGoals > sim.awayGoals ? s.home : s.away;
+          }
+        });
+        po.final = { home: po.semis[0].winner, away: po.semis[1].winner, homeGoals: null, awayGoals: null, played: false, winner: null };
+
+        if (winnerId === c.userTeamId) {
+          c.stage = 'playoff_final';
+          $('end-subtitle').textContent = '¡Pasas a la Gran Final del Playoff de Ascenso!';
+        } else {
+          // Usuario eliminado en semis -> simular final y cerrar temporada
+          const fSim = simulatePenaltyMatch(po.final.home, po.final.away, true);
+          po.final.homeGoals = fSim.homeGoals; po.final.awayGoals = fSim.awayGoals; po.final.played = true;
+          po.final.winner = fSim.homeGoals > fSim.awayGoals ? po.final.home : po.final.away;
+          po.winner = po.final.winner;
+          finalizeSeasonSummary(c);
+          $('end-subtitle').textContent = 'Eliminado en Semifinales del Playoff.';
+        }
+      } else {
+        po.final.homeGoals = result.homeGoals; po.final.awayGoals = result.awayGoals; po.final.played = true;
+        po.final.winner = winnerId;
+        po.winner = winnerId;
+        finalizeSeasonSummary(c);
+        $('end-subtitle').textContent = winnerId === c.userTeamId ? '¡CAMPEÓN DEL PLAYOFF! ¡ASCIENDES A PRIMERA!' : 'Caíste en la Final del Playoff.';
+      }
+      autoSaveCareer();
+
+      resList.style.display = 'none';
+      actions.innerHTML = `<button class="btn-primary" id="btn-po-next">${c.stage === 'playoff_final' ? 'Ir a la Gran Final 🔥' : 'Ver Resumen Final 🏆'}</button>`;
+      $('btn-po-next').onclick = () => {
+        $('modal-match-end').classList.remove('open');
+        renderLeagueHub();
+        if (c.stage === 'season_end') showSeasonSummaryModal();
+      };
+    } else {
+      $('end-subtitle').textContent = 'Partido Rápido finalizado';
+      resList.style.display = 'none';
+      actions.innerHTML = `<button class="btn-primary" id="btn-quick-rematch">🔄 Revancha</button><button class="btn-ghost" id="btn-quick-home">Menú Principal</button>`;
+      $('btn-quick-rematch').onclick = () => { $('modal-match-end').classList.remove('open'); launchMatch(ctx); };
+      $('btn-quick-home').onclick = () => { $('modal-match-end').classList.remove('open'); renderHome(); };
+    }
+
+    $('modal-match-end').classList.add('open');
+  }
+
+  /* ==================== EVENT BINDINGS ==================== */
+  $('btn-brand-home').onclick = () => {
+    if (engine.running) {
+      showConfirm('Salir del partido', 'Si sales ahora, perderás el progreso de esta tanda.', () => { engine.stop(); renderHome(); });
+    } else renderHome();
+  };
+  $('btn-nav-league').onclick = renderLeagueHub;
+  $('btn-open-saves').onclick = openSavesModal;
+  $('btn-home-saves').onclick = openSavesModal;
+  $('btn-hub-saves').onclick = openSavesModal;
+  $('btn-close-saves').onclick = () => $('modal-saves').classList.remove('open');
+
+  const toggleSound = () => { audio.toggleMute(); updateSoundButtons(); };
+  $('btn-sound').onclick = toggleSound;
+  $('btn-match-sound').onclick = toggleSound;
+
+  $('btn-export-json').onclick = () => {
+    if (!state.career) return;
+    const data = JSON.stringify({ exportedAt: new Date().toISOString(), career: state.career }, null, 2);
+    const blob = new Blob([data], { type: 'application/json' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `penalty_fever_${state.career.userTeamId}_${state.career.seasonYear}.json`;
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+    showToast('Archivo JSON exportado');
+  };
+
+  $('btn-import-json').onclick = () => $('input-import-json').click();
+  $('input-import-json').onchange = e => {
+    const file = e.target.files[0];
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = () => {
+      try {
+        const parsed = JSON.parse(String(reader.result));
+        const cand = parsed.career || parsed;
+        if (!validateCareer(cand)) throw new Error('invalid');
+        state.career = cand;
+        autoSaveCareer();
+        $('modal-saves').classList.remove('open');
+        state.hubDivView = cand.userDivision;
+        renderLeagueHub();
+        showToast('Carrera importada correctamente');
+      } catch (_) {
+        showToast('Archivo JSON no válido');
+      }
+      e.target.value = '';
+    };
+    reader.readAsText(file);
+  };
+
+  $('btn-start-new-league').onclick = () => {
+    const go = () => { renderLeagueSetupGrid(); showView('view-league-setup'); };
+    if (state.career) showConfirm('Nueva Carrera', 'Ya tienes una carrera en curso en autoguardado. ¿Deseas empezar una nueva?', go);
+    else go();
+  };
+
+  $('btn-continue-league').onclick = () => {
+    if (!state.career) return;
+    state.hubDivView = state.career.userDivision;
+    state.fixturesViewRound = Math.min(state.career.roundsPlayed[state.hubDivView], state.career.schedules[state.hubDivView].length - 1);
+    renderLeagueHub();
+  };
+
+  $('btn-open-quick').onclick = () => { renderQuickSetup(); showView('view-quick-setup'); };
+  $('btn-back-home-1').onclick = renderHome;
+  $('btn-back-home-2').onclick = renderHome;
+
+  $('setup-div-seg').querySelectorAll('button').forEach(b => {
+    b.onclick = () => {
+      $('setup-div-seg').querySelectorAll('button').forEach(x => x.classList.remove('active'));
+      b.classList.add('active');
+      state.setupDiv = b.dataset.div;
+      renderLeagueSetupGrid();
+    };
+  });
+  $('setup-format-seg').querySelectorAll('button').forEach(b => {
+    b.onclick = () => {
+      $('setup-format-seg').querySelectorAll('button').forEach(x => x.classList.remove('active'));
+      b.classList.add('active');
+      state.setupFmt = b.dataset.fmt;
+      renderLeagueSetupGrid();
+    };
+  });
+
+  $('btn-confirm-league').onclick = () => {
+    if (!state.setupTeamId) return;
+    state.career = createCareerObject(state.setupDiv, state.setupFmt, state.setupTeamId);
+    state.hubDivView = state.setupDiv;
+    state.fixturesViewRound = 0;
+    autoSaveCareer();
+    renderLeagueHub();
+  };
+
+  $('hub-tabs').querySelectorAll('button').forEach(b => {
+    b.onclick = () => {
+      $('hub-tabs').querySelectorAll('button').forEach(x => x.classList.remove('active'));
+      b.classList.add('active');
+      const tab = b.dataset.tab;
+      $('tab-standings').style.display = tab === 'standings' ? 'block' : 'none';
+      $('tab-fixtures').style.display = tab === 'fixtures' ? 'block' : 'none';
+      $('tab-history').style.display = tab === 'history' ? 'block' : 'none';
+      $('hub-div-filter').style.display = tab === 'history' ? 'none' : 'inline-flex';
+    };
+  });
+
+  $('hub-div-filter').querySelectorAll('button').forEach(b => {
+    b.onclick = () => {
+      state.hubDivView = b.dataset.div;
+      state.fixturesViewRound = Math.min(state.career.roundsPlayed[state.hubDivView], state.career.schedules[state.hubDivView].length - 1);
+      $('hub-div-filter').querySelectorAll('button').forEach(x => x.classList.toggle('active', x.dataset.div === state.hubDivView));
+      renderStandingsTable();
+      renderFixturesRound();
+    };
+  });
+
+  $('btn-prev-round').onclick = () => { if (state.fixturesViewRound > 0) { state.fixturesViewRound--; renderFixturesRound(); } };
+  $('btn-next-round').onclick = () => { state.fixturesViewRound++; renderFixturesRound(); };
+
+  $('btn-play-round').onclick = () => {
+    const c = state.career;
+    if (!c) return;
+    if (c.stage === 'regular') {
+      const rIdx = c.roundsPlayed[c.userDivision];
+      const m = c.schedules[c.userDivision][rIdx].find(x => x.home === c.userTeamId || x.away === c.userTeamId);
+      launchMatch({
+        mode: 'league',
+        homeTeam: TEAM_MAP[m.home],
+        awayTeam: TEAM_MAP[m.away],
+        userSide: m.home === c.userTeamId ? 'home' : 'away',
+        roundIndex: rIdx
+      });
+    } else if (c.stage === 'playoff_semi' || c.stage === 'playoff_final') {
+      const m = c.stage === 'playoff_semi'
+        ? c.playoff.semis.find(s => s.home === c.userTeamId || s.away === c.userTeamId)
+        : c.playoff.final;
+      launchMatch({
+        mode: 'playoff',
+        homeTeam: TEAM_MAP[m.home],
+        awayTeam: TEAM_MAP[m.away],
+        userSide: m.home === c.userTeamId ? 'home' : 'away'
+      });
+    }
+  };
+
+  $('btn-view-season-summary').onclick = showSeasonSummaryModal;
+  $('btn-season-close').onclick = () => $('modal-season-end').classList.remove('open');
+  $('btn-season-next').onclick = () => {
+    const c = state.career;
+    if (c.seasonSummary.nextUserDiv === 'rfef' && !state.selectedRelegationClub) return;
+    advanceToNextSeason(c, state.selectedRelegationClub);
+    autoSaveCareer();
+    $('modal-season-end').classList.remove('open');
+    state.hubDivView = c.userDivision;
+    state.fixturesViewRound = 0;
+    renderLeagueHub();
+    showToast(`¡Bienvenidos a la temporada ${formatSeasonLabel(c.seasonYear)}!`);
+  };
+
+  $('btn-reset-league').onclick = () => {
+    showConfirm('Nueva Carrera', '¿Abandonar la carrera actual y configurar una nueva temporada 2026/27?', () => {
+      renderLeagueSetupGrid();
+      showView('view-league-setup');
+    });
+  };
+
+  ['quick-p1-div', 'quick-cpu-div'].forEach(id => {
+    $(id).querySelectorAll('button').forEach(b => {
+      b.onclick = () => {
+        $(id).querySelectorAll('button').forEach(x => x.classList.remove('active'));
+        b.classList.add('active');
+        if (id === 'quick-p1-div') state.quickP1Div = b.dataset.div;
+        else state.quickCpuDiv = b.dataset.div;
+        renderQuickSetup();
+      };
+    });
+  });
+
+  $('btn-start-quick-match').onclick = () => {
+    launchMatch({
+      mode: 'quick',
+      homeTeam: TEAM_MAP[state.quickP1Id],
+      awayTeam: TEAM_MAP[state.quickCpuId],
+      userSide: 'home'
+    });
+  };
+
+  $('btn-match-action').onclick = () => engine.handleActionInput(false);
+  $('btn-exit-match').onclick = () => {
+    showConfirm('Abandonar partido', 'Si sales ahora, esta tanda no se guardará.', () => {
+      engine.stop();
+      if (state.activeMatchContext && (state.activeMatchContext.mode === 'league' || state.activeMatchContext.mode === 'playoff')) {
+        renderLeagueHub();
+      } else {
+        renderHome();
+      }
+    });
+  };
+
+  // Inicio
+  updateSoundButtons();
+  state.career = loadAutoCareer();
+  renderHome();
+})();
+</script>
+</body>
+</html>
