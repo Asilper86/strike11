@@ -62,6 +62,7 @@ export class UIController {
       hubTierView: 1,
       hubEuroView: 'ucl',
       fixturesViewRound: 0,
+      tableDetailed: false,
       // Quick match setup
       quickP1League: 'laliga',
       quickCpuLeague: 'premier',
@@ -69,6 +70,7 @@ export class UIController {
       quickCpuId: 'mci',
       quickTheme: 'auto',
       quickDiff: 'pro',
+      quickMobileSide: 'p1',
       activeMatchContext: null
     };
 
@@ -109,6 +111,7 @@ export class UIController {
     $(viewId).classList.add('active');
     const inMatch = viewId === 'view-match';
     $('btn-nav-career').style.display = (this.state.career && viewId !== 'view-career-hub' && !inMatch) ? 'inline-flex' : 'none';
+    if (!inMatch) window.scrollTo({ top: 0, behavior: 'instant' });
   }
 
   showConfirm(title, text, onOk) {
@@ -130,7 +133,7 @@ export class UIController {
   renderHome() {
     const showcaseIds = ['rma', 'bar', 'mci', 'liv', 'int', 'bay', 'psg'];
     $('home-crest-showcase').innerHTML = showcaseIds
-      .map(id => `<div class="hero-crest-chip" title="${TEAM_MAP[id].name}">${createShieldSVG(TEAM_MAP[id], 30)}</div>`)
+      .map(id => `<div class="hero-crest-chip" title="${TEAM_MAP[id].name}">${createShieldSVG(TEAM_MAP[id], 28)}</div>`)
       .join('');
 
     const box = $('saved-career-box');
@@ -141,12 +144,12 @@ export class UIController {
       const total = c.schedules[c.userLeague].length;
       const cur = Math.min(c.roundsPlayed[c.userLeague] + 1, total);
       $('saved-shield').innerHTML = createShieldSVG(t, 42);
-      $('saved-title').textContent = `${t.name} · ${lg.flag} ${lg.name}`;
+      $('saved-title').textContent = `${t.name} · ${lg.flag} ${lg.shortName}`;
       $('saved-subtitle').textContent = c.stage === 'season_end'
         ? `Temporada ${formatSeasonLabel(c.seasonYear)} finalizada`
         : c.stage.startsWith('playoff')
           ? `Temporada ${formatSeasonLabel(c.seasonYear)} · 🔥 Playoff de Ascenso`
-          : `Temporada ${formatSeasonLabel(c.seasonYear)} · Jornada ${cur}/${total}`;
+          : `Temp. ${formatSeasonLabel(c.seasonYear)} · Jornada ${cur}/${total}`;
       box.style.display = 'flex';
     } else {
       box.style.display = 'none';
@@ -191,7 +194,7 @@ export class UIController {
     }
     const club = TEAM_MAP[teamId];
     if (club && LEAGUES[club.league]?.tier === 2) {
-      return `<span class="badge badge-tier2">2ª Div</span>`;
+      return `<span class="badge badge-tier2">2ª</span>`;
     }
     return '';
   }
@@ -199,6 +202,17 @@ export class UIController {
   getActiveHubLeagueId() {
     const country = COUNTRIES[this.state.hubCountryView] || COUNTRIES.es;
     return this.state.hubTierView === 1 ? country.tier1 : country.tier2;
+  }
+
+  switchHubTab(tab) {
+    this.state.hubTab = tab;
+    $('hub-tabs').querySelectorAll('button').forEach(x => x.classList.toggle('active', x.dataset.tab === tab));
+    $('hub-mobile-nav').querySelectorAll('button').forEach(x => x.classList.toggle('active', x.dataset.tab === tab));
+    $('tab-standings').style.display = tab === 'standings' ? 'block' : 'none';
+    $('tab-fixtures').style.display = tab === 'fixtures' ? 'block' : 'none';
+    $('tab-europe').style.display = tab === 'europe' ? 'block' : 'none';
+    $('tab-history').style.display = tab === 'history' ? 'block' : 'none';
+    this.renderHubSubFilters();
   }
 
   /* ==================== CAREER SETUP ==================== */
@@ -211,28 +225,31 @@ export class UIController {
       this.renderCareerSetup();
     });
 
+    const cObj = COUNTRIES[st.setupCountry];
     $('career-tier-seg').querySelectorAll('button').forEach(b => {
       const t = Number(b.dataset.tier);
-      const c = COUNTRIES[st.setupCountry];
-      const lg = LEAGUES[t === 1 ? c.tier1 : c.tier2];
+      const lg = LEAGUES[t === 1 ? cObj.tier1 : cObj.tier2];
       b.textContent = t === 1 ? `1ª · ${lg.shortName}` : `2ª · ${lg.shortName}`;
       b.classList.toggle('active', st.setupTier === t);
     });
 
-    const cObj = COUNTRIES[st.setupCountry];
     const activeLgId = st.setupTier === 1 ? cObj.tier1 : cObj.tier2;
-
+    const activeLg = LEAGUES[activeLgId];
     const q = st.setupSearch.trim().toLowerCase();
     const pool = q
       ? ALL_LEAGUE_ORDER.flatMap(lg => CLUBS_BY_LEAGUE[lg]).filter(t => t.name.toLowerCase().includes(q) || t.abbr.toLowerCase().includes(q))
       : CLUBS_BY_LEAGUE[activeLgId];
+
+    $('career-grid-title').textContent = q
+      ? `Resultados de búsqueda (${pool.length})`
+      : `2. Elige club · ${activeLg.flag} ${activeLg.name} (${pool.length})`;
 
     const grid = $('career-team-grid');
     grid.innerHTML = pool.map(t => {
       const badge = this.getInitialEuroBadgeForTeam(t.id);
       return `
         <button class="team-card ${st.setupTeamId === t.id ? 'selected' : ''}" data-id="${t.id}">
-          ${createShieldSVG(t, 34)}
+          ${createShieldSVG(t, 32)}
           <div class="team-card-info">
             <div class="team-card-name">${t.name}</div>
             <div class="team-card-meta"><span>★ ${t.rating}</span>${badge}</div>
@@ -259,12 +276,12 @@ export class UIController {
       const t = TEAM_MAP[st.setupTeamId];
       const lg = LEAGUES[t.league];
       const rounds = (lg.teamCount - 1) * (st.setupFmt === 'double' ? 2 : 1);
-      const euroBadge = this.getInitialEuroBadgeForTeam(t.id);
       preview.innerHTML = `
-        ${createShieldSVG(t, 32)}
-        <span style="color:#fff;">${t.name}</span>
-        <small style="color:var(--muted);">${lg.flag} ${lg.name} (${rounds} J)</small>
-        ${euroBadge}`;
+        ${createShieldSVG(t, 30)}
+        <div class="selected-preview-text">
+          <div style="color:#fff;font-weight:800;">${t.name}</div>
+          <div style="font-size:0.72rem;color:var(--muted);">${lg.flag} ${lg.shortName} · ${rounds} J</div>
+        </div>`;
       confirmBtn.disabled = false;
     } else {
       preview.textContent = 'Selecciona tu club para empezar';
@@ -285,21 +302,26 @@ export class UIController {
     const zone = getLeagueZoneInfo(c.userLeague, userIdx + 1);
     const seasonLbl = formatSeasonLabel(c.seasonYear);
 
-    $('hub-user-shield').innerHTML = createShieldSVG(userTeam, 46);
+    $('hub-user-shield').innerHTML = createShieldSVG(userTeam, 44);
     $('hub-user-name').textContent = userTeam.name;
-    $('hub-user-zone').textContent = `${lg.flag} ${lg.name} ${seasonLbl} · ${userIdx + 1}º (${zone.label})`;
+    $('hub-user-zone').textContent = `${lg.flag} ${lg.shortName} ${seasonLbl} · ${userIdx + 1}º (${zone.label})`;
 
     const userEuroId = getClubEuropeanComp(c, c.userTeamId);
     if (userEuroId) {
       const comp = EUROPEAN_COMPETITIONS[userEuroId];
       $('hub-user-euro-badge').innerHTML = `<span class="badge badge-${userEuroId}">${comp.icon} Jugando ${comp.shortName}</span>`;
     } else if (lg.tier === 2) {
-      $('hub-user-euro-badge').innerHTML = `<span class="badge badge-tier2">2ª División · Ascenso a ${LEAGUES[lg.partner].shortName}</span>`;
+      $('hub-user-euro-badge').innerHTML = `<span class="badge badge-tier2">2ª · Objetivo ${LEAGUES[lg.partner].shortName}</span>`;
     } else {
       $('hub-user-euro-badge').innerHTML = '';
     }
 
-    $('hub-objective-strip').textContent = getClubCareerObjective(c);
+    const objEl = $('hub-objective-strip');
+    const objText = getClubCareerObjective(c);
+    objEl.textContent = objText;
+    objEl.className = 'objective-strip';
+    if (zone.cls === 'z-champions' || zone.cls === 'z-promo') objEl.classList.add('obj-good');
+    else if (zone.cls === 'z-relegation') objEl.classList.add('obj-warn');
 
     $('stat-pos').textContent = `${userIdx + 1}º`;
     $('stat-pts').textContent = userRow.pts;
@@ -312,32 +334,45 @@ export class UIController {
     card.className = 'next-match-card';
     const playBtn = $('btn-play-next');
     const summaryBtn = $('btn-view-season-summary');
+    const stadiumEl = $('hub-match-stadium');
+
+    const renderMatchup = (home, away) => `
+      <div class="matchup-team">
+        <div class="matchup-crest-ring">${createShieldSVG(home, 42)}</div>
+        <strong>${home.name}</strong>
+        <span>${home.id === c.userTeamId ? 'Local (Tú)' : 'Local'}</span>
+      </div>
+      <div class="vs-pill">VS</div>
+      <div class="matchup-team">
+        <div class="matchup-crest-ring">${createShieldSVG(away, 42)}</div>
+        <strong>${away.name}</strong>
+        <span>${away.id === c.userTeamId ? 'Visitante (Tú)' : 'Visitante'}</span>
+      </div>`;
 
     if (nextAction.type === 'season_end') {
       $('hub-comp-badge').textContent = `Fin de Temporada ${seasonLbl}`;
       $('hub-comp-badge').style.color = 'var(--gold)';
-      $('hub-round-badge').textContent = 'Ascensos, Descensos y Europa';
+      $('hub-round-badge').textContent = 'Resumen Final';
       const champ = TEAM_MAP[c.seasonSummary.leagueChampions[c.userLeague]];
       const uclChamp = TEAM_MAP[c.seasonSummary.euroChampions.ucl];
       $('hub-next-matchup').innerHTML = `
         <div class="matchup-team">
-          ${createShieldSVG(champ, 48)}
+          <div class="matchup-crest-ring">${createShieldSVG(champ, 44)}</div>
           <strong>Campeón ${lg.shortName}: ${champ.name}</strong>
           <span>UCL: ${uclChamp.name} · ${c.seasonSummary.userOutcome}</span>
         </div>`;
+      stadiumEl.textContent = '';
       playBtn.style.display = 'none';
       summaryBtn.style.display = 'inline-flex';
     } else if (nextAction.type === 'playoff') {
       card.classList.add('theme-playoff');
       const h = TEAM_MAP[nextAction.homeId];
       const a = TEAM_MAP[nextAction.awayId];
-      $('hub-comp-badge').textContent = `🔥 Playoff de Ascenso a ${nextAction.targetLeagueInfo.name}`;
+      $('hub-comp-badge').textContent = `🔥 Playoff Ascenso · ${nextAction.targetLeagueInfo.shortName}`;
       $('hub-comp-badge').style.color = '#facc15';
-      $('hub-round-badge').textContent = `${nextAction.stageLabel} (Muerte Súbita)`;
-      $('hub-next-matchup').innerHTML = `
-        <div class="matchup-team">${createShieldSVG(h, 48)}<strong>${h.name}</strong><span>${h.id === c.userTeamId ? 'Local (Tú)' : 'Local'}</span></div>
-        <div class="vs-pill">VS</div>
-        <div class="matchup-team">${createShieldSVG(a, 48)}<strong>${a.name}</strong><span>${a.id === c.userTeamId ? 'Visitante (Tú)' : 'Visitante'}</span></div>`;
+      $('hub-round-badge').textContent = nextAction.stage === 'playoff_semi' ? 'Semifinal' : 'Gran Final';
+      $('hub-next-matchup').innerHTML = renderMatchup(h, a);
+      stadiumEl.textContent = h.stadium ? `🏟️ ${h.stadium} · Muerte súbita` : 'Muerte súbita';
       playBtn.className = 'btn-gold';
       playBtn.textContent = nextAction.stage === 'playoff_semi' ? '🔥 Jugar Semifinal Playoff' : '🏆 Jugar Gran Final Playoff';
       playBtn.style.display = 'inline-flex';
@@ -349,33 +384,29 @@ export class UIController {
       $('hub-comp-badge').textContent = `${nextAction.compInfo.icon} ${nextAction.compInfo.name}`;
       $('hub-comp-badge').style.color = nextAction.compInfo.accent2;
       $('hub-round-badge').textContent = nextAction.groupName
-        ? `${nextAction.stageLabel} · Grupo ${nextAction.groupName}`
-        : `${nextAction.stageLabel} (Muerte Súbita)`;
-      $('hub-next-matchup').innerHTML = `
-        <div class="matchup-team">${createShieldSVG(h, 48)}<strong>${h.name}</strong><span>${h.id === c.userTeamId ? 'Local (Tú)' : 'Local'}</span></div>
-        <div class="vs-pill">VS</div>
-        <div class="matchup-team">${createShieldSVG(a, 48)}<strong>${a.name}</strong><span>${a.id === c.userTeamId ? 'Visitante (Tú)' : 'Visitante'}</span></div>`;
+        ? `Grupo ${nextAction.groupName} · ${nextAction.stageLabel.replace('Fase de Grupos · ', '')}`
+        : nextAction.stageLabel;
+      $('hub-next-matchup').innerHTML = renderMatchup(h, a);
+      stadiumEl.textContent = h.stadium ? `🏟️ ${h.stadium}` : '';
       playBtn.className = 'btn-ucl';
-      playBtn.textContent = `${nextAction.compInfo.icon} Jugar ${nextAction.compInfo.abbr} (${nextAction.stageLabel})`;
+      playBtn.textContent = `${nextAction.compInfo.icon} Jugar ${nextAction.compInfo.abbr}`;
       playBtn.style.display = 'inline-flex';
       summaryBtn.style.display = 'none';
     } else {
       const h = TEAM_MAP[nextAction.homeId];
       const a = TEAM_MAP[nextAction.awayId];
-      $('hub-comp-badge').textContent = `${lg.flag} ${lg.name} · ${seasonLbl}`;
+      $('hub-comp-badge').textContent = `${lg.flag} ${lg.name}`;
       $('hub-comp-badge').style.color = 'var(--accent)';
       $('hub-round-badge').textContent = `Jornada ${nextAction.roundIndex + 1} / ${nextAction.totalRounds}`;
-      $('hub-next-matchup').innerHTML = `
-        <div class="matchup-team">${createShieldSVG(h, 48)}<strong>${h.name}</strong><span>${h.id === c.userTeamId ? 'Local (Tú)' : 'Local'}</span></div>
-        <div class="vs-pill">VS</div>
-        <div class="matchup-team">${createShieldSVG(a, 48)}<strong>${a.name}</strong><span>${a.id === c.userTeamId ? 'Visitante (Tú)' : 'Visitante'}</span></div>`;
+      $('hub-next-matchup').innerHTML = renderMatchup(h, a);
+      stadiumEl.textContent = h.stadium ? `🏟️ ${h.stadium}` : '';
       playBtn.className = 'btn-primary';
       playBtn.textContent = `⚽ Jugar Jornada ${nextAction.roundIndex + 1}`;
       playBtn.style.display = 'inline-flex';
       summaryBtn.style.display = 'none';
     }
 
-    this.renderHubSubFilters();
+    this.switchHubTab(this.state.hubTab);
     this.renderStandingsTable();
     this.renderFixturesRound();
     this.renderCareerEuropeTab();
@@ -386,7 +417,7 @@ export class UIController {
   renderHubSubFilters() {
     const tab = this.state.hubTab;
     $('hub-league-controls').style.display = (tab === 'standings' || tab === 'fixtures') ? 'flex' : 'none';
-    $('hub-euro-filter').style.display = tab === 'europe' ? 'inline-flex' : 'none';
+    $('hub-euro-filter').style.display = tab === 'europe' ? 'grid' : 'none';
 
     this.renderCountryTabs('hub-country-filter', this.state.hubCountryView, cId => {
       this.state.hubCountryView = cId;
@@ -415,6 +446,13 @@ export class UIController {
     const lgId = this.getActiveHubLeagueId();
     const lg = LEAGUES[lgId];
     const standings = computeStandings(c.rosters[lgId], c.schedules[lgId]);
+    const totalR = c.schedules[lgId].length;
+    const playedR = c.roundsPlayed[lgId];
+
+    $('standings-league-title').textContent = `${lg.flag} ${lg.name} · J${Math.min(playedR, totalR)}/${totalR}`;
+    const tbl = $('standings-table');
+    tbl.classList.toggle('table-detailed', this.state.tableDetailed);
+    $('btn-toggle-table-mode').textContent = this.state.tableDetailed ? 'Vista compacta' : 'Ver detalle ↔';
 
     $('standings-body').innerHTML = standings.map((r, i) => {
       const pos = i + 1;
@@ -422,13 +460,18 @@ export class UIController {
       const isUser = r.id === c.userTeamId;
       return `
         <tr class="${isUser ? 'user-row' : ''}">
-          <td class="pos-cell sticky-pos">${z.cls ? `<span class="zone-bar ${z.cls}"></span>` : ''}${pos}</td>
+          <td class="col-pos">${z.cls ? `<span class="zone-bar ${z.cls}"></span>` : ''}${pos}</td>
           <td class="col-team">
-            <div class="team-cell-flex">${createShieldSVG(r.team, 22)}<span>${r.team.name}</span></div>
+            <div class="team-cell-flex">${createShieldSVG(r.team, 21)}<span>${r.team.name}</span></div>
           </td>
-          <td>${r.pj}</td><td>${r.g}</td><td>${r.e}</td><td>${r.p}</td>
-          <td>${r.gf}</td><td>${r.gc}</td><td>${r.dg > 0 ? '+' + r.dg : r.dg}</td>
-          <td class="col-pts">${r.pts}</td>
+          <td>${r.pj}</td>
+          <td class="col-extra">${r.g}</td>
+          <td class="col-extra">${r.e}</td>
+          <td class="col-extra">${r.p}</td>
+          <td class="col-extra">${r.gf}</td>
+          <td class="col-extra">${r.gc}</td>
+          <td>${r.dg > 0 ? '+' + r.dg : r.dg}</td>
+          <td class="col-pts"><span class="pts-chip">${r.pts}</span></td>
         </tr>`;
     }).join('');
 
@@ -442,12 +485,12 @@ export class UIController {
         <span class="legend-item"><span class="legend-dot z-champions"></span>1-${uclEnd} Champions</span>
         <span class="legend-item"><span class="legend-dot z-europa"></span>${uelStart}-${uelEnd} Europa</span>
         <span class="legend-item"><span class="legend-dot z-conference"></span>${ueclPos} Conference</span>
-        <span class="legend-item"><span class="legend-dot z-relegation"></span>${relStart}-${lg.teamCount} Descenso a 2ª</span>`;
+        <span class="legend-item"><span class="legend-dot z-relegation"></span>${relStart}-${lg.teamCount} Descenso</span>`;
     } else {
       const relStart = lg.teamCount - lg.relegationCount + 1;
       $('standings-legend').innerHTML = `
-        <span class="legend-item"><span class="legend-dot z-promo"></span>1-2 Ascenso directo a 1ª</span>
-        <span class="legend-item"><span class="legend-dot z-playoff"></span>3-6 Playoff de Ascenso</span>
+        <span class="legend-item"><span class="legend-dot z-promo"></span>1-2 Ascenso directo</span>
+        <span class="legend-item"><span class="legend-dot z-playoff"></span>3-6 Playoff Ascenso</span>
         <span class="legend-item"><span class="legend-dot z-relegation"></span>${relStart}-${lg.teamCount} Zona baja</span>`;
     }
   }
@@ -485,19 +528,21 @@ export class UIController {
     const userParticipating = tourney.teams.includes(highlightTeamId);
 
     const champBanner = tourney.champion
-      ? `<div class="saved-banner" style="margin:0 0 14px;max-width:100%;background:rgba(245,158,11,0.14);border-color:rgba(245,158,11,0.5);">
+      ? `<div class="saved-banner" style="margin:0 0 14px;background:rgba(245,158,11,0.16);border-color:rgba(245,158,11,0.55);">
            <div class="saved-info">
              ${createShieldSVG(TEAM_MAP[tourney.champion], 40)}
-             <div>
-               <strong>🏆 Campeón ${comp.name}: ${TEAM_MAP[tourney.champion].name}</strong>
-               <small>Torneo completado</small>
+             <div class="saved-meta-text">
+               <span class="saved-kicker" style="color:#fde047;">Campeón ${comp.abbr}</span>
+               <strong>🏆 ${TEAM_MAP[tourney.champion].name}</strong>
+               <small>${comp.name}</small>
              </div>
            </div>
          </div>`
-      : `<div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;margin-bottom:12px;">
-           <strong style="font-size:0.98rem;">${comp.icon} ${comp.name} ${userParticipating ? '<span class="badge badge-' + tourney.compId + '" style="margin-left:6px;">Tu club participa</span>' : ''}</strong>
-           <span class="badge badge-${tourney.compId}">Fase actual: ${stageTxt}</span>
-         </div>`;
+      : `<div class="league-banner-row" style="margin-bottom:12px;">
+           <div class="league-banner-title">${comp.icon} ${comp.shortName}</div>
+           <span class="badge badge-${tourney.compId}">${stageTxt}</span>
+         </div>
+         ${userParticipating ? `<div class="objective-strip obj-good" style="margin-bottom:12px;">${comp.icon} Tu club está compitiendo en esta edición de la ${comp.name}</div>` : ''}`;
 
     const groupsHtml = tourney.groups.map(g => {
       const rows = getGroupStandings(g);
@@ -506,15 +551,15 @@ export class UIController {
           <h5>Grupo ${g.name}</h5>
           <div class="table-wrap">
             <table class="standings compact-group">
-              <thead><tr><th>#</th><th style="text-align:left;padding-left:8px;">Club</th><th>PJ</th><th>DG</th><th>Pts</th></tr></thead>
+              <thead><tr><th class="col-pos">#</th><th class="col-team">Club</th><th>PJ</th><th>DG</th><th class="col-pts-h">Pts</th></tr></thead>
               <tbody>
                 ${rows.map((r, idx) => `
                   <tr class="${r.id === highlightTeamId ? 'user-row' : ''}">
-                    <td class="pos-cell">${idx < 2 ? `<span class="zone-bar z-champions"></span>` : ''}${idx + 1}</td>
-                    <td style="text-align:left;padding-left:8px;"><div class="team-cell-flex">${createShieldSVG(r.team, 18)}<span>${r.team.abbr} · ${r.team.name}</span></div></td>
+                    <td class="col-pos">${idx < 2 ? `<span class="zone-bar z-champions"></span>` : ''}${idx + 1}</td>
+                    <td class="col-team"><div class="team-cell-flex">${createShieldSVG(r.team, 18)}<span>${r.team.name}</span></div></td>
                     <td>${r.pj}</td>
                     <td>${r.dg > 0 ? '+' + r.dg : r.dg}</td>
-                    <td class="col-pts">${r.pts}</td>
+                    <td class="col-pts"><span class="pts-chip">${r.pts}</span></td>
                   </tr>`).join('')}
               </tbody>
             </table>
@@ -546,7 +591,7 @@ export class UIController {
 
     return `
       ${champBanner}
-      <div class="field-label" style="margin-bottom:6px;">Fase de Grupos (Top 2 avanzan a Cuartos)</div>
+      <div class="field-label" style="margin-bottom:6px;">Fase de Grupos (Top 2 pasan a Cuartos)</div>
       <div class="euro-groups-grid">${groupsHtml}</div>
       <div class="field-label" style="margin-bottom:4px;">Cuadro Eliminatorio (Muerte Súbita)</div>
       <div class="bracket-grid">
@@ -567,7 +612,7 @@ export class UIController {
     const c = this.state.career;
     const box = $('history-content');
     if (!c.history.length) {
-      box.innerHTML = `<p style="color:var(--muted);text-align:center;padding:24px 8px;">Aún no has completado ninguna temporada. Aquí aparecerán los campeones de las 5 Grandes Ligas, Champions, Europa, Conference, ascensos y tus trofeos al cerrar el curso ${formatSeasonLabel(c.seasonYear)}.</p>`;
+      box.innerHTML = `<p style="color:var(--muted);text-align:center;padding:24px 8px;font-size:0.86rem;line-height:1.5;">Aún no has completado ninguna temporada. Aquí aparecerán los campeones de las 5 Grandes Ligas, Champions, Europa, Conference, ascensos y tus trofeos al cerrar el curso ${formatSeasonLabel(c.seasonYear)}.</p>`;
       return;
     }
 
@@ -647,6 +692,20 @@ export class UIController {
   /* ==================== QUICK MATCH SETUP ==================== */
   renderQuickSetup() {
     const st = this.state;
+    const p1 = TEAM_MAP[st.quickP1Id];
+    const cpu = TEAM_MAP[st.quickCpuId];
+
+    // Mobile side switcher tabs
+    $('quick-mobile-side').querySelectorAll('button').forEach(b => {
+      const isP1 = b.dataset.side === 'p1';
+      b.classList.toggle('active', st.quickMobileSide === b.dataset.side);
+      b.textContent = isP1
+        ? `1. Tú: ${p1 ? p1.abbr : '---'}`
+        : `2. Rival: ${cpu ? cpu.abbr : '---'}`;
+    });
+    $('quick-col-p1').classList.toggle('active-col', st.quickMobileSide === 'p1');
+    $('quick-col-cpu').classList.toggle('active-col', st.quickMobileSide === 'cpu');
+
     this.renderAllLeagueTabs('quick-p1-tabs', st.quickP1League, true, lg => {
       st.quickP1League = lg;
       this.renderQuickSetup();
@@ -671,19 +730,16 @@ export class UIController {
     renderCol(st.quickP1League, st.quickP1Id, 'quick-p1-grid', id => { st.quickP1Id = id; });
     renderCol(st.quickCpuLeague, st.quickCpuId, 'quick-cpu-grid', id => { st.quickCpuId = id; });
 
-    const p1 = TEAM_MAP[st.quickP1Id];
-    const cpu = TEAM_MAP[st.quickCpuId];
     const ok = p1 && cpu && p1.id !== cpu.id;
     $('btn-start-quick-match').disabled = !ok;
     $('quick-matchup-preview').innerHTML = ok
-      ? `<span style="color:#fff;">${p1.name}</span> vs <span style="color:#fff;">${cpu.name}</span>`
+      ? `${createShieldSVG(p1, 24)} <span class="selected-preview-text" style="color:#fff;">${p1.abbr} vs ${cpu.abbr}</span> ${createShieldSVG(cpu, 24)}`
       : 'Elige dos clubes distintos';
   }
 
   /* ==================== MATCH EXECUTION ==================== */
   launchMatch(ctx) {
     this.state.activeMatchContext = ctx;
-    // Pre-cargar escudos en Canvas para el videomarcador del estadio
     badgeService.getCanvasImage(ctx.homeTeam.id);
     badgeService.getCanvasImage(ctx.awayTeam.id);
 
@@ -1031,6 +1087,7 @@ export class UIController {
     // Career setup controls
     $('career-tier-seg').querySelectorAll('button').forEach(b => {
       b.onclick = () => {
+        audio.playClick(540);
         this.state.setupTier = Number(b.dataset.tier);
         this.state.setupSearch = '';
         $('career-search').value = '';
@@ -1075,23 +1132,23 @@ export class UIController {
       this.renderCareerHub();
     };
 
-    // Career Hub tabs
+    // Career Hub tabs (Desktop + Mobile bottom nav synced)
     $('hub-tabs').querySelectorAll('button').forEach(b => {
-      b.onclick = () => {
-        $('hub-tabs').querySelectorAll('button').forEach(x => x.classList.remove('active'));
-        b.classList.add('active');
-        const tab = b.dataset.tab;
-        this.state.hubTab = tab;
-        $('tab-standings').style.display = tab === 'standings' ? 'block' : 'none';
-        $('tab-fixtures').style.display = tab === 'fixtures' ? 'block' : 'none';
-        $('tab-europe').style.display = tab === 'europe' ? 'block' : 'none';
-        $('tab-history').style.display = tab === 'history' ? 'block' : 'none';
-        this.renderHubSubFilters();
-      };
+      b.onclick = () => { audio.playClick(540); this.switchHubTab(b.dataset.tab); };
     });
+    $('hub-mobile-nav').querySelectorAll('button').forEach(b => {
+      b.onclick = () => { audio.playClick(540); this.switchHubTab(b.dataset.tab); };
+    });
+
+    $('btn-toggle-table-mode').onclick = () => {
+      audio.playClick(520);
+      this.state.tableDetailed = !this.state.tableDetailed;
+      this.renderStandingsTable();
+    };
 
     $('hub-tier-filter').querySelectorAll('button').forEach(b => {
       b.onclick = () => {
+        audio.playClick(540);
         this.state.hubTierView = Number(b.dataset.tier);
         const lgId = this.getActiveHubLeagueId();
         const c = this.state.career;
@@ -1104,6 +1161,7 @@ export class UIController {
 
     $('hub-euro-filter').querySelectorAll('button').forEach(b => {
       b.onclick = () => {
+        audio.playClick(540);
         this.state.hubEuroView = b.dataset.comp;
         this.renderHubSubFilters();
         this.renderCareerEuropeTab();
@@ -1181,6 +1239,13 @@ export class UIController {
     };
 
     // Quick Match controls
+    $('quick-mobile-side').querySelectorAll('button').forEach(b => {
+      b.onclick = () => {
+        audio.playClick(540);
+        this.state.quickMobileSide = b.dataset.side;
+        this.renderQuickSetup();
+      };
+    });
     $('quick-theme-seg').querySelectorAll('button').forEach(b => {
       b.onclick = () => {
         $('quick-theme-seg').querySelectorAll('button').forEach(x => x.classList.remove('active'));

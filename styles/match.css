@@ -157,21 +157,33 @@
   align-items: center;
   justify-content: center;
   padding: 14px;
-  z-index: 120;
+  z-index: 150;
 }
 .modal-backdrop.open { display: flex; }
 .modal-box {
   width: 100%;
   max-width: 560px;
-  background: linear-gradient(160deg, #13213e, #0a1224);
+  background: linear-gradient(165deg, #13213e, #0a1224);
   border: 1px solid rgba(255, 255, 255, 0.16);
-  border-radius: 20px;
+  border-top-color: rgba(255, 255, 255, 0.25);
+  border-radius: 22px;
   padding: 20px;
-  box-shadow: 0 24px 60px rgba(0, 0, 0, 0.7);
+  box-shadow: 0 24px 60px rgba(0, 0, 0, 0.72);
   text-align: center;
-  max-height: 90dvh;
+  max-height: 88dvh;
   overflow-y: auto;
   -webkit-overflow-scrolling: touch;
+}
+@media (max-width: 540px) {
+  .modal-backdrop { align-items: flex-end; padding: 0; }
+  .modal-box {
+    max-width: 100%;
+    border-radius: 22px 22px 0 0;
+    padding: 18px 14px calc(18px + var(--safe-bottom));
+    max-height: 86dvh;
+  }
+  .modal-actions { flex-direction: column; }
+  .modal-actions button { width: 100%; }
 }
 .modal-box h3 { font-size: 1.35rem; font-weight: 900; margin-bottom: 6px; }
 .modal-box p { color: var(--muted); font-size: 0.89rem; line-height: 1.48; margin-bottom: 14px; }
