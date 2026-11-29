@@ -79,7 +79,7 @@ export function createShieldSVG(team, size = 30) {
 
   if (url) {
     return `<span class="club-badge" data-club-badge="${team.id}" data-badge-size="${size}" data-badge-loaded="${url}" style="width:${size}px;height:${h}px;">
-      <img class="club-badge-img" src="${url}" alt="${team.abbr}" width="${size}" height="${size}" loading="lazy" referrerpolicy="no-referrer" onerror="this.style.display='none';this.nextElementSibling.style.display='block';">
+      <img class="club-badge-img" src="${url}" alt="${team.abbr}" width="${size}" height="${size}" decoding="async" referrerpolicy="no-referrer" onerror="this.style.display='none';this.nextElementSibling.style.display='block';">
       <span class="club-badge-fallback" style="display:none;">${createFallbackSVG(team, size)}</span>
     </span>`;
   }
