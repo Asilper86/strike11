@@ -1,11 +1,13 @@
 import {
+  COUNTRIES,
+  COUNTRY_ORDER,
   LEAGUES,
-  LEAGUE_ORDER,
+  TOP_LEAGUE_ORDER,
+  ALL_LEAGUE_ORDER,
   EUROPE_ORDER,
   EUROPEAN_COMPETITIONS,
   CLUBS_BY_LEAGUE,
-  INITIAL_EUROPEAN_SEEDS_2026,
-  TEAM_MAP
+  INITIAL_EUROPEAN_SEEDS_2026
 } from '../data/index.js';
 import {
   formatSeasonLabel,
@@ -24,13 +26,16 @@ import {
 } from './EuropeanEngine.js';
 
 /**
- * Hitos de progreso de liga en los que se desbloquean las 6 jornadas europeas:
+ * Hitos de progreso de liga en los que se disputan las 6 rondas europeas:
  * Grupos J1, J2, J3, Cuartos, Semifinales y Gran Final
  */
 const EURO_MILESTONES = [0.16, 0.32, 0.48, 0.65, 0.82, 0.96];
 
 /**
- * Crea una nueva Carrera profesional con las 5 Grandes Ligas + las 3 Competiciones Europeas en paralelo
+ * Crea una Carrera Profesional completa:
+ * - 5 Países × 2 Divisiones (10 ligas activas en paralelo)
+ * - Ascensos directos, Playoff de Ascenso jugable y Descensos entre 1ª y 2ª de cada país
+ * - Competiciones Europeas UEFA (UCL, UEL, UECL) integradas por clasificación en 1ª División
  */
 export function createCareer({ leagueId, userTeamId, format = 'single', difficulty = 'pro' }) {
   const doubleRound = format === 'double';
@@ -38,7 +43,7 @@ export function createCareer({ leagueId, userTeamId, format = 'single', difficul
   const schedules = {};
   const roundsPlayed = {};
 
-  LEAGUE_ORDER.forEach(lgId => {
+  ALL_LEAGUE_ORDER.forEach(lgId => {
     const ids = CLUBS_BY_LEAGUE[lgId].map(c => c.id);
     rosters[lgId] = ids;
     schedules[lgId] = generateSchedule(ids, doubleRound);
@@ -51,7 +56,7 @@ export function createCareer({ leagueId, userTeamId, format = 'single', difficul
   });
 
   return {
-    version: 3,
+    version: 4,
     seasonYear: 2026,
     format,
     difficulty,
@@ -61,16 +66,14 @@ export function createCareer({ leagueId, userTeamId, format = 'single', difficul
     schedules,
     roundsPlayed,
     europe,
-    euroStagesTriggered: 0, // cuántas rondas europeas (0..6) se han completado esta temporada
-    stage: 'active', // 'active' | 'season_end'
+    euroStagesTriggered: 0,
+    stage: 'active', // 'active' | 'playoff_semi' | 'playoff_final' | 'season_end'
+    playoffs: null, // mapa countryId -> { directPromo, seeds, semis, final, winner }
     seasonSummary: null,
     history: []
   };
 }
 
-/**
- * Devuelve qué competición europea (ucl/uel/uecl) está disputando un club esta temporada, si aplica
- */
 export function getClubEuropeanComp(career, teamId) {
   if (!career || !career.europe) return null;
   for (const compId of EUROPE_ORDER) {
@@ -80,18 +83,93 @@ export function getClubEuropeanComp(career, teamId) {
 }
 
 /**
- * Determina el próximo partido que le toca jugar al usuario (Liga o Competición Europea)
+ * Mensaje de estado y objetivo actual del usuario (Camino a Europa o Camino a 1ª División)
+ */
+export function getClubCareerObjective(career) {
+  const lg = LEAGUES[career.userLeague];
+  const table = computeStandings(career.rosters[career.userLeague], career.schedules[career.userLeague]);
+  const idx = table.findIndex(r => r.id === career.userTeamId);
+  if (idx < 0) return '';
+  const pos = idx + 1;
+  const pts = table[idx].pts;
+
+  if (lg.tier === 2) {
+    if (pos <= 2) {
+      const gap = table[2] ? pts - table[2].pts : 0;
+      return `⬆ En ascenso directo a ${LEAGUES[lg.partner].shortName} (+${gap} pts sobre Playoff)`;
+    }
+    if (pos <= 6) {
+      const toDirect = table[1] ? table[1].pts - pts : 0;
+      return `🔥 En zona de Playoff de Ascenso (a ${toDirect} pts del ascenso directo)`;
+    }
+    const toPo = table[5] ? table[5].pts - pts : 0;
+    return `🎯 Objetivo: entrar en Playoff de Ascenso (a ${toPo} pts del 6º)`;
+  }
+
+  // Tier 1: Camino a Europa
+  const uclEnd = lg.uclSpots;
+  const uelEnd = uclEnd + lg.uelSpots;
+  const ueclEnd = uelEnd + lg.ueclSpots;
+  const relStart = lg.teamCount - lg.relegationCount + 1;
+
+  if (pos <= uclEnd) return `⭐ Clasificándote para Champions League ${formatSeasonLabel(career.seasonYear + 1)}`;
+  if (pos <= uelEnd) {
+    const toUcl = table[uclEnd - 1] ? table[uclEnd - 1].pts - pts : 0;
+    return `🔥 En zona Europa League (a ${toUcl} pts de Champions)`;
+  }
+  if (pos <= ueclEnd) {
+    const toUel = table[uelEnd - 1] ? table[uelEnd - 1].pts - pts : 0;
+    return `🟢 En zona Conference League (a ${toUel} pts de Europa League)`;
+  }
+  if (pos >= relStart) {
+    const safePts = table[relStart - 2] ? table[relStart - 2].pts - pts : 0;
+    return `⚠ Zona de descenso a ${LEAGUES[lg.partner].shortName} (a ${safePts} pts de salvación)`;
+  }
+  const toEuro = table[ueclEnd - 1] ? table[ueclEnd - 1].pts - pts : 0;
+  return `🌍 A ${toEuro} pts de clasificarte para competiciones europeas`;
+}
+
+/**
+ * Determina el próximo partido que le toca jugar al usuario:
+ * Liga doméstica (1ª o 2ª), Noche Europea (UCL/UEL/UECL), Playoff de Ascenso o Fin de Temporada
  */
 export function getNextUserAction(career) {
   if (!career || career.stage === 'season_end') {
     return { type: 'season_end' };
   }
 
+  const userLg = LEAGUES[career.userLeague];
+
+  // 0. Playoff de Ascenso en 2ª División
+  if (career.stage === 'playoff_semi' || career.stage === 'playoff_final') {
+    const po = career.playoffs?.[userLg.countryId];
+    if (po) {
+      const isSemi = career.stage === 'playoff_semi';
+      const m = isSemi
+        ? po.semis.find(s => s.home === career.userTeamId || s.away === career.userTeamId)
+        : po.final;
+      if (m && !m.played) {
+        return {
+          type: 'playoff',
+          stage: career.stage,
+          countryId: userLg.countryId,
+          leagueId: career.userLeague,
+          leagueInfo: userLg,
+          targetLeagueInfo: LEAGUES[userLg.partner],
+          stageLabel: isSemi ? 'Semifinal Playoff Ascenso' : 'Gran Final Playoff Ascenso',
+          homeId: m.home,
+          awayId: m.away,
+          userSide: m.home === career.userTeamId ? 'home' : 'away'
+        };
+      }
+    }
+  }
+
   const totalLeagueRounds = career.schedules[career.userLeague].length;
   const playedLeagueRounds = career.roundsPlayed[career.userLeague];
   const progress = totalLeagueRounds > 0 ? playedLeagueRounds / totalLeagueRounds : 1;
 
-  // 1. Comprobar si toca jornada europea según hitos o al acabar la liga
+  // 1. Jornada europea según hitos o al acabar fase regular
   const nextEuroIdx = career.euroStagesTriggered;
   const euroDue =
     nextEuroIdx < EURO_STAGES.length &&
@@ -117,19 +195,18 @@ export function getNextUserAction(career) {
         };
       }
     }
-    // Si el usuario no participa o fue eliminado, simular automáticamente esta ronda europea en las 3 copas
     simulateAllEuropeanStagesTo(career, nextEuroIdx + 1);
     return getNextUserAction(career);
   }
 
-  // 2. Partido de Liga doméstica
+  // 2. Partido de Liga doméstica (1ª o 2ª)
   if (playedLeagueRounds < totalLeagueRounds) {
     const round = career.schedules[career.userLeague][playedLeagueRounds];
     const m = round.find(x => x.home === career.userTeamId || x.away === career.userTeamId);
     return {
       type: 'league',
       leagueId: career.userLeague,
-      leagueInfo: LEAGUES[career.userLeague],
+      leagueInfo: userLg,
       roundIndex: playedLeagueRounds,
       totalRounds: totalLeagueRounds,
       homeId: m.home,
@@ -138,19 +215,21 @@ export function getNextUserAction(career) {
     };
   }
 
-  // 3. Si tanto la liga como Europa han finalizado, cerrar temporada
+  // 3. Fin de fase regular: configurar Playoffs de Ascenso en los 5 países
+  if (!career.playoffs) {
+    setupEndOfRegularSeason(career);
+    return getNextUserAction(career);
+  }
+
   finalizeCareerSeason(career);
   return { type: 'season_end' };
 }
 
-/**
- * Sincroniza las otras 4 ligas al mismo porcentaje de avance que la liga del usuario
- */
 export function syncOtherLeagues(career) {
   const userTotal = career.schedules[career.userLeague].length;
   const ratio = userTotal > 0 ? career.roundsPlayed[career.userLeague] / userTotal : 1;
 
-  LEAGUE_ORDER.forEach(lgId => {
+  ALL_LEAGUE_ORDER.forEach(lgId => {
     if (lgId === career.userLeague) return;
     const total = career.schedules[lgId].length;
     const target = Math.min(total, Math.round(ratio * total));
@@ -181,10 +260,85 @@ function simulateAllEuropeanStagesTo(career, targetStageCount) {
   }
 }
 
+function finishAllRegularRounds(career) {
+  ALL_LEAGUE_ORDER.forEach(lgId => {
+    while (career.roundsPlayed[lgId] < career.schedules[lgId].length) {
+      const rIdx = career.roundsPlayed[lgId];
+      career.schedules[lgId][rIdx].forEach(m => {
+        if (!m.played) {
+          const sim = simulatePenaltyMatch(m.home, m.away, false);
+          m.homeGoals = sim.homeGoals;
+          m.awayGoals = sim.awayGoals;
+          m.played = true;
+        }
+      });
+      career.roundsPlayed[lgId]++;
+    }
+  });
+  simulateAllEuropeanStagesTo(career, EURO_STAGES.length);
+}
+
 /**
- * Registra el resultado de un partido de Liga del usuario, simula el resto de la jornada
- * y sincroniza las otras 4 grandes ligas.
+ * Configura los Playoffs de Ascenso (3º-6º) de las 5 segundas divisiones al acabar la liga regular
  */
+function setupEndOfRegularSeason(career) {
+  finishAllRegularRounds(career);
+  career.playoffs = {};
+
+  const userLg = LEAGUES[career.userLeague];
+  let userEntersPlayoff = false;
+
+  COUNTRY_ORDER.forEach(countryId => {
+    const country = COUNTRIES[countryId];
+    const t2Table = computeStandings(career.rosters[country.tier2], career.schedules[country.tier2]);
+    const directPromo = t2Table.slice(0, 2).map(r => r.id);
+    const seeds = t2Table.slice(2, 6).map(r => r.id);
+
+    const po = {
+      countryId,
+      directPromo,
+      seeds,
+      semis: [
+        { home: seeds[0], away: seeds[3], homeGoals: null, awayGoals: null, played: false, winner: null },
+        { home: seeds[1], away: seeds[2], homeGoals: null, awayGoals: null, played: false, winner: null }
+      ],
+      final: null,
+      winner: null
+    };
+
+    const userInThisPlayoff = userLg.tier === 2 && userLg.countryId === countryId && seeds.includes(career.userTeamId);
+    if (userInThisPlayoff) {
+      userEntersPlayoff = true;
+    } else {
+      // Simular playoff completo para el resto de países
+      po.semis.forEach(s => {
+        const res = simulatePenaltyMatch(s.home, s.away, true);
+        s.homeGoals = res.homeGoals;
+        s.awayGoals = res.awayGoals;
+        s.played = true;
+        s.winner = res.homeGoals > res.awayGoals ? s.home : s.away;
+      });
+      const fRes = simulatePenaltyMatch(po.semis[0].winner, po.semis[1].winner, true);
+      po.final = {
+        home: po.semis[0].winner,
+        away: po.semis[1].winner,
+        homeGoals: fRes.homeGoals,
+        awayGoals: fRes.awayGoals,
+        played: true,
+        winner: fRes.homeGoals > fRes.awayGoals ? po.semis[0].winner : po.semis[1].winner
+      };
+      po.winner = po.final.winner;
+    }
+    career.playoffs[countryId] = po;
+  });
+
+  if (userEntersPlayoff) {
+    career.stage = 'playoff_semi';
+  } else {
+    finalizeCareerSeason(career);
+  }
+}
+
 export function completeUserLeagueMatch(career, roundIndex, homeId, awayId, homeGoals, awayGoals) {
   const roundMatches = career.schedules[career.userLeague][roundIndex];
   roundMatches.forEach(m => {
@@ -202,15 +356,10 @@ export function completeUserLeagueMatch(career, roundIndex, homeId, awayId, home
 
   career.roundsPlayed[career.userLeague]++;
   syncOtherLeagues(career);
-
-  // Comprobar si toca avanzar automáticamente alguna etapa europea o cerrar temporada
   getNextUserAction(career);
   return roundMatches;
 }
 
-/**
- * Registra el resultado de un partido Europeo del usuario y resuelve la misma etapa en UCL/UEL/UECL
- */
 export function completeUserEuropeanMatch(career, compId, homeId, awayId, homeGoals, awayGoals) {
   let userCompResults = [];
   EUROPE_ORDER.forEach(cId => {
@@ -228,34 +377,91 @@ export function completeUserEuropeanMatch(career, compId, homeId, awayId, homeGo
   return userCompResults;
 }
 
+export function completeUserPlayoffMatch(career, homeId, awayId, homeGoals, awayGoals) {
+  const userLg = LEAGUES[career.userLeague];
+  const po = career.playoffs[userLg.countryId];
+  const winnerId = homeGoals > awayGoals ? homeId : awayId;
+
+  if (career.stage === 'playoff_semi') {
+    po.semis.forEach(s => {
+      if (s.home === homeId && s.away === awayId) {
+        s.homeGoals = homeGoals;
+        s.awayGoals = awayGoals;
+        s.played = true;
+        s.winner = winnerId;
+      } else if (!s.played) {
+        const sim = simulatePenaltyMatch(s.home, s.away, true);
+        s.homeGoals = sim.homeGoals;
+        s.awayGoals = sim.awayGoals;
+        s.played = true;
+        s.winner = sim.homeGoals > sim.awayGoals ? s.home : s.away;
+      }
+    });
+    po.final = {
+      home: po.semis[0].winner,
+      away: po.semis[1].winner,
+      homeGoals: null,
+      awayGoals: null,
+      played: false,
+      winner: null
+    };
+
+    if (winnerId === career.userTeamId) {
+      career.stage = 'playoff_final';
+    } else {
+      const fSim = simulatePenaltyMatch(po.final.home, po.final.away, true);
+      po.final.homeGoals = fSim.homeGoals;
+      po.final.awayGoals = fSim.awayGoals;
+      po.final.played = true;
+      po.final.winner = fSim.homeGoals > fSim.awayGoals ? po.final.home : po.final.away;
+      po.winner = po.final.winner;
+      finalizeCareerSeason(career);
+    }
+  } else if (career.stage === 'playoff_final') {
+    po.final.homeGoals = homeGoals;
+    po.final.awayGoals = awayGoals;
+    po.final.played = true;
+    po.final.winner = winnerId;
+    po.winner = winnerId;
+    finalizeCareerSeason(career);
+  }
+
+  return { winnerId, stage: career.stage };
+}
+
 /**
- * Cierra la temporada actual, genera campeones de las 5 ligas + 3 copas europeas y guarda en Palmarés
+ * Cierra la temporada: procesa ascensos y descensos de los 5 países + clasificados europeos para la próxima temporada
  */
 export function finalizeCareerSeason(career) {
   if (career.stage === 'season_end') return;
-
-  // Garantizar que todas las ligas y competiciones europeas están 100% terminadas
-  LEAGUE_ORDER.forEach(lgId => {
-    while (career.roundsPlayed[lgId] < career.schedules[lgId].length) {
-      const rIdx = career.roundsPlayed[lgId];
-      career.schedules[lgId][rIdx].forEach(m => {
-        if (!m.played) {
-          const sim = simulatePenaltyMatch(m.home, m.away, false);
-          m.homeGoals = sim.homeGoals;
-          m.awayGoals = sim.awayGoals;
-          m.played = true;
-        }
-      });
-      career.roundsPlayed[lgId]++;
-    }
-  });
-  simulateAllEuropeanStagesTo(career, EURO_STAGES.length);
+  finishAllRegularRounds(career);
+  if (!career.playoffs) setupEndOfRegularSeason(career);
 
   const standingsMap = {};
   const leagueChampions = {};
-  LEAGUE_ORDER.forEach(lgId => {
+  ALL_LEAGUE_ORDER.forEach(lgId => {
     standingsMap[lgId] = computeStandings(career.rosters[lgId], career.schedules[lgId]);
     leagueChampions[lgId] = standingsMap[lgId][0].id;
+  });
+
+  // Calcular nuevos rosters (ascensos y descensos 1ª <-> 2ª en cada país)
+  const nextRosters = {};
+  const countryMovements = {};
+
+  COUNTRY_ORDER.forEach(cId => {
+    const c = COUNTRIES[cId];
+    const t1Table = standingsMap[c.tier1];
+    const t2Table = standingsMap[c.tier2];
+    const po = career.playoffs[cId];
+
+    const relegated = t1Table.slice(t1Table.length - 3).map(r => r.id);
+    const stayingT1 = t1Table.slice(0, t1Table.length - 3).map(r => r.id);
+    const promoted = [...po.directPromo, po.winner];
+    const stayingT2 = t2Table.map(r => r.id).filter(id => !promoted.includes(id));
+
+    nextRosters[c.tier1] = [...stayingT1, ...promoted];
+    nextRosters[c.tier2] = [...stayingT2, ...relegated];
+    countryMovements[cId] = { promoted, relegated, playoffWinner: po.winner };
   });
 
   const euroChampions = {
@@ -264,13 +470,29 @@ export function finalizeCareerSeason(career) {
     uecl: career.europe.uecl.champion
   };
 
+  // Estado final del usuario
+  const userLg = LEAGUES[career.userLeague];
   const userTable = standingsMap[career.userLeague];
   const userPos = userTable.findIndex(r => r.id === career.userTeamId) + 1;
   const userRow = userTable[userPos - 1];
+  const userCountryMov = countryMovements[userLg.countryId];
+
+  let nextUserLeague = career.userLeague;
+  let userOutcome = 'Permanencia';
+  if (userLg.tier === 2 && userCountryMov.promoted.includes(career.userTeamId)) {
+    nextUserLeague = userLg.partner;
+    userOutcome = userCountryMov.playoffWinner === career.userTeamId ? '¡Ascenso por Playoff!' : '¡Ascenso directo a 1ª!';
+  } else if (userLg.tier === 1 && userCountryMov.relegated.includes(career.userTeamId)) {
+    nextUserLeague = userLg.partner;
+    userOutcome = `Descenso a ${LEAGUES[userLg.partner].shortName}`;
+  }
 
   const trophies = [];
   if (leagueChampions[career.userLeague] === career.userTeamId) {
-    trophies.push(`Campeón ${LEAGUES[career.userLeague].shortName}`);
+    trophies.push(`Campeón ${userLg.shortName}`);
+  }
+  if (userLg.tier === 2 && userCountryMov.playoffWinner === career.userTeamId) {
+    trophies.push('Campeón Playoff');
   }
   EUROPE_ORDER.forEach(compId => {
     if (euroChampions[compId] === career.userTeamId) {
@@ -278,7 +500,11 @@ export function finalizeCareerSeason(career) {
     }
   });
 
-  const nextEuroSeeds = buildNextSeasonEuropeanSeeds(standingsMap);
+  // Clasificados a Europa para la próxima temporada (desde las 5 Primeras Divisiones)
+  const topStandingsOnly = {};
+  TOP_LEAGUE_ORDER.forEach(lgId => { topStandingsOnly[lgId] = standingsMap[lgId]; });
+  const nextEuroSeeds = buildNextSeasonEuropeanSeeds(topStandingsOnly);
+
   let nextEuroQual = null;
   for (const compId of EUROPE_ORDER) {
     if (nextEuroSeeds[compId].includes(career.userTeamId)) {
@@ -293,6 +519,7 @@ export function finalizeCareerSeason(career) {
     userLeague: career.userLeague,
     userPos,
     userPts: userRow.pts,
+    userOutcome,
     leagueChampions,
     euroChampions,
     trophies,
@@ -302,22 +529,24 @@ export function finalizeCareerSeason(career) {
   career.history.unshift(record);
   career.seasonSummary = {
     ...record,
+    nextRosters,
+    nextUserLeague,
+    countryMovements,
     nextEuroSeeds
   };
   career.stage = 'season_end';
 }
 
-/**
- * Arranca la siguiente temporada con nuevos calendarios y las plazas europeas recién ganadas
- */
 export function advanceCareerSeason(career) {
   const sum = career.seasonSummary;
   if (!sum) return;
 
   career.seasonYear++;
+  career.rosters = sum.nextRosters;
+  career.userLeague = sum.nextUserLeague;
   const doubleRound = career.format === 'double';
 
-  LEAGUE_ORDER.forEach(lgId => {
+  ALL_LEAGUE_ORDER.forEach(lgId => {
     career.schedules[lgId] = generateSchedule(career.rosters[lgId], doubleRound);
     career.roundsPlayed[lgId] = 0;
   });
@@ -327,6 +556,7 @@ export function advanceCareerSeason(career) {
   });
 
   career.euroStagesTriggered = 0;
+  career.playoffs = null;
   career.stage = 'active';
   career.seasonSummary = null;
 }

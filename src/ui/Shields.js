@@ -1,5 +1,10 @@
+import { badgeService } from './BadgeService.js';
+
 /**
- * Generador procedural de escudos SVG de alta nitidez (5 siluetas + patrones oficiales + brillo metálico)
+ * Renderizador híbrido de escudos:
+ * - Muestra al instante el escudo oficial real desde la API (TheSportsDB) si está en caché
+ * - Mientras llega la API o sin conexión, muestra un escudo SVG vectorial de alta nitidez
+ * - Cuando la API responde en segundo plano, reemplaza automáticamente todos los nodos visibles
  */
 let uidCounter = 0;
 
@@ -13,12 +18,12 @@ function getCrestPath(shape) {
       return 'M6 5 Q20 1 34 5 L36 16 C36 28 29 37 20 42 C11 37 4 28 4 16 Z';
     case 'modern':
       return 'M4 5 H36 V23 C36 33 28 39 20 42 C12 39 4 33 4 23 Z';
-    default: // classic
+    default:
       return 'M20 2 L37 7 V22 C37 32 29 39 20 42 C11 39 3 32 3 22 V7 Z';
   }
 }
 
-export function createShieldSVG(team, size = 30) {
+export function createFallbackSVG(team, size = 30) {
   if (!team) return '';
   const uid = `sh_${team.id}_${++uidCounter}`;
   const path = getCrestPath(team.crest || 'classic');
@@ -65,4 +70,24 @@ export function createShieldSVG(team, size = 30) {
     </g>
     <path d="${path}" fill="none" stroke="rgba(255,255,255,0.9)" stroke-width="2.3"/>
   </svg>`;
+}
+
+export function createShieldSVG(team, size = 30) {
+  if (!team) return '';
+  const url = badgeService.getBadgeUrl(team.id);
+  const h = Math.round(size * 1.1);
+
+  if (url) {
+    return `<span class="club-badge" data-club-badge="${team.id}" data-badge-size="${size}" data-badge-loaded="${url}" style="width:${size}px;height:${h}px;">
+      <img class="club-badge-img" src="${url}" alt="${team.abbr}" width="${size}" height="${size}" loading="lazy" referrerpolicy="no-referrer" onerror="this.style.display='none';this.nextElementSibling.style.display='block';">
+      <span class="club-badge-fallback" style="display:none;">${createFallbackSVG(team, size)}</span>
+    </span>`;
+  }
+
+  // Solicitar escudo oficial de la API en segundo plano
+  badgeService.requestTeamBadge(team.id);
+
+  return `<span class="club-badge" data-club-badge="${team.id}" data-badge-size="${size}" style="width:${size}px;height:${h}px;">
+    ${createFallbackSVG(team, size)}
+  </span>`;
 }

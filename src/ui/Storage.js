@@ -1,14 +1,14 @@
-import { TEAM_MAP, LEAGUE_ORDER } from '../data/index.js';
+import { TEAM_MAP, ALL_LEAGUE_ORDER } from '../data/index.js';
 
-const AUTO_KEY = 'pf_pro_career_auto_v3';
-const SLOT_PREFIX = 'pf_pro_career_slot_v3_';
+const AUTO_KEY = 'pf_pro_career_auto_v4';
+const SLOT_PREFIX = 'pf_pro_career_slot_v4_';
 
 export function validateCareer(obj) {
   if (!obj || typeof obj !== 'object') return false;
   if (!obj.userTeamId || !TEAM_MAP[obj.userTeamId]) return false;
-  if (!obj.userLeague || !LEAGUE_ORDER.includes(obj.userLeague)) return false;
+  if (!obj.userLeague || !ALL_LEAGUE_ORDER.includes(obj.userLeague)) return false;
   if (!obj.rosters || !obj.schedules || !obj.europe) return false;
-  return LEAGUE_ORDER.every(lg => Array.isArray(obj.rosters[lg]) && Array.isArray(obj.schedules[lg]));
+  return ALL_LEAGUE_ORDER.every(lg => Array.isArray(obj.rosters[lg]) && Array.isArray(obj.schedules[lg]));
 }
 
 export function autoSaveCareer(career) {

@@ -14,7 +14,7 @@ export function shuffleArray(arr) {
 }
 
 /**
- * Generador round-robin (sistema Berger) para ligas de tamaño par (18 o 20 equipos)
+ * Generador round-robin (sistema Berger) para ligas de tamaño par (18, 20, 22 o 24 equipos)
  */
 export function generateSchedule(teamIds, doubleRound = false) {
   const list = shuffleArray(teamIds);
@@ -62,8 +62,8 @@ export function generateSchedule(teamIds, doubleRound = false) {
 export function simulatePenaltyMatch(homeId, awayId, suddenDeath = false) {
   const h = TEAM_MAP[homeId];
   const a = TEAM_MAP[awayId];
-  const hr = h ? h.rating : 78;
-  const ar = a ? a.rating : 78;
+  const hr = h ? h.rating : 76;
+  const ar = a ? a.rating : 76;
 
   const hp = Math.min(0.87, Math.max(0.60, 0.74 + (hr - ar) * 0.0045 + 0.015));
   const ap = Math.min(0.86, Math.max(0.58, 0.73 + (ar - hr) * 0.0045));
@@ -136,17 +136,33 @@ export function computeStandings(teamIds, schedule) {
     );
 }
 
+/**
+ * Zonas de clasificación tanto para 1ª División (Europa/Descenso) como para 2ª División (Ascenso/Playoff)
+ */
 export function getLeagueZoneInfo(leagueId, pos) {
   const lg = LEAGUES[leagueId];
   if (!lg) return { cls: '', label: 'Permanencia' };
-  const uclEnd = lg.uclSpots;
-  const uelEnd = uclEnd + lg.uelSpots;
-  const ueclEnd = uelEnd + lg.ueclSpots;
-  const relStart = lg.teamCount - lg.relegationCount + 1;
 
-  if (pos <= uclEnd) return { cls: 'z-champions', label: 'Champions League' };
-  if (pos <= uelEnd) return { cls: 'z-europa', label: 'Europa League' };
-  if (pos <= ueclEnd) return { cls: 'z-conference', label: 'Conference League' };
-  if (pos >= relStart) return { cls: 'z-relegation', label: 'Zona de descenso' };
+  if (lg.tier === 1) {
+    const uclEnd = lg.uclSpots;
+    const uelEnd = uclEnd + lg.uelSpots;
+    const ueclEnd = uelEnd + lg.ueclSpots;
+    const relStart = lg.teamCount - lg.relegationCount + 1;
+
+    if (pos <= uclEnd) return { cls: 'z-champions', label: 'Champions League' };
+    if (pos <= uelEnd) return { cls: 'z-europa', label: 'Europa League' };
+    if (pos <= ueclEnd) return { cls: 'z-conference', label: 'Conference League' };
+    if (pos >= relStart) return { cls: 'z-relegation', label: 'Descenso a 2ª' };
+    return { cls: '', label: 'Permanencia' };
+  }
+
+  // 2ª División
+  const directEnd = lg.directPromo || 2;
+  const poEnd = directEnd + (lg.playoffSpots || 4);
+  const relStart = lg.teamCount - (lg.relegationCount || 3) + 1;
+
+  if (pos <= directEnd) return { cls: 'z-promo', label: 'Ascenso directo a 1ª' };
+  if (pos <= poEnd) return { cls: 'z-playoff', label: 'Playoff de Ascenso' };
+  if (pos >= relStart) return { cls: 'z-relegation', label: 'Zona baja' };
   return { cls: '', label: 'Media tabla' };
 }

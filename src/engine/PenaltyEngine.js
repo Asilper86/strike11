@@ -82,6 +82,8 @@ export class PenaltyEngine {
 
     this.banner = { text: '', sub: '', color: '#fff', timer: 0 };
     this.particles = [];
+    this.slideMarks = [];
+    this.lastShotKmh = 0;
     this.crowdSeeds = Array.from({ length: 195 }, () => ({
       x: Math.random(),
       row: Math.floor(Math.random() * 5),
@@ -180,6 +182,7 @@ export class PenaltyEngine {
     this.awayKicks = [];
     this.turnIndex = 0;
     this.particles = [];
+    this.slideMarks = [];
     this.banner.timer = 0;
     this.impactFlash = 0;
     this.slowMoTimer = 0;
@@ -390,6 +393,8 @@ export class PenaltyEngine {
     b.vx = (targetX - 0.5 * magnusX * flightT * flightT) / flightT;
     b.vy = (targetY - this.BALL_R + 0.5 * g * flightT * flightT) / flightT;
     b.trail = [];
+    b.isSweetSpot = this.chosenPower >= 0.6 && this.chosenPower <= 0.84;
+    this.lastShotKmh = Math.round(Math.hypot(b.vx, b.vy, b.vz) * 3.6);
 
     audio.playKick(this.chosenPower);
     vibrate(this.chosenPower > 0.72 ? 26 : 16);
@@ -437,6 +442,8 @@ export class PenaltyEngine {
     b.vx = (t.x - 0.5 * magnusX * flightT * flightT) / flightT;
     b.vy = (t.y - this.BALL_R + 0.5 * g * flightT * flightT) / flightT;
     b.trail = [];
+    b.isSweetSpot = false;
+    this.lastShotKmh = Math.round(Math.hypot(b.vx, b.vy, b.vz) * 3.6);
 
     audio.playKick(t.power);
     vibrate(14);
@@ -615,6 +622,8 @@ export class PenaltyEngine {
       gk.angle += (gk.side * 1.48 - gk.angle) * Math.min(1, dt * 8);
       if (Math.abs(gk.vx) > 0.9 && Math.random() < dt * 16) {
         this.spawnTurf(gk.x, gk.z, 2, '#86efac');
+        this.slideMarks.push({ x: gk.x, z: gk.z, alpha: 1 });
+        if (this.slideMarks.length > 18) this.slideMarks.shift();
       }
       if (Math.abs(gk.vx) < 0.15) {
         gk.vx = 0;
@@ -782,11 +791,12 @@ export class PenaltyEngine {
         this.kicker.reaction = 1;
         this.keeper.reaction = -1;
         this.spawnConfetti(this.getKickingTeam());
+        const speedTxt = this.lastShotKmh > 0 ? ` · ${this.lastShotKmh} km/h` : '';
         this.registerOutcome(
           true,
           isTopCorner ? '¡A LA ESCUADRA!' : '¡GOOOL!',
           '#22c55e',
-          isTopCorner ? 'Imparable para el portero' : `${this.getKickingTeam().name}`
+          `${this.getKickingTeam().name}${speedTxt}`
         );
       } else {
         audio.playMissCrowd();
