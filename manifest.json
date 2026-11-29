@@ -1,0 +1,16 @@
+{
+  "name": "Penalty Fever Pro — 5 Grandes Ligas & Europa 2026/27",
+  "short_name": "Penalty Fever Pro",
+  "start_url": "./index.html",
+  "display": "standalone",
+  "background_color": "#050812",
+  "theme_color": "#050812",
+  "orientation": "any",
+  "icons": [
+    {
+      "src": "./assets/favicon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml"
+    }
+  ]
+}

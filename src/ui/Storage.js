@@ -1,0 +1,58 @@
+import { TEAM_MAP, LEAGUE_ORDER } from '../data/index.js';
+
+const AUTO_KEY = 'pf_pro_career_auto_v3';
+const SLOT_PREFIX = 'pf_pro_career_slot_v3_';
+
+export function validateCareer(obj) {
+  if (!obj || typeof obj !== 'object') return false;
+  if (!obj.userTeamId || !TEAM_MAP[obj.userTeamId]) return false;
+  if (!obj.userLeague || !LEAGUE_ORDER.includes(obj.userLeague)) return false;
+  if (!obj.rosters || !obj.schedules || !obj.europe) return false;
+  return LEAGUE_ORDER.every(lg => Array.isArray(obj.rosters[lg]) && Array.isArray(obj.schedules[lg]));
+}
+
+export function autoSaveCareer(career) {
+  if (!career) return;
+  try {
+    localStorage.setItem(AUTO_KEY, JSON.stringify(career));
+  } catch (_) {}
+}
+
+export function loadAutoCareer() {
+  try {
+    const raw = localStorage.getItem(AUTO_KEY);
+    if (!raw) return null;
+    const parsed = JSON.parse(raw);
+    return validateCareer(parsed) ? parsed : null;
+  } catch (_) {
+    return null;
+  }
+}
+
+export function readSlot(slotNum) {
+  try {
+    const raw = localStorage.getItem(SLOT_PREFIX + slotNum);
+    if (!raw) return null;
+    const parsed = JSON.parse(raw);
+    return parsed && validateCareer(parsed.career) ? parsed : null;
+  } catch (_) {
+    return null;
+  }
+}
+
+export function writeSlot(slotNum, career) {
+  if (!career) return false;
+  try {
+    const payload = { savedAt: new Date().toISOString(), career };
+    localStorage.setItem(SLOT_PREFIX + slotNum, JSON.stringify(payload));
+    return true;
+  } catch (_) {
+    return false;
+  }
+}
+
+export function deleteSlot(slotNum) {
+  try {
+    localStorage.removeItem(SLOT_PREFIX + slotNum);
+  } catch (_) {}
+}

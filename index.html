@@ -1,0 +1,458 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+  <meta name="theme-color" content="#050812">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <title>Penalty Fever Pro — 5 Grandes Ligas y Europa 2026/27</title>
+  <link rel="icon" type="image/svg+xml" href="./assets/favicon.svg">
+  <link rel="manifest" href="./manifest.json">
+  <link rel="stylesheet" href="./styles/tokens.css">
+  <link rel="stylesheet" href="./styles/base.css">
+  <link rel="stylesheet" href="./styles/views.css">
+  <link rel="stylesheet" href="./styles/match.css">
+</head>
+<body>
+<div class="app-shell">
+  <header class="topbar">
+    <div class="brand" id="btn-brand-home" role="button" tabindex="0" aria-label="Ir al inicio">
+      <div class="brand-ball">⚽</div>
+      <div>
+        <h1>PENALTY FEVER PRO</h1>
+        <span>5 Ligas &amp; Europa 2026/27</span>
+      </div>
+    </div>
+    <div class="topbar-actions">
+      <button class="icon-btn" id="btn-nav-career" style="display:none;">🏆 Mi Carrera</button>
+      <button class="icon-btn" id="btn-nav-cup" style="display:none;">⭐ Mi Copa</button>
+      <button class="icon-btn" id="btn-open-saves">💾 Guardados</button>
+      <button class="icon-btn" id="btn-sound" aria-label="Silenciar o activar sonido">🔊</button>
+    </div>
+  </header>
+
+  <!-- ==================== INICIO ==================== -->
+  <section id="view-home" class="view active">
+    <div class="hero">
+      <div class="hero-badge">Temporada 2026/27 · 112 Clubes · 5 Grandes Ligas + UEFA</div>
+      <h2>Penalty Fever Pro 2026/27</h2>
+      <p>Conquista LaLiga, Premier League, Serie A, Bundesliga o Ligue 1 y lleva a tu club a levantar la Champions, Europa o Conference League con físicas 3D, estadios temáticos y control táctil profesional.</p>
+
+      <div class="hero-actions">
+        <button class="btn-primary" id="btn-start-career">🏆 Modo Carrera</button>
+        <button class="btn-ucl" id="btn-start-euro-cup">⭐ Copa Europea</button>
+        <button class="btn-secondary" id="btn-open-quick">⚡ Partido Rápido</button>
+        <button class="btn-ghost" id="btn-home-saves">💾 Cargar / JSON</button>
+      </div>
+
+      <div class="league-pills-strip">
+        <span class="league-pill">🇪🇸 LaLiga (20)</span>
+        <span class="league-pill">🏴󠁧󠁢󠁥󠁮󠁧󠁿 Premier League (20)</span>
+        <span class="league-pill">🇮🇹 Serie A (20)</span>
+        <span class="league-pill">🇩🇪 Bundesliga (18)</span>
+        <span class="league-pill">🇫🇷 Ligue 1 (18)</span>
+        <span class="league-pill">⭐ UCL · 🔥 UEL · 🟢 UECL</span>
+      </div>
+
+      <div id="saved-career-box" class="saved-banner" style="display:none;">
+        <div class="saved-info">
+          <div id="saved-shield"></div>
+          <div>
+            <strong id="saved-title">Carrera en curso</strong>
+            <small id="saved-subtitle">Temporada 2026/27</small>
+          </div>
+        </div>
+        <button class="btn-primary" id="btn-continue-career" style="padding:10px 18px;font-size:0.88rem;">▶ Continuar</button>
+      </div>
+    </div>
+
+    <div class="feature-grid">
+      <div class="feature-box">
+        <h4>🌍 Las 5 Grandes Ligas 2026/27</h4>
+        <p>Las 5 ligas top europeas corren en paralelo cada temporada con sus clubes actualizados 2026/27, escudos propios y clasificación en vivo.</p>
+      </div>
+      <div class="feature-box">
+        <h4>⭐ Champions, Europa y Conference</h4>
+        <p>Disputa noches europeas integradas en tu Carrera o inicia una Copa Europea directa con Fase de Grupos y eliminatorias a muerte súbita.</p>
+      </div>
+      <div class="feature-box">
+        <h4>📱 Gráficos Pro y Control Móvil</h4>
+        <p>Estadios nocturnos temáticos, red 3D masa-muelle, efecto Magnus, cámara lenta en momentos clave y botones táctiles rápidos para pulgares.</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- ==================== CONFIGURAR CARRERA ==================== -->
+  <section id="view-career-setup" class="view">
+    <div class="glass-card">
+      <div class="section-header">
+        <h3>🏆 Nueva Carrera 2026/27</h3>
+        <button class="btn-ghost" id="btn-back-home-1">← Volver</button>
+      </div>
+
+      <div class="field-label">Elige tu Liga</div>
+      <div class="league-tabs-scroll" id="career-league-tabs"></div>
+
+      <div class="setup-controls">
+        <div style="flex:1;min-width:190px;">
+          <div class="field-label">Buscar club</div>
+          <input type="search" id="career-search" placeholder="Buscar equipo..." autocomplete="off">
+        </div>
+        <div>
+          <div class="field-label">Calendario</div>
+          <div class="segmented" id="career-format-seg">
+            <button class="active" data-fmt="single">Una vuelta</button>
+            <button data-fmt="double">Ida y vuelta</button>
+          </div>
+        </div>
+        <div>
+          <div class="field-label">Dificultad</div>
+          <div class="segmented" id="career-diff-seg">
+            <button data-diff="normal">Normal</button>
+            <button class="active" data-diff="pro">Pro</button>
+            <button data-diff="legend">Leyenda</button>
+          </div>
+        </div>
+      </div>
+
+      <div id="career-team-grid" class="team-grid"></div>
+
+      <div class="setup-footer">
+        <div id="career-selected-preview" style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;font-weight:700;color:var(--muted);">
+          Selecciona tu club para empezar
+        </div>
+        <button class="btn-primary" id="btn-confirm-career" disabled>Comenzar Carrera →</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- ==================== HUB DE CARRERA ==================== -->
+  <section id="view-career-hub" class="view">
+    <div class="league-top">
+      <div class="next-match-card" id="hub-match-card">
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;">
+          <span id="hub-comp-badge" style="font-size:0.76rem;font-weight:900;color:var(--accent);text-transform:uppercase;letter-spacing:0.7px;">Competición</span>
+          <span id="hub-round-badge" style="font-size:0.8rem;font-weight:800;color:var(--muted);">Jornada 1</span>
+        </div>
+        <div class="matchup-row" id="hub-next-matchup"></div>
+        <div style="display:flex;gap:8px;justify-content:center;flex-wrap:wrap;">
+          <button class="btn-primary" id="btn-play-next" style="flex:1;min-width:190px;">⚽ Jugar Partido</button>
+          <button class="btn-gold" id="btn-view-season-summary" style="display:none;flex:1;">🏆 Resumen y Nueva Temporada</button>
+        </div>
+      </div>
+
+      <div class="glass-card club-summary-card">
+        <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;">
+          <div style="display:flex;align-items:center;gap:11px;min-width:0;">
+            <div id="hub-user-shield"></div>
+            <div style="min-width:0;">
+              <strong id="hub-user-name" style="font-size:1.05rem;display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">Equipo</strong>
+              <small id="hub-user-zone" style="color:var(--muted);font-size:0.77rem;">Temporada 2026/27</small>
+              <div id="hub-user-euro-badge" style="margin-top:4px;"></div>
+            </div>
+          </div>
+          <div style="display:flex;gap:6px;">
+            <button class="btn-ghost" id="btn-hub-saves" style="padding:8px 11px;font-size:0.8rem;">💾 Guardar</button>
+            <button class="btn-danger" id="btn-reset-career" style="padding:8px 11px;font-size:0.8rem;">Nueva</button>
+          </div>
+        </div>
+        <div class="club-stats-mini">
+          <div class="stat-pill"><strong id="stat-pos">-</strong><span>Pos</span></div>
+          <div class="stat-pill"><strong id="stat-pts">0</strong><span>Pts</span></div>
+          <div class="stat-pill"><strong id="stat-record">0-0-0</strong><span>G-E-P</span></div>
+          <div class="stat-pill"><strong id="stat-gd">0</strong><span>DG</span></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="glass-card">
+      <div class="tabs-bar">
+        <div class="segmented" id="hub-tabs">
+          <button class="active" data-tab="standings">📊 Ligas</button>
+          <button data-tab="fixtures">📅 Jornadas</button>
+          <button data-tab="europe">⭐ Europa</button>
+          <button data-tab="history">🏅 Palmarés</button>
+        </div>
+        <div class="league-tabs-scroll" id="hub-league-filter" style="margin:0;padding:0;"></div>
+        <div class="segmented" id="hub-euro-filter" style="display:none;">
+          <button class="active" data-comp="ucl">⭐ Champions</button>
+          <button data-comp="uel">🔥 Europa</button>
+          <button data-comp="uecl">🟢 Conference</button>
+        </div>
+      </div>
+
+      <div id="tab-standings">
+        <div class="table-wrap">
+          <table class="standings">
+            <thead>
+              <tr>
+                <th class="sticky-pos">Pos</th>
+                <th class="col-team">Equipo</th>
+                <th>PJ</th>
+                <th>G</th>
+                <th>E</th>
+                <th>P</th>
+                <th>GF</th>
+                <th>GC</th>
+                <th>DG</th>
+                <th>Pts</th>
+              </tr>
+            </thead>
+            <tbody id="standings-body"></tbody>
+          </table>
+        </div>
+        <div class="legend" id="standings-legend"></div>
+      </div>
+
+      <div id="tab-fixtures" style="display:none;">
+        <div class="round-nav">
+          <button class="btn-ghost" id="btn-prev-round">← Ant</button>
+          <strong id="fixtures-round-label">Jornada 1</strong>
+          <button class="btn-ghost" id="btn-next-round">Sig →</button>
+        </div>
+        <div class="fixtures-grid" id="fixtures-list"></div>
+      </div>
+
+      <div id="tab-europe" style="display:none;">
+        <div id="career-europe-content"></div>
+      </div>
+
+      <div id="tab-history" style="display:none;">
+        <div id="history-content"></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ==================== CONFIGURAR COPA EUROPEA ==================== -->
+  <section id="view-euro-setup" class="view">
+    <div class="glass-card">
+      <div class="section-header">
+        <h3>⭐ Torneo Europeo Rápido 2026/27</h3>
+        <button class="btn-ghost" id="btn-back-home-3">← Volver</button>
+      </div>
+
+      <div class="setup-controls">
+        <div>
+          <div class="field-label">Competición UEFA</div>
+          <div class="segmented" id="euro-comp-seg">
+            <button class="active" data-comp="ucl">⭐ Champions League</button>
+            <button data-comp="uel">🔥 Europa League</button>
+            <button data-comp="uecl">🟢 Conference League</button>
+          </div>
+        </div>
+        <div>
+          <div class="field-label">Dificultad</div>
+          <div class="segmented" id="euro-diff-seg">
+            <button data-diff="normal">Normal</button>
+            <button class="active" data-diff="pro">Pro</button>
+            <button data-diff="legend">Leyenda</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="field-label">Elige tu club (cualquiera de los 112 clubes)</div>
+      <div class="league-tabs-scroll" id="euro-league-tabs"></div>
+      <div style="margin-bottom:10px;">
+        <input type="search" id="euro-search" placeholder="Buscar club..." autocomplete="off">
+      </div>
+      <div id="euro-team-grid" class="team-grid"></div>
+
+      <div class="setup-footer">
+        <div id="euro-selected-preview" style="display:flex;align-items:center;gap:10px;font-weight:700;color:var(--muted);">
+          Elige un club para el sorteo europeo
+        </div>
+        <button class="btn-ucl" id="btn-confirm-euro" disabled>Iniciar Torneo Europeo →</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- ==================== HUB COPA EUROPEA ==================== -->
+  <section id="view-euro-hub" class="view">
+    <div class="league-top">
+      <div class="next-match-card" id="cup-match-card">
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;">
+          <span id="cup-comp-badge" style="font-size:0.78rem;font-weight:900;text-transform:uppercase;letter-spacing:0.7px;">UEFA Champions League</span>
+          <span id="cup-stage-badge" style="font-size:0.8rem;font-weight:800;color:var(--muted);">Fase de Grupos · J1</span>
+        </div>
+        <div class="matchup-row" id="cup-next-matchup"></div>
+        <div style="display:flex;gap:8px;justify-content:center;flex-wrap:wrap;">
+          <button class="btn-ucl" id="btn-play-cup-match" style="flex:1;min-width:190px;">⚽ Jugar Partido Europeo</button>
+          <button class="btn-ghost" id="btn-new-euro-cup">Nuevo Torneo</button>
+        </div>
+      </div>
+
+      <div class="glass-card club-summary-card">
+        <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;">
+          <div style="display:flex;align-items:center;gap:11px;min-width:0;">
+            <div id="cup-user-shield"></div>
+            <div style="min-width:0;">
+              <strong id="cup-user-name" style="font-size:1.05rem;display:block;">Club</strong>
+              <small id="cup-user-status" style="color:var(--muted);font-size:0.8rem;">En competición</small>
+            </div>
+          </div>
+          <button class="btn-ghost" id="btn-back-home-4" style="padding:8px 12px;font-size:0.8rem;">Inicio</button>
+        </div>
+        <p style="font-size:0.8rem;color:var(--muted);line-height:1.45;">
+          4 grupos de 4 clubes (clasifican los 2 primeros). Desde Cuartos de Final, todas las rondas se deciden a tanda eliminatoria con muerte súbita.
+        </p>
+      </div>
+    </div>
+
+    <div class="glass-card">
+      <div id="cup-tournament-content"></div>
+    </div>
+  </section>
+
+  <!-- ==================== PARTIDO RÁPIDO ==================== -->
+  <section id="view-quick-setup" class="view">
+    <div class="glass-card">
+      <div class="section-header">
+        <h3>⚡ Partido Rápido (Muerte Súbita)</h3>
+        <button class="btn-ghost" id="btn-back-home-2">← Volver</button>
+      </div>
+
+      <div class="setup-controls">
+        <div>
+          <div class="field-label">Ambientación del Estadio</div>
+          <div class="segmented" id="quick-theme-seg">
+            <button class="active" data-theme="auto">Liga del Local</button>
+            <button data-theme="ucl">⭐ Champions</button>
+            <button data-theme="uel">🔥 Europa</button>
+            <button data-theme="uecl">🟢 Conference</button>
+          </div>
+        </div>
+        <div>
+          <div class="field-label">Dificultad</div>
+          <div class="segmented" id="quick-diff-seg">
+            <button data-diff="normal">Normal</button>
+            <button class="active" data-diff="pro">Pro</button>
+            <button data-diff="legend">Leyenda</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="quick-match-cols">
+        <div class="quick-col">
+          <div class="field-label">Tu Equipo</div>
+          <div class="league-tabs-scroll" id="quick-p1-tabs"></div>
+          <div id="quick-p1-grid" class="team-grid" style="max-height:30dvh;"></div>
+        </div>
+        <div class="quick-col">
+          <div class="field-label">Rival (CPU)</div>
+          <div class="league-tabs-scroll" id="quick-cpu-tabs"></div>
+          <div id="quick-cpu-grid" class="team-grid" style="max-height:30dvh;"></div>
+        </div>
+      </div>
+
+      <div class="setup-footer">
+        <div id="quick-matchup-preview" style="font-weight:700;color:var(--muted);">Elige ambos equipos</div>
+        <button class="btn-primary" id="btn-start-quick-match" disabled>⚽ Jugar Tanda</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- ==================== VISTA PARTIDO FULL-SCREEN ==================== -->
+  <section id="view-match" class="view">
+    <div class="match-hud">
+      <div class="hud-side left">
+        <div class="hud-team-line">
+          <div id="hud-home-shield"></div>
+          <span class="hud-abbr" id="hud-home-abbr">LOC</span>
+          <span class="hud-fullname" id="hud-home-name">Local</span>
+        </div>
+        <div class="hud-dots" id="hud-home-dots"></div>
+      </div>
+
+      <div class="hud-center">
+        <div class="hud-score" id="hud-score">0 - 0</div>
+        <div class="hud-meta" id="hud-meta">Tanda · Tiro 1/5</div>
+      </div>
+
+      <div class="hud-side right">
+        <div class="hud-team-line">
+          <div id="hud-away-shield"></div>
+          <span class="hud-abbr" id="hud-away-abbr">VIS</span>
+          <span class="hud-fullname" id="hud-away-name">Visitante</span>
+        </div>
+        <div class="hud-dots" id="hud-away-dots"></div>
+      </div>
+    </div>
+
+    <div class="canvas-stage" id="canvas-stage">
+      <canvas id="game-canvas"></canvas>
+    </div>
+
+    <div class="match-controls-bar">
+      <div class="turn-hint" id="match-hint">Prepárate...</div>
+      <div class="match-btn-group">
+        <button class="btn-primary shoot-action-btn" id="btn-match-action">🎯 Fijar</button>
+        <div class="dive-pad" id="dive-pad">
+          <button class="dive-btn" id="btn-dive-left" disabled>⬅ Izq</button>
+          <button class="dive-btn" id="btn-dive-center" disabled>⬆ Centro</button>
+          <button class="dive-btn" id="btn-dive-right" disabled>➡ Der</button>
+        </div>
+        <button class="icon-btn" id="btn-match-sound" aria-label="Sonido">🔊</button>
+        <button class="btn-ghost" id="btn-exit-match" style="padding:10px 12px;">Salir</button>
+      </div>
+    </div>
+  </section>
+</div>
+
+<!-- MODAL CONFIRMACIÓN -->
+<div class="modal-backdrop" id="modal-confirm">
+  <div class="modal-box">
+    <h3 id="confirm-title">Confirmar</h3>
+    <p id="confirm-text"></p>
+    <div class="modal-actions">
+      <button class="btn-ghost" id="confirm-cancel">Cancelar</button>
+      <button class="btn-danger" id="confirm-ok">Confirmar</button>
+    </div>
+  </div>
+</div>
+
+<!-- MODAL GUARDADOS -->
+<div class="modal-backdrop" id="modal-saves">
+  <div class="modal-box">
+    <h3>💾 Gestión de Partidas</h3>
+    <p style="margin-bottom:8px;">Tu carrera se autoguarda tras cada partido. Usa las 3 ranuras manuales o exporta/importa un archivo JSON entre móvil y PC.</p>
+    <div class="slots-grid" id="save-slots-list"></div>
+    <div class="modal-actions" style="border-top:1px solid var(--border);padding-top:12px;">
+      <button class="btn-secondary" id="btn-export-json">⬇ Exportar .JSON</button>
+      <button class="btn-ghost" id="btn-import-json">⬆ Importar .JSON</button>
+      <input type="file" id="input-import-json" accept="application/json,.json" style="display:none;">
+      <button class="btn-ghost" id="btn-close-saves">Cerrar</button>
+    </div>
+  </div>
+</div>
+
+<!-- MODAL FIN DE PARTIDO -->
+<div class="modal-backdrop" id="modal-match-end">
+  <div class="modal-box">
+    <h3 id="end-title">Final</h3>
+    <p id="end-subtitle" style="margin-bottom:6px;"></p>
+    <div class="modal-score-big" id="end-score-box"></div>
+    <div id="end-round-results" class="mini-results-list" style="display:none;"></div>
+    <div class="modal-actions" id="end-actions"></div>
+  </div>
+</div>
+
+<!-- MODAL FIN DE TEMPORADA -->
+<div class="modal-backdrop" id="modal-season-end">
+  <div class="modal-box">
+    <div style="font-size:2.4rem;margin-bottom:4px;">🏆</div>
+    <h3 id="season-end-title">Fin de Temporada</h3>
+    <p id="season-end-desc"></p>
+    <div id="season-end-details"></div>
+    <div class="modal-actions">
+      <button class="btn-ghost" id="btn-season-close">Ver Tablas</button>
+      <button class="btn-primary" id="btn-season-next">Avanzar a Siguiente Temporada →</button>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script type="module" src="./src/main.js"></script>
+</body>
+</html>
