@@ -1,5 +1,5 @@
 /**
- * Clubes de la Ligue 2 BKT (2ª División Francia) — Temporada 2026/27 (18 equipos)
+- Clubes de la Ligue 2 BKT (2ª División Francia) — Temporada 2026/27 (18 equipos)
  */
 export const CLUBS_LIGUE2 = [
   { id: 'fcn2', league: 'ligue2', name: 'FC Nantes', apiName: 'Nantes', abbr: 'FCN', primary: '#facc15', secondary: '#008c45', pattern: 'solid', shorts: '#facc15', socks: '#facc15', gk: '#ef4444', rating: 78, stadium: 'La Beaujoire', crest: 'modern' },

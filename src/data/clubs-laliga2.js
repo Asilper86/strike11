@@ -1,5 +1,5 @@
 /**
- * Clubes de LaLiga Hypermotion (2ª División España) — Temporada 2026/27 (22 equipos)
+- Clubes de LaLiga Hypermotion (2ª División España) — Temporada 2026/27 (22 equipos)
  */
 export const CLUBS_LALIGA2 = [
   { id: 'gir', league: 'laliga2', name: 'Girona FC', apiName: 'Girona', abbr: 'GIR', primary: '#e11d2a', secondary: '#ffffff', pattern: 'stripes', shorts: '#e11d2a', socks: '#e11d2a', gk: '#38bdf8', rating: 79, stadium: 'Montilivi', crest: 'round' },
@@ -13,15 +13,15 @@ export const CLUBS_LALIGA2 = [
   { id: 'cad', league: 'laliga2', name: 'Cádiz CF', apiName: 'Cadiz', abbr: 'CAD', primary: '#facc15', secondary: '#0047ab', pattern: 'solid', shorts: '#0047ab', socks: '#facc15', gk: '#ef4444', rating: 75, stadium: 'Nuevo Mirandilla', crest: 'classic' },
   { id: 'eib', league: 'laliga2', name: 'SD Eibar', apiName: 'Eibar', abbr: 'EIB', primary: '#1e3a8a', secondary: '#b91c1c', pattern: 'stripes', shorts: '#1e3a8a', socks: '#1e3a8a', gk: '#38bdf8', rating: 75, stadium: 'Ipurua', crest: 'crest' },
   { id: 'leg', league: 'laliga2', name: 'CD Leganés', apiName: 'Leganes', abbr: 'LEG', primary: '#0055a5', secondary: '#ffffff', pattern: 'stripes', shorts: '#ffffff', socks: '#ffffff', gk: '#fb923c', rating: 75, stadium: 'Butarque', crest: 'round' },
-  { id: 'zar', league: 'laliga2', name: 'Real Zaragoza', apiName: 'Real Zaragoza', abbr: 'ZAR', primary: '#ffffff', secondary: '#1d4ed8', pattern: 'solid', shorts: '#1d4ed8', socks: '#ffffff', gk: '#22c55e', rating: 74, stadium: 'La Romareda', crest: 'classic' },
   { id: 'ten', league: 'laliga2', name: 'CD Tenerife', apiName: 'Tenerife', abbr: 'TEN', primary: '#ffffff', secondary: '#0055a5', pattern: 'sash', shorts: '#0055a5', socks: '#ffffff', gk: '#a3e635', rating: 74, stadium: 'Heliodoro Rodríguez', crest: 'round' },
   { id: 'bur', league: 'laliga2', name: 'Burgos CF', apiName: 'Burgos', abbr: 'BUR', primary: '#ffffff', secondary: '#1f2937', pattern: 'solid', shorts: '#111827', socks: '#ffffff', gk: '#f59e0b', rating: 73, stadium: 'El Plantío', crest: 'classic' },
   { id: 'cas', league: 'laliga2', name: 'CD Castellón', apiName: 'Castellon', abbr: 'CAS', primary: '#111827', secondary: '#ffffff', pattern: 'stripes', shorts: '#ffffff', socks: '#111827', gk: '#38bdf8', rating: 73, stadium: 'Castalia', crest: 'classic' },
   { id: 'cor', league: 'laliga2', name: 'Córdoba CF', apiName: 'Cordoba', abbr: 'COR', primary: '#008c45', secondary: '#ffffff', pattern: 'stripes', shorts: '#ffffff', socks: '#008c45', gk: '#facc15', rating: 73, stadium: 'El Arcángel', crest: 'classic' },
-  { id: 'hue', league: 'laliga2', name: 'SD Huesca', apiName: 'Huesca', abbr: 'HUE', primary: '#1d4ed8', secondary: '#b91c1c', pattern: 'stripes', shorts: '#1e3a8a', socks: '#1e3a8a', gk: '#4ade80', rating: 73, stadium: 'El Alcoraz', crest: 'classic' },
   { id: 'alb', league: 'laliga2', name: 'Albacete Balompié', apiName: 'Albacete', abbr: 'ALB', primary: '#ffffff', secondary: '#7f1d1d', pattern: 'solid', shorts: '#ffffff', socks: '#ffffff', gk: '#0ea5e9', rating: 72, stadium: 'Carlos Belmonte', crest: 'classic' },
-  { id: 'mir', league: 'laliga2', name: 'CD Mirandés', apiName: 'Mirandes', abbr: 'MIR', primary: '#dc2626', secondary: '#111827', pattern: 'sleeves', shorts: '#111827', socks: '#dc2626', gk: '#38bdf8', rating: 72, stadium: 'Anduva', crest: 'round' },
+  { id: 'rsb', league: 'laliga2', name: 'Real Sociedad B', apiName: 'Real Sociedad B', abbr: 'RSB', primary: '#0055a5', secondary: '#ffffff', pattern: 'stripes', shorts: '#ffffff', socks: '#0055a5', gk: '#f59e0b', rating: 72, stadium: 'Estadio Zubieta', crest: 'classic' },
   { id: 'eld', league: 'laliga2', name: 'CD Eldense', apiName: 'Eldense', abbr: 'ELD', primary: '#1d4ed8', secondary: '#be123c', pattern: 'stripes', shorts: '#1e3a8a', socks: '#1e3a8a', gk: '#4ade80', rating: 71, stadium: 'Nuevo Pepico Amat', crest: 'classic' },
-  { id: 'and', league: 'laliga2', name: 'FC Andorra', apiName: 'FC Andorra', abbr: 'AND', primary: '#1d4ed8', secondary: '#facc15', pattern: 'sash', shorts: '#1d4ed8', socks: '#dc2626', gk: '#fb7185', rating: 71, stadium: 'Estadi Nacional', crest: 'modern' },
+  { id: 'and', league: 'laliga2', name: 'FC Andorra', apiName: 'FC Andorra', abbr: 'AND', primary: '#1d4ed8', secondary: '#facc15', pattern: 'sash', shorts: '#1d4ed8', socks: '#dc2626', gk: '#fb7185', rating: 71, stadium: "Nou Estadi d'Encamp", crest: 'modern' },
+  { id: 'sab', league: 'laliga2', name: 'CE Sabadell', apiName: 'Sabadell', abbr: 'SAB', primary: '#0055a5', secondary: '#ffffff', pattern: 'stripes', shorts: '#0055a5', socks: '#0055a5', gk: '#facc15', rating: 71, stadium: 'Nova Creu Alta', crest: 'classic' },
+  { id: 'cef', league: 'laliga2', name: 'Celta Fortuna', apiName: 'Celta Fortuna', abbr: 'CEF', primary: '#75b2dd', secondary: '#ffffff', pattern: 'solid', shorts: '#ffffff', socks: '#75b2dd', gk: '#4ade80', rating: 71, stadium: 'Abanca Balaídos', crest: 'classic' },
   { id: 'ceu', league: 'laliga2', name: 'AD Ceuta FC', apiName: 'Ceuta', abbr: 'CEU', primary: '#ffffff', secondary: '#111827', pattern: 'sleeves', shorts: '#ffffff', socks: '#111827', gk: '#22c55e', rating: 70, stadium: 'Alfonso Murube', crest: 'classic' }
 ];

@@ -1,5 +1,5 @@
 /**
- * Clubes de la 2. Bundesliga (2ª División Alemania) — Temporada 2026/27 (18 equipos)
+- Clubes de la 2. Bundesliga (2ª División Alemania) — Temporada 2026/27 (18 equipos)
  */
 export const CLUBS_BUNDESLIGA2 = [
   { id: 'wob', league: 'bundesliga2', name: 'VfL Wolfsburg', apiName: 'Wolfsburg', abbr: 'WOB', primary: '#65b32e', secondary: '#ffffff', pattern: 'solid', shorts: '#ffffff', socks: '#65b32e', gk: '#38bdf8', rating: 79, stadium: 'Volkswagen Arena', crest: 'round' },

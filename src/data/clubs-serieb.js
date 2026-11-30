@@ -1,5 +1,5 @@
 /**
- * Clubes de la Serie BKT (2ª División Italia) — Temporada 2026/27 (20 equipos)
+- Clubes de la Serie BKT (2ª División Italia) — Temporada 2026/27 (20 equipos)
  */
 export const CLUBS_SERIEB = [
   { id: 'ver', league: 'serieb', name: 'Hellas Verona', apiName: 'Verona', abbr: 'VER', primary: '#002a5c', secondary: '#facc15', pattern: 'solid', shorts: '#002a5c', socks: '#002a5c', gk: '#22c55e', rating: 77, stadium: 'Marcantonio Bentegodi', crest: 'modern' },
