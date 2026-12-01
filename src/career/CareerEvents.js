@@ -67,6 +67,12 @@ export function getCareerMatchModifiers(career, isHome = true) {
   let rivalGkReadPenalty = 0;
 
   const activeLabels = [];
+  const stadiumEffects = {
+    tifoMosaic: false,
+    flares: false,
+    gkTribute: false,
+    bannerText: ''
+  };
 
   for (const buff of career.activeBuffs) {
     activeLabels.push(buff.label);
@@ -76,6 +82,19 @@ export function getCareerMatchModifiers(career, isHome = true) {
     if (buff.hintLeadBonus) hintLeadBonus += buff.hintLeadBonus;
     if (buff.rivalMissBonus) rivalMissBonus += buff.rivalMissBonus;
     if (buff.rivalGkReadPenalty) rivalGkReadPenalty += buff.rivalGkReadPenalty;
+
+    if (buff.id === 'fn_atmos' || buff.id === 'po_roar' || buff.id === 'cr_fans') {
+      stadiumEffects.tifoMosaic = true;
+      stadiumEffects.flares = buff.id === 'fn_atmos' || buff.id === 'po_roar';
+      stadiumEffects.bannerText = buff.id === 'po_roar'
+        ? 'CALDERA TOTAL EN LA GRADA'
+        : buff.id === 'cr_fans'
+          ? 'LA AFICIÓN EMPUJA AL EQUIPO'
+          : 'MOSAICO ÉPICO EN LA GRADA';
+    }
+    if (buff.id === 'fn_gk' || buff.id === 'eu_gk' || buff.id === 'str_gk') {
+      stadiumEffects.gkTribute = true;
+    }
   }
 
   return {
@@ -88,7 +107,8 @@ export function getCareerMatchModifiers(career, isHome = true) {
     hintLeadBonus: clamp(hintLeadBonus, -0.05, 0.11),
     rivalMissBonus: clamp(rivalMissBonus, -0.025, 0.05),
     rivalGkReadPenalty: clamp(rivalGkReadPenalty, -0.05, 0.08),
-    activeLabels
+    activeLabels,
+    stadiumEffects
   };
 }
 

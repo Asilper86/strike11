@@ -351,7 +351,12 @@ export class MatchRenderer {
       ctx.fillRect(w * 0.57, midTierY - 2, w * 0.39, 4.5);
     }
 
-    // Animated crowd
+    // Animated crowd OR Choreographed Club Mosaic (Mosaico Épico / Caldera Total)
+    const se = e.stadiumEffects || {};
+    if (se.tifoMosaic && e.getUserTeam()) {
+      this.drawStadiumMosaic(ctx, w, h, standTop, horizonY, now, isPortrait);
+    }
+
     const crowdT = now * 6.5;
     for (let i = 0; i < e.crowdSeeds.length; i++) {
       const c = e.crowdSeeds[i];
@@ -362,8 +367,14 @@ export class MatchRenderer {
       const cy = standTop + 8 + c.row * ((horizonY - standTop - 22) / 5) - jump;
 
       let col = c.color;
-      if (c.clubTint === 1 && e.homeTeam) col = c.x < 0.62 ? e.homeTeam.primary : e.awayTeam.primary;
-      else if (c.clubTint === 2 && e.homeTeam) col = c.x < 0.62 ? e.homeTeam.secondary : e.awayTeam.secondary;
+      if (se.tifoMosaic && e.getUserTeam()) {
+        const uTeam = e.getUserTeam();
+        col = i % 2 === 0 ? uTeam.primary : (uTeam.secondary || '#facc15');
+      } else if (c.clubTint === 1 && e.homeTeam) {
+        col = c.x < 0.62 ? e.homeTeam.primary : e.awayTeam.primary;
+      } else if (c.clubTint === 2 && e.homeTeam) {
+        col = c.x < 0.62 ? e.homeTeam.secondary : e.awayTeam.secondary;
+      }
 
       ctx.fillStyle = col;
       ctx.beginPath();
@@ -371,26 +382,35 @@ export class MatchRenderer {
       ctx.fill();
     }
 
-    // Waving supporter flags in the stands
+    // Waving supporter flags in the stands (extra intensity during Tifo Mosaic)
     if (e.homeTeam && e.awayTeam) {
+      const uTeam = e.getUserTeam();
       for (let i = 0; i < this.flags.length; i++) {
         const fl = this.flags[i];
         const fx = fl.x * w;
-        const fy = standTop + (horizonY - standTop) * 0.45;
-        const wave = Math.sin(now * (3.5 + e.crowdExcitement * 4.2) + fl.phase) * 6.5;
-        const team = fl.side === 'home' ? e.homeTeam : e.awayTeam;
-        ctx.strokeStyle = 'rgba(255,255,255,0.42)';
-        ctx.lineWidth = 1.2;
-        ctx.beginPath(); ctx.moveTo(fx, fy + 10); ctx.lineTo(fx, fy - 7); ctx.stroke();
-        ctx.fillStyle = team.primary;
+        const fy = standTop + (horizonY - standTop) * (se.tifoMosaic ? 0.56 : 0.45);
+        const wave = Math.sin(now * (3.5 + e.crowdExcitement * 4.2) + fl.phase) * (se.tifoMosaic ? 8.5 : 6.5);
+        const team = se.tifoMosaic && uTeam ? uTeam : (fl.side === 'home' ? e.homeTeam : e.awayTeam);
+        ctx.strokeStyle = 'rgba(255,255,255,0.46)';
+        ctx.lineWidth = 1.25;
+        ctx.beginPath(); ctx.moveTo(fx, fy + 10); ctx.lineTo(fx, fy - 8); ctx.stroke();
+        ctx.fillStyle = (se.tifoMosaic && i % 2 === 1) ? (team.secondary || team.primary) : team.primary;
         ctx.beginPath();
-        ctx.moveTo(fx, fy - 7);
-        ctx.quadraticCurveTo(fx + 7, fy - 7 + wave * 0.5, fx + 13.5, fy - 4 + wave * 0.35);
-        ctx.lineTo(fx + 13.5, fy + 2 + wave * 0.35);
-        ctx.lineTo(fx, fy + 1);
+        ctx.moveTo(fx, fy - 8);
+        ctx.quadraticCurveTo(fx + 7.5, fy - 8 + wave * 0.5, fx + 15, fy - 4.5 + wave * 0.35);
+        ctx.lineTo(fx + 15, fy + 2.5 + wave * 0.35);
+        ctx.lineTo(fx, fy + 1.5);
         ctx.closePath();
         ctx.fill();
       }
+    }
+
+    // Giant Unfurling Central Tifo Banner & Light Flares (Bengalas de luz)
+    if (se.tifoMosaic && e.getUserTeam()) {
+      this.drawGiantTifoBanner(ctx, w, standTop, horizonY, now, isPortrait);
+    }
+    if (se.flares && e.getUserTeam()) {
+      this.drawStadiumFlares(ctx, w, standTop, horizonY, now, isPortrait);
     }
 
     // Camera flashes (more frequent on goals/saves)
@@ -424,12 +444,27 @@ export class MatchRenderer {
     ctx.fillRect(0, boardY, w, boardH + 2);
 
     const isGoalLed = e.goalCelebTimer > 0 && e.lastGoalTeam;
-    const ledC0 = isGoalLed ? e.lastGoalTeam.primary : theme.ledColors[0];
-    const ledC1 = isGoalLed ? (e.lastGoalTeam.secondary || '#facc15') : theme.ledColors[1];
+    const uTeam = e.getUserTeam();
+    const isTifoLed = !isGoalLed && se.tifoMosaic && uTeam && Math.floor(now * 0.45) % 2 === 0;
+    const isGkLed = !isGoalLed && !isTifoLed && se.gkTribute && uTeam && Math.floor(now * 0.5) % 2 === 0;
+    const ledC0 = isGoalLed
+      ? e.lastGoalTeam.primary
+      : isTifoLed
+        ? uTeam.primary
+        : isGkLed
+          ? '#0284c7'
+          : theme.ledColors[0];
+    const ledC1 = isGoalLed
+      ? (e.lastGoalTeam.secondary || '#facc15')
+      : isTifoLed
+        ? (uTeam.secondary || '#facc15')
+        : isGkLed
+          ? '#0f172a'
+          : theme.ledColors[1];
 
     const segs = 10;
     const segW = w / segs;
-    const shift = (now * (isGoalLed ? 135 : 46)) % (segW * 2);
+    const shift = (now * (isGoalLed ? 135 : isTifoLed ? 82 : 46)) % (segW * 2);
     for (let i = -2; i < segs + 2; i++) {
       const sx = i * segW - shift;
       ctx.fillStyle = ((i + 10) % 2 === 0) ? ledC0 : ledC1;
@@ -437,11 +472,11 @@ export class MatchRenderer {
     }
 
     // Subtle dark readability band behind LED text
-    ctx.fillStyle = 'rgba(2, 6, 18, 0.42)';
+    ctx.fillStyle = 'rgba(2, 6, 18, 0.44)';
     ctx.fillRect(0, boardY + 2, w, boardH - 3);
 
-    ctx.fillStyle = isGoalLed ? '#facc15' : theme.accent;
-    ctx.globalAlpha = 0.85;
+    ctx.fillStyle = isGoalLed || isTifoLed ? '#facc15' : theme.accent;
+    ctx.globalAlpha = 0.88;
     ctx.fillRect(0, boardY + 1, w, 1.8);
     ctx.globalAlpha = 1;
 
@@ -452,8 +487,211 @@ export class MatchRenderer {
     const stadiumLbl = e.homeTeam && e.homeTeam.stadium ? `  ·  ${e.homeTeam.stadium.toUpperCase()}` : '';
     const ledMsg = isGoalLed
       ? `★  ¡GOOOL!  ★  ${e.lastGoalTeam.name.toUpperCase()}  ★  ¡GOOOL!  ★`
-      : theme.ledText + stadiumLbl;
+      : isTifoLed
+        ? `🔥  ${(se.bannerText || 'MOSAICO ÉPICO').toUpperCase()}  ·  ¡VAMOS ${uTeam.name.toUpperCase()}!  🔥`
+        : isGkLed
+          ? `🧤  OVACIÓN AL GUARDAMETA  ·  ${uTeam.name.toUpperCase()}  🧤`
+          : theme.ledText + stadiumLbl;
     ctx.fillText(ledMsg, w * 0.5, boardY + boardH * 0.54);
+  }
+
+  /**
+   * Mosaico coreografiado animado en toda la grada con los colores del club del usuario
+   */
+  drawStadiumMosaic(ctx, w, h, standTop, horizonY, now, isPortrait) {
+    const e = this.e;
+    const team = e.getUserTeam();
+    if (!team) return;
+
+    const reveal = Math.min(1, e.matchElapsed / 1.15);
+    const cols = isPortrait ? 22 : 34;
+    const rows = 5;
+    const usableH = horizonY - standTop - 20;
+    const cellW = w / cols;
+    const cellH = usableH / rows;
+    const primary = team.primary || '#ff4d1c';
+    const secondary = team.secondary || '#ffffff';
+
+    ctx.save();
+    for (let r = 0; r < rows; r++) {
+      for (let c = 0; c < cols; c++) {
+        // Revelado desde el centro hacia los laterales como una coreografía real
+        const distFromCenter = Math.abs((c + 0.5) / cols - 0.5) * 2;
+        if (distFromCenter > reveal * 1.15) continue;
+
+        const wave = Math.sin(now * 4.2 - c * 0.36 + r * 0.45);
+        const liftY = wave * 2.6;
+        const cx = c * cellW + 1.5;
+        const cy = standTop + 4 + r * cellH + liftY;
+        const cw = Math.max(3, cellW - 3);
+        const ch = Math.max(3, cellH - 3.5);
+
+        // Patrón del mosaico: franjas verticales alternas con rombo dorado en el centro
+        const isCenterBand = Math.abs((c + 0.5) / cols - 0.5) < 0.16;
+        let tileColor;
+        if (isCenterBand && (r === 1 || r === 2 || r === 3)) {
+          tileColor = (c + r) % 2 === 0 ? primary : '#facc15';
+        } else {
+          tileColor = Math.floor(c / 2) % 2 === 0 ? primary : secondary;
+        }
+
+        ctx.globalAlpha = (0.44 + 0.24 * (0.5 + 0.5 * wave)) * Math.min(1, (reveal * 1.15 - distFromCenter) * 4);
+        ctx.fillStyle = tileColor;
+        ctx.beginPath();
+        ctx.roundRect(cx, cy, cw, ch, 2);
+        ctx.fill();
+      }
+    }
+    ctx.restore();
+  }
+
+  /**
+   * Tifo gigante desplegable en el centro de la grada con el escudo oficial y lema del club
+   */
+  drawGiantTifoBanner(ctx, w, standTop, horizonY, now, isPortrait) {
+    const e = this.e;
+    const team = e.getUserTeam();
+    if (!team) return;
+
+    const standH = horizonY - standTop - 18;
+    const unfurl = Math.min(1, Math.max(0, (e.matchElapsed - 0.15) / 1.1));
+    const easeUnfurl = 1 - Math.pow(1 - unfurl, 3);
+    if (easeUnfurl <= 0.02) return;
+
+    const tifoW = Math.min(isPortrait ? w * 0.52 : w * 0.34, 300);
+    const fullH = Math.max(38, standH * 0.84);
+    const tifoH = fullH * easeUnfurl;
+    const sway = Math.sin(now * 2.5) * 2.4;
+    const tx = (w - tifoW) * 0.5 + sway;
+    const ty = standTop + 3;
+
+    ctx.save();
+    ctx.beginPath();
+    ctx.roundRect(tx, ty, tifoW, tifoH, 5);
+    ctx.clip();
+
+    // Base oscura + franjas diagonales animadas con los colores del club
+    ctx.fillStyle = 'rgba(8, 11, 20, 0.9)';
+    ctx.fillRect(tx, ty, tifoW, tifoH);
+
+    ctx.fillStyle = team.primary;
+    ctx.globalAlpha = 0.78;
+    ctx.beginPath();
+    ctx.moveTo(tx, ty);
+    ctx.lineTo(tx + tifoW * 0.28, ty);
+    ctx.lineTo(tx + tifoW * 0.14, ty + tifoH);
+    ctx.lineTo(tx, ty + tifoH);
+    ctx.closePath();
+    ctx.fill();
+
+    ctx.beginPath();
+    ctx.moveTo(tx + tifoW, ty);
+    ctx.lineTo(tx + tifoW * 0.72, ty);
+    ctx.lineTo(tx + tifoW * 0.86, ty + tifoH);
+    ctx.lineTo(tx + tifoW, ty + tifoH);
+    ctx.closePath();
+    ctx.fill();
+
+    // Franja secundaria fina
+    ctx.fillStyle = team.secondary || '#facc15';
+    ctx.globalAlpha = 0.85;
+    ctx.fillRect(tx, ty + tifoH - 3.5, tifoW, 3.5);
+    ctx.fillRect(tx, ty, tifoW, 2.5);
+    ctx.globalAlpha = 1;
+
+    // Escudo oficial del club en el centro del tifo + lema
+    const crestImg = badgeService.getCanvasImage(team.id);
+    const crestSize = Math.min(tifoH * 0.66, isPortrait ? 26 : 36);
+    if (crestImg && easeUnfurl > 0.45) {
+      ctx.drawImage(crestImg, tx + tifoW * 0.5 - crestSize * 0.5, ty + 4, crestSize, crestSize);
+    }
+
+    if (easeUnfurl > 0.65) {
+      ctx.fillStyle = '#ffffff';
+      ctx.font = `900 ${isPortrait ? 8.5 : 10.5}px system-ui`;
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'bottom';
+      ctx.shadowColor = 'rgba(0,0,0,0.85)';
+      ctx.shadowBlur = 4;
+      ctx.fillText(`¡VAMOS ${team.name.toUpperCase()}!`, tx + tifoW * 0.5, ty + tifoH - 5.5);
+      ctx.shadowBlur = 0;
+    }
+
+    // Ondulación sutil de tela al viento
+    const clothSheen = ctx.createLinearGradient(tx, ty, tx + tifoW, ty);
+    const wavePos = 0.5 + 0.32 * Math.sin(now * 2.2);
+    clothSheen.addColorStop(0, 'rgba(0,0,0,0.22)');
+    clothSheen.addColorStop(wavePos, 'rgba(255,255,255,0.14)');
+    clothSheen.addColorStop(1, 'rgba(0,0,0,0.22)');
+    ctx.fillStyle = clothSheen;
+    ctx.fillRect(tx, ty, tifoW, tifoH);
+    ctx.restore();
+
+    // Borde brillante del tifo
+    ctx.save();
+    ctx.strokeStyle = 'rgba(250, 204, 21, 0.72)';
+    ctx.lineWidth = 1.4;
+    ctx.beginPath();
+    ctx.roundRect(tx, ty, tifoW, tifoH, 5);
+    ctx.stroke();
+    ctx.restore();
+  }
+
+  /**
+   * Bengalas de luz animadas, columnas de humo y chispas ascendentes en la grada
+   */
+  drawStadiumFlares(ctx, w, standTop, horizonY, now, isPortrait) {
+    const e = this.e;
+    const team = e.getUserTeam();
+    const flareY = horizonY - (isPortrait ? 20 : 25);
+    const positions = [0.1, 0.26, 0.42, 0.58, 0.74, 0.9];
+
+    ctx.save();
+    for (let i = 0; i < positions.length; i++) {
+      const fx = w * positions[i];
+      const flicker = 0.75 + 0.25 * Math.sin(now * 16 + i * 2.7);
+      const smokeDrift = Math.sin(now * 1.9 + i * 1.4) * 9;
+
+      // Columna de humo luminoso subiendo desde la grada
+      const smokeR = (isPortrait ? 22 : 30) * (0.9 + 0.14 * flicker);
+      const smoke = ctx.createRadialGradient(fx + smokeDrift, flareY - 18, 2, fx + smokeDrift, flareY - 22, smokeR);
+      smoke.addColorStop(0, i % 2 === 0 ? 'rgba(255, 106, 43, 0.26)' : 'rgba(250, 204, 21, 0.22)');
+      smoke.addColorStop(0.55, 'rgba(255, 255, 255, 0.08)');
+      smoke.addColorStop(1, 'rgba(255, 255, 255, 0)');
+      ctx.fillStyle = smoke;
+      ctx.beginPath();
+      ctx.arc(fx + smokeDrift, flareY - 18, smokeR, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Halo radial brillante de la bengala
+      const haloR = (isPortrait ? 14 : 20) * flicker;
+      const halo = ctx.createRadialGradient(fx, flareY, 1, fx, flareY, haloR);
+      halo.addColorStop(0, 'rgba(255, 255, 255, 0.95)');
+      halo.addColorStop(0.35, i % 2 === 0 ? 'rgba(255, 77, 28, 0.78)' : (team?.primary || '#facc15'));
+      halo.addColorStop(1, 'rgba(255, 77, 28, 0)');
+      ctx.fillStyle = halo;
+      ctx.beginPath();
+      ctx.arc(fx, flareY, haloR, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Núcleo incandescente
+      ctx.fillStyle = '#ffffff';
+      ctx.beginPath();
+      ctx.arc(fx, flareY, 2.6 * flicker, 0, Math.PI * 2);
+      ctx.fill();
+    }
+
+    // Chispas ascendentes flotando sobre el estadio
+    const embers = e.emberParticles || [];
+    for (let i = 0; i < embers.length; i++) {
+      const ep = embers[i];
+      ctx.globalAlpha = Math.max(0, Math.min(0.95, ep.life / (ep.maxLife || 1.8)));
+      ctx.fillStyle = ep.color;
+      ctx.beginPath();
+      ctx.arc(ep.x, ep.y, ep.size, 0, Math.PI * 2);
+      ctx.fill();
+    }
+    ctx.restore();
   }
 
   drawPitch(ctx, w, h, theme) {
@@ -648,6 +886,16 @@ export class MatchRenderer {
     const s = base.scale * 0.0121;
 
     const shW = (gk.diving ? 48 : 28) * s * Math.max(0.45, 1 - gk.y * 0.16);
+    if (e.stadiumEffects?.gkTribute && !e.isUserShooting()) {
+      const aura = ctx.createRadialGradient(sh.x, sh.y, 4, sh.x, sh.y, shW * 1.85);
+      aura.addColorStop(0, 'rgba(56, 189, 248, 0.48)');
+      aura.addColorStop(0.55, 'rgba(250, 204, 21, 0.22)');
+      aura.addColorStop(1, 'rgba(56, 189, 248, 0)');
+      ctx.fillStyle = aura;
+      ctx.beginPath();
+      ctx.ellipse(sh.x, sh.y, shW * 1.85, 16 * s, 0, 0, Math.PI * 2);
+      ctx.fill();
+    }
     ctx.fillStyle = 'rgba(0, 0, 0, 0.46)';
     ctx.beginPath();
     ctx.ellipse(sh.x, sh.y, shW, 7.4 * s, 0, 0, Math.PI * 2);

@@ -47,6 +47,9 @@ export class PenaltyEngine {
     this.difficulty = DIFFICULTY_PRESETS.pro;
     this.profile = null;
     this.atmosphere = 'night'; // 'night' | 'twilight' | 'ucl_starlight' | 'drizzle'
+    this.stadiumEffects = { tifoMosaic: false, flares: false, gkTribute: false, bannerText: '' };
+    this.matchElapsed = 0;
+    this.emberParticles = [];
 
     this.homeTeam = null;
     this.awayTeam = null;
@@ -227,13 +230,28 @@ export class PenaltyEngine {
     });
     this.atmosphere = this.pickAtmosphere(competitionTheme, homeTeam);
 
+    const se = careerMods?.stadiumEffects || {};
+    const isBigFinal = mode === 'knockout' && /final/i.test(matchLabel);
+    this.stadiumEffects = {
+      tifoMosaic: Boolean(se.tifoMosaic || isBigFinal),
+      flares: Boolean(se.flares || isBigFinal),
+      gkTribute: Boolean(se.gkTribute),
+      bannerText: se.bannerText || (isBigFinal ? 'AMBIENTE DE GRAN FINAL' : '')
+    };
+    this.matchElapsed = 0;
+    this.emberParticles = [];
+
     this.homeKicks = [];
     this.awayKicks = [];
     this.turnIndex = 0;
     this.particles = [];
     this.slideMarks = [];
     this.banner.timer = 0;
-    this.telemetry.timer = 0;
+    this.telemetry = this.stadiumEffects.tifoMosaic
+      ? { text: `🏟️ ${this.stadiumEffects.bannerText || 'MOSAICO ÉPICO'}`, accent: '#ff4d1c', timer: 3.6 }
+      : this.stadiumEffects.gkTribute
+        ? { text: '🧤 OVACIÓN AL GUARDAMETA', accent: '#38bdf8', timer: 3.2 }
+        : { text: '', accent: '#38bdf8', timer: 0 };
     this.impactFlash = 0;
     this.slowMoTimer = 0;
     this.goalCelebTimer = 0;
@@ -243,6 +261,10 @@ export class PenaltyEngine {
 
     this.resize();
     this.setupNextTurn();
+    if (this.stadiumEffects.tifoMosaic) {
+      this.crowdExcitement = 1.35;
+      audio.playCrowdGoal(false);
+    }
     this.lastTime = performance.now();
     cancelAnimationFrame(this.rafId);
 
@@ -654,6 +676,7 @@ export class PenaltyEngine {
   }
 
   update(dt) {
+    this.matchElapsed += dt;
     this.cam.x += (this.cam.targetX - this.cam.x) * Math.min(1, dt * 4.5);
     this.cam.z += (this.cam.targetZ - this.cam.z) * Math.min(1, dt * 4.6);
     this.cam.y += (this.cam.targetY - this.cam.y) * Math.min(1, dt * 4.6);
@@ -661,10 +684,39 @@ export class PenaltyEngine {
     if (this.postVib > 0) this.postVib = Math.max(0, this.postVib - dt * 18);
     if (this.impactFlash > 0) this.impactFlash = Math.max(0, this.impactFlash - dt * 4.5);
     if (this.goalCelebTimer > 0) this.goalCelebTimer = Math.max(0, this.goalCelebTimer - dt);
-    this.crowdExcitement = Math.max(0, this.crowdExcitement - dt * 0.68);
+    const minCrowd = this.stadiumEffects.tifoMosaic ? 0.65 : 0;
+    this.crowdExcitement = Math.max(minCrowd, this.crowdExcitement - dt * 0.68);
     if (this.banner.timer > 0) this.banner.timer = Math.max(0, this.banner.timer - dt);
     if (this.telemetry.timer > 0) this.telemetry.timer = Math.max(0, this.telemetry.timer - dt);
     if (this.tapMarker.timer > 0) this.tapMarker.timer = Math.max(0, this.tapMarker.timer - dt);
+
+    // Chispas y brillos ascendentes de las bengalas de luz en grada (Mosaico Épico / Caldera)
+    if (this.stadiumEffects.flares) {
+      if (this.emberParticles.length < 42 && Math.random() < dt * 22) {
+        const uTeam = this.getUserTeam();
+        const isPortrait = this.height > this.width * 0.92;
+        const horizonY = this.height * (isPortrait ? 0.41 : 0.42);
+        const flareSlot = Math.floor(Math.random() * 6);
+        const fx = this.width * (0.1 + flareSlot * 0.16) + (Math.random() - 0.5) * 18;
+        this.emberParticles.push({
+          x: fx,
+          y: horizonY - 22 - Math.random() * 24,
+          vx: (Math.random() - 0.5) * 26,
+          vy: -24 - Math.random() * 38,
+          size: 1.8 + Math.random() * 2.6,
+          color: Math.random() < 0.45 ? '#facc15' : (Math.random() < 0.7 ? '#ff6a2b' : (uTeam?.primary || '#ffffff')),
+          life: 1.0 + Math.random() * 1.1,
+          maxLife: 2.1
+        });
+      }
+      for (let i = this.emberParticles.length - 1; i >= 0; i--) {
+        const ep = this.emberParticles[i];
+        ep.x += (ep.vx + Math.sin(this.matchElapsed * 3.5 + i) * 14) * dt;
+        ep.y += ep.vy * dt;
+        ep.life -= dt;
+        if (ep.life <= 0) this.emberParticles.splice(i, 1);
+      }
+    }
 
     for (let i = this.particles.length - 1; i >= 0; i--) {
       const pt = this.particles[i];
