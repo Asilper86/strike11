@@ -1,15 +1,15 @@
 <!DOCTYPE html>
-<html lang="es" data-menu-style="broadcast">
+<html lang="es">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
-  <meta name="theme-color" content="#040711" id="meta-theme-color">
+  <meta name="theme-color" content="#09090c">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
   <title>Once Metros 26/27 — 5 Grandes Ligas, 2ª Divisiones y Europa</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@700;800&family=Outfit:wght@500;600;700;800;900&family=Space+Grotesk:wght@600;700&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:ital,wght@0,700;0,800;1,800&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet">
   <link rel="icon" type="image/svg+xml" href="./assets/favicon.svg">
   <link rel="manifest" href="./manifest.json">
   <link rel="stylesheet" href="./styles/tokens.css">
@@ -19,19 +19,17 @@
   <link rel="stylesheet" href="./styles/themes.css">
 </head>
 <body>
+<div class="ember-ambient-bg" aria-hidden="true"></div>
 <div class="app-shell">
   <header class="topbar">
     <div class="brand" id="btn-brand-home" role="button" tabindex="0" aria-label="Ir al inicio">
       <div class="brand-ball">11M</div>
       <div class="brand-text">
         <h1>ONCE METROS</h1>
-        <span>2026/27 · 5 Países &amp; UEFA</span>
+        <span><i class="live-beacon" aria-hidden="true"></i> LIVE · 2026/27 · 5 PAÍSES &amp; UEFA</span>
       </div>
     </div>
     <div class="topbar-actions">
-      <button class="icon-btn icon-btn-style" id="btn-cycle-style" aria-label="Cambiar estilo de menús" title="Cambiar estilo de diseño">
-        <span id="topbar-style-ico">📺</span><span class="btn-label-sm" id="topbar-style-lbl">Broadcast</span>
-      </button>
       <button class="icon-btn icon-btn-accent" id="btn-nav-career" style="display:none;">
         <span>🏆</span><span class="btn-label-sm">Carrera</span>
       </button>
@@ -42,6 +40,14 @@
     </div>
   </header>
 
+  <!-- CINTA CINÉTICA EDITORIAL (CARBONO & FUEGO) -->
+  <div class="kinetic-ticker" aria-hidden="true">
+    <div class="kinetic-ticker-track">
+      <span>★ ONCE METROS 26/27 &nbsp;·&nbsp; LALIGA EA SPORTS &nbsp;·&nbsp; PREMIER LEAGUE &nbsp;·&nbsp; SERIE A &nbsp;·&nbsp; BUNDESLIGA &nbsp;·&nbsp; LIGUE 1 &nbsp;·&nbsp; 5 SEGUNDAS DIVISIONES &nbsp;·&nbsp; PLAYOFFS A MUERTE SÚBITA &nbsp;·&nbsp; UEFA CHAMPIONS LEAGUE &nbsp;★&nbsp;&nbsp;</span>
+      <span>★ ONCE METROS 26/27 &nbsp;·&nbsp; LALIGA EA SPORTS &nbsp;·&nbsp; PREMIER LEAGUE &nbsp;·&nbsp; SERIE A &nbsp;·&nbsp; BUNDESLIGA &nbsp;·&nbsp; LIGUE 1 &nbsp;·&nbsp; 5 SEGUNDAS DIVISIONES &nbsp;·&nbsp; PLAYOFFS A MUERTE SÚBITA &nbsp;·&nbsp; UEFA CHAMPIONS LEAGUE &nbsp;★&nbsp;&nbsp;</span>
+    </div>
+  </div>
+
   <!-- ==================== INICIO ==================== -->
   <section id="view-home" class="view active">
     <!-- Banner rápido para continuar carrera si existe partida guardada -->
@@ -49,7 +55,7 @@
       <div class="saved-info">
         <div id="saved-shield"></div>
         <div class="saved-meta-text">
-          <span class="saved-kicker">Partida en curso</span>
+          <span class="saved-kicker">🔥 Partida en curso</span>
           <strong id="saved-title">Carrera en curso</strong>
           <small id="saved-subtitle">Temporada 2026/27</small>
         </div>
@@ -58,9 +64,10 @@
     </div>
 
     <div class="hero">
-      <div class="hero-badge">⚽ Temporada 2026/27 · 214 Clubes · 10 Ligas</div>
-      <h2>Once Metros 26/27</h2>
-      <p>Sube desde 2ª División en Playoffs a muerte súbita, domina las 5 Grandes Ligas con dificultad adaptativa según cada rival y conquista noches de Champions, Europa y Conference League.</p>
+      <div class="hero-ember-glow" aria-hidden="true"></div>
+      <div class="hero-badge"><i class="live-beacon" aria-hidden="true"></i> TEMPORADA 2026/27 · 214 CLUBES · 10 LIGAS</div>
+      <h2>ONCE <span class="hero-accent-word">METROS</span> 26/27</h2>
+      <p>El punto fatídico al límite: asciende desde 2ª División en Playoffs a muerte súbita, reta a cada rival con IA adaptativa a su nivel real y conquista noches de Champions, Europa y Conference League.</p>
 
       <div class="hero-crests-showcase" id="home-crest-showcase"></div>
 
@@ -71,6 +78,7 @@
             <strong>Modo Carrera</strong>
             <small>1ª y 2ª División + Europa UEFA</small>
           </span>
+          <span class="cta-arrow" aria-hidden="true">→</span>
         </button>
         <button class="btn-secondary hero-cta-sub" id="btn-open-quick">
           <span class="cta-icon">⚡</span>
@@ -91,24 +99,12 @@
       <div class="career-ladder">
         <span class="ladder-step">2ª División</span>
         <span class="ladder-arrow">›</span>
-        <span class="ladder-step">🔥 Playoff</span>
+        <span class="ladder-step ladder-hot">🔥 Playoff</span>
         <span class="ladder-arrow">›</span>
         <span class="ladder-step">1ª División</span>
         <span class="ladder-arrow">›</span>
         <span class="ladder-step">⭐ Europa UEFA</span>
       </div>
-    </div>
-
-    <!-- SELECTOR DE 3 ESTILOS DE DISEÑO PARA LOS MENÚS -->
-    <div class="glass-card style-picker-card">
-      <div class="style-picker-head">
-        <div>
-          <span class="section-kicker">Personalización Responsive</span>
-          <h4 class="style-picker-title">🎨 3 Estilos de Diseño para los Menús</h4>
-        </div>
-        <span class="style-active-pill" id="home-style-badge">Broadcast Nocturno</span>
-      </div>
-      <div class="style-picker-grid" id="menu-style-picker" role="radiogroup" aria-label="Estilo visual de menús"></div>
     </div>
 
     <div class="feature-grid">
@@ -120,7 +116,7 @@
         </div>
       </div>
       <div class="feature-box">
-        <div class="feature-icon">⭐</div>
+        <div class="feature-icon">🔥</div>
         <div>
           <h4>10 Ligas + Europa Real</h4>
           <p>España, Inglaterra, Italia, Alemania y Francia con ascensos, Playoffs y clasificación real a torneos UEFA.</p>
@@ -179,7 +175,7 @@
           </div>
         </div>
         <div class="adaptive-info-note">
-          ⚡ <strong>IA Adaptativa:</strong> la precisión, potencia, reflejos del portero y zona verde se ajustan en cada partido al nivel (★) de tu equipo y del rival.
+          🔥 <strong>IA Adaptativa:</strong> la precisión, potencia, reflejos del portero y zona verde se ajustan en cada partido al nivel (★) de tu equipo y del rival.
         </div>
       </div>
 

@@ -1,19 +1,17 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
   <defs>
     <linearGradient id="bg" x1="0%" y1="0%" x2="100%" y2="100%">
-      <stop offset="0%" stop-color="#0f172a"/>
-      <stop offset="55%" stop-color="#1e3a8a"/>
-      <stop offset="100%" stop-color="#065f46"/>
+      <stop offset="0%" stop-color="#181414"/>
+      <stop offset="100%" stop-color="#09090b"/>
     </linearGradient>
-    <linearGradient id="ring" x1="0%" y1="0%" x2="100%" y2="100%">
-      <stop offset="0%" stop-color="#60a5fa"/>
-      <stop offset="55%" stop-color="#34d399"/>
+    <linearGradient id="fire" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#ff4d1c"/>
       <stop offset="100%" stop-color="#facc15"/>
     </linearGradient>
   </defs>
-  <rect width="64" height="64" rx="16" fill="url(#bg)"/>
-  <rect x="3" y="3" width="58" height="58" rx="13.5" fill="none" stroke="url(#ring)" stroke-width="2.5"/>
-  <path d="M12 48 Q32 42 52 48" fill="none" stroke="rgba(255,255,255,0.28)" stroke-width="2" stroke-linecap="round"/>
-  <circle cx="32" cy="49.5" r="3" fill="#ffffff"/>
-  <text x="32" y="36" text-anchor="middle" font-family="system-ui, -apple-system, sans-serif" font-weight="900" font-size="27" letter-spacing="-1.5" fill="#ffffff">11M</text>
+  <rect width="64" height="64" rx="14" fill="url(#bg)"/>
+  <rect x="3" y="3" width="58" height="58" rx="11.5" fill="none" stroke="url(#fire)" stroke-width="2.6"/>
+  <path d="M12 49 Q32 43 52 49" fill="none" stroke="rgba(255,77,28,0.45)" stroke-width="2" stroke-linecap="round"/>
+  <circle cx="32" cy="50" r="3" fill="#facc15"/>
+  <text x="32" y="36" text-anchor="middle" font-family="system-ui, -apple-system, sans-serif" font-weight="900" font-size="27" letter-spacing="-1.5" fill="url(#fire)">11M</text>
 </svg>

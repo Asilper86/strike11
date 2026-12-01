@@ -36,9 +36,6 @@ import {
 import { createShieldSVG } from './Shields.js';
 import { badgeService } from './BadgeService.js';
 import {
-  MENU_STYLES,
-  loadMenuStyle,
-  saveMenuStyle,
   validateCareer,
   autoSaveCareer,
   loadAutoCareer,
@@ -75,7 +72,6 @@ export class UIController {
       quickTheme: 'auto',
       quickDiff: 'pro',
       quickMobileSide: 'p1',
-      menuStyle: loadMenuStyle(),
       activeMatchContext: null
     };
 
@@ -89,70 +85,11 @@ export class UIController {
   }
 
   init() {
-    this.applyMenuStyle(this.state.menuStyle, false);
     badgeService.startBackgroundSync();
     this.updateSoundButtons();
     this.bindEvents();
     this.state.career = loadAutoCareer();
     this.renderHome();
-  }
-
-  applyMenuStyle(styleId, notify = true) {
-    const styleObj = MENU_STYLES.find(s => s.id === styleId) || MENU_STYLES[0];
-    this.state.menuStyle = styleObj.id;
-    document.documentElement.setAttribute('data-menu-style', styleObj.id);
-    saveMenuStyle(styleObj.id);
-
-    const metaTheme = $('meta-theme-color');
-    if (metaTheme) {
-      metaTheme.setAttribute(
-        'content',
-        styleObj.id === 'editorial' ? '#eef2f7' : styleObj.id === 'gold' ? '#08080b' : '#040711'
-      );
-    }
-
-    const ico = $('topbar-style-ico');
-    const lbl = $('topbar-style-lbl');
-    const badge = $('home-style-badge');
-    if (ico) ico.textContent = styleObj.icon;
-    if (lbl) lbl.textContent = styleObj.short;
-    if (badge) badge.textContent = styleObj.name;
-
-    this.renderMenuStylePicker();
-    if (notify) this.showToast(`Estilo de menú: ${styleObj.icon} ${styleObj.name}`);
-  }
-
-  renderMenuStylePicker() {
-    const container = $('menu-style-picker');
-    if (!container) return;
-    container.innerHTML = MENU_STYLES.map(st => {
-      const isAct = this.state.menuStyle === st.id;
-      return `
-        <button type="button" class="style-option-card ${isAct ? 'active' : ''}" data-style="${st.id}" role="radio" aria-checked="${isAct}">
-          <div class="style-preview-thumb sp-${st.id}" aria-hidden="true">
-            <div class="sp-bar"></div>
-            <div class="sp-row">
-              <span class="sp-dot"></span>
-              <span class="sp-pill"></span>
-              <span class="sp-pill"></span>
-            </div>
-          </div>
-          <div class="style-opt-body">
-            <div class="style-opt-head">
-              <span class="style-opt-name">${st.icon} ${st.name}</span>
-              ${isAct ? '<span class="style-opt-check">✓ ACTIVO</span>' : ''}
-            </div>
-            <div class="style-opt-desc">${st.desc}</div>
-          </div>
-        </button>`;
-    }).join('');
-
-    container.querySelectorAll('.style-option-card').forEach(btn => {
-      btn.onclick = () => {
-        audio.playClick(620);
-        this.applyMenuStyle(btn.dataset.style, true);
-      };
-    });
   }
 
   renderAdaptiveStripHTML(userTeam, rivalTeam, difficultyId, opts = {}) {
@@ -218,7 +155,6 @@ export class UIController {
 
     const box = $('saved-career-box');
     const c = this.state.career;
-    this.renderMenuStylePicker();
     if (c) {
       const t = TEAM_MAP[c.userTeamId];
       const lg = LEAGUES[c.userLeague];
@@ -1136,13 +1072,6 @@ export class UIController {
       } else {
         this.renderHome();
       }
-    };
-
-    $('btn-cycle-style').onclick = () => {
-      audio.playClick(600);
-      const idx = MENU_STYLES.findIndex(s => s.id === this.state.menuStyle);
-      const next = MENU_STYLES[(idx + 1) % MENU_STYLES.length];
-      this.applyMenuStyle(next.id, true);
     };
 
     $('btn-nav-career').onclick = () => this.renderCareerHub();

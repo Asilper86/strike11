@@ -7,10 +7,7 @@ Simulador profesional de tandas de penaltis **100% original**, con las **5 Grand
 - **Marca original: Once Metros 26/27** (identidad propia, escudo `11M`, manifiesto PWA y vallas LED personalizadas).
 - **Dificultad Adaptativa por Equipo (`DifficultyProfile.js`)**: la IA de cada partido se calibra según el nivel (★70 a ★91) de tu club y del rival — velocidad de medidores, anchura de la zona verde, reflejos y alcance del portero, precisión hacia las escuadras, curva Magnus, tiros Panenka y tiempo de lectura.
 - **Gráficos y Partidos Mejorados**: atmósferas dinámicas (noche, atardecer, lluvia fina, estrellas UCL), videomarcador HD con escudos oficiales y tanda en directo, vallas LED reactivas al gol, red 3D densa, cámara con seguimiento lateral, detección de tiros decisivos/muerte súbita y telemetría de velocidad en km/h.
-- **3 Estilos de Menú Intercambiables y Responsive**:
-  1. **📺 Broadcast Nocturno**: estadio nocturno, glassmorphism y acento eléctrico.
-  2. **☀️ Estadio Día (Editorial)**: diseño claro de alto contraste ideal para móvil a plena luz.
-  3. **👑 Noche Dorada (Gala)**: carbono mate y oro Champions con geometría de gala.
+- **Diseño Carbono & Fuego Animado ([themes.css](styles/themes.css))**: estética editorial deportiva tipo DAZN/F1 con cinta cinética en movimiento continuo, resplandor volcánico pulsante, botones con destello metálico, escudos flotantes e interfaz *mobile-first* 100% responsive.
 
 ## Estructura del Proyecto
 
