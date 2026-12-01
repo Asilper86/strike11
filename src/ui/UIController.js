@@ -12,6 +12,7 @@ import {
 } from '../data/index.js';
 import { audio } from '../engine/AudioEngine.js';
 import { PenaltyEngine } from '../engine/PenaltyEngine.js';
+import { computeAdaptiveMatchProfile } from '../engine/DifficultyProfile.js';
 import {
   formatSeasonLabel,
   computeStandings,
@@ -35,6 +36,9 @@ import {
 import { createShieldSVG } from './Shields.js';
 import { badgeService } from './BadgeService.js';
 import {
+  MENU_STYLES,
+  loadMenuStyle,
+  saveMenuStyle,
   validateCareer,
   autoSaveCareer,
   loadAutoCareer,
@@ -71,6 +75,7 @@ export class UIController {
       quickTheme: 'auto',
       quickDiff: 'pro',
       quickMobileSide: 'p1',
+      menuStyle: loadMenuStyle(),
       activeMatchContext: null
     };
 
@@ -84,11 +89,86 @@ export class UIController {
   }
 
   init() {
+    this.applyMenuStyle(this.state.menuStyle, false);
     badgeService.startBackgroundSync();
     this.updateSoundButtons();
     this.bindEvents();
     this.state.career = loadAutoCareer();
     this.renderHome();
+  }
+
+  applyMenuStyle(styleId, notify = true) {
+    const styleObj = MENU_STYLES.find(s => s.id === styleId) || MENU_STYLES[0];
+    this.state.menuStyle = styleObj.id;
+    document.documentElement.setAttribute('data-menu-style', styleObj.id);
+    saveMenuStyle(styleObj.id);
+
+    const metaTheme = $('meta-theme-color');
+    if (metaTheme) {
+      metaTheme.setAttribute(
+        'content',
+        styleObj.id === 'editorial' ? '#eef2f7' : styleObj.id === 'gold' ? '#08080b' : '#040711'
+      );
+    }
+
+    const ico = $('topbar-style-ico');
+    const lbl = $('topbar-style-lbl');
+    const badge = $('home-style-badge');
+    if (ico) ico.textContent = styleObj.icon;
+    if (lbl) lbl.textContent = styleObj.short;
+    if (badge) badge.textContent = styleObj.name;
+
+    this.renderMenuStylePicker();
+    if (notify) this.showToast(`Estilo de menú: ${styleObj.icon} ${styleObj.name}`);
+  }
+
+  renderMenuStylePicker() {
+    const container = $('menu-style-picker');
+    if (!container) return;
+    container.innerHTML = MENU_STYLES.map(st => {
+      const isAct = this.state.menuStyle === st.id;
+      return `
+        <button type="button" class="style-option-card ${isAct ? 'active' : ''}" data-style="${st.id}" role="radio" aria-checked="${isAct}">
+          <div class="style-preview-thumb sp-${st.id}" aria-hidden="true">
+            <div class="sp-bar"></div>
+            <div class="sp-row">
+              <span class="sp-dot"></span>
+              <span class="sp-pill"></span>
+              <span class="sp-pill"></span>
+            </div>
+          </div>
+          <div class="style-opt-body">
+            <div class="style-opt-head">
+              <span class="style-opt-name">${st.icon} ${st.name}</span>
+              ${isAct ? '<span class="style-opt-check">✓ ACTIVO</span>' : ''}
+            </div>
+            <div class="style-opt-desc">${st.desc}</div>
+          </div>
+        </button>`;
+    }).join('');
+
+    container.querySelectorAll('.style-option-card').forEach(btn => {
+      btn.onclick = () => {
+        audio.playClick(620);
+        this.applyMenuStyle(btn.dataset.style, true);
+      };
+    });
+  }
+
+  renderAdaptiveStripHTML(userTeam, rivalTeam, difficultyId, opts = {}) {
+    if (!userTeam || !rivalTeam) return '';
+    const prof = computeAdaptiveMatchProfile(userTeam, rivalTeam, difficultyId, opts);
+    return `
+      <div class="adaptive-strip-top">
+        <span>Rival: ★${prof.rivalRating} (${prof.rivalTier.label})</span>
+        <span style="color:${prof.challengeColor};">Reto: ${prof.challengeLabel} (${prof.challengeScore}/100)</span>
+      </div>
+      <div class="adaptive-bar-track">
+        <div class="adaptive-bar-fill" style="width:${prof.challengeScore}%;background:${prof.challengeColor};"></div>
+      </div>
+      <div class="adaptive-strip-meta">
+        Portero rival lee ${Math.round(prof.gkReadChance * 100)}% · Reacción exigida ${(prof.hintLeadTime * 1000).toFixed(0)} ms · Tu club ★${prof.userRating}
+      </div>`;
   }
 
   showToast(msg) {
@@ -138,6 +218,7 @@ export class UIController {
 
     const box = $('saved-career-box');
     const c = this.state.career;
+    this.renderMenuStylePicker();
     if (c) {
       const t = TEAM_MAP[c.userTeamId];
       const lg = LEAGUES[c.userLeague];
@@ -279,8 +360,8 @@ export class UIController {
       preview.innerHTML = `
         ${createShieldSVG(t, 30)}
         <div class="selected-preview-text">
-          <div style="color:#fff;font-weight:800;">${t.name}</div>
-          <div style="font-size:0.72rem;color:var(--muted);">${lg.flag} ${lg.shortName} · ${rounds} J</div>
+          <div style="font-weight:800;">${t.name}</div>
+          <div style="font-size:0.72rem;color:var(--muted);">${lg.flag} ${lg.shortName} · ★${t.rating} · ${rounds} J</div>
         </div>`;
       confirmBtn.disabled = false;
     } else {
@@ -335,18 +416,19 @@ export class UIController {
     const playBtn = $('btn-play-next');
     const summaryBtn = $('btn-view-season-summary');
     const stadiumEl = $('hub-match-stadium');
+    const adaptiveEl = $('hub-adaptive-strip');
 
     const renderMatchup = (home, away) => `
       <div class="matchup-team">
         <div class="matchup-crest-ring">${createShieldSVG(home, 42)}</div>
         <strong>${home.name}</strong>
-        <span>${home.id === c.userTeamId ? 'Local (Tú)' : 'Local'}</span>
+        <span>${home.id === c.userTeamId ? 'Local (Tú)' : 'Local'} · ★${home.rating}</span>
       </div>
       <div class="vs-pill">VS</div>
       <div class="matchup-team">
         <div class="matchup-crest-ring">${createShieldSVG(away, 42)}</div>
         <strong>${away.name}</strong>
-        <span>${away.id === c.userTeamId ? 'Visitante (Tú)' : 'Visitante'}</span>
+        <span>${away.id === c.userTeamId ? 'Visitante (Tú)' : 'Visitante'} · ★${away.rating}</span>
       </div>`;
 
     if (nextAction.type === 'season_end') {
@@ -362,17 +444,23 @@ export class UIController {
           <span>UCL: ${uclChamp.name} · ${c.seasonSummary.userOutcome}</span>
         </div>`;
       stadiumEl.textContent = '';
+      adaptiveEl.style.display = 'none';
       playBtn.style.display = 'none';
       summaryBtn.style.display = 'inline-flex';
     } else if (nextAction.type === 'playoff') {
       card.classList.add('theme-playoff');
       const h = TEAM_MAP[nextAction.homeId];
       const a = TEAM_MAP[nextAction.awayId];
+      const rival = nextAction.userSide === 'home' ? a : h;
       $('hub-comp-badge').textContent = `🔥 Playoff Ascenso · ${nextAction.targetLeagueInfo.shortName}`;
       $('hub-comp-badge').style.color = '#facc15';
       $('hub-round-badge').textContent = nextAction.stage === 'playoff_semi' ? 'Semifinal' : 'Gran Final';
       $('hub-next-matchup').innerHTML = renderMatchup(h, a);
       stadiumEl.textContent = h.stadium ? `🏟️ ${h.stadium} · Muerte súbita` : 'Muerte súbita';
+      adaptiveEl.style.display = 'flex';
+      adaptiveEl.innerHTML = this.renderAdaptiveStripHTML(userTeam, rival, c.difficulty, {
+        isKnockout: true, isAway: nextAction.userSide === 'away', competitionTheme: nextAction.leagueId
+      });
       playBtn.className = 'btn-gold';
       playBtn.textContent = nextAction.stage === 'playoff_semi' ? '🔥 Jugar Semifinal Playoff' : '🏆 Jugar Gran Final Playoff';
       playBtn.style.display = 'inline-flex';
@@ -381,6 +469,7 @@ export class UIController {
       card.classList.add(`theme-${nextAction.compId}`);
       const h = TEAM_MAP[nextAction.homeId];
       const a = TEAM_MAP[nextAction.awayId];
+      const rival = nextAction.userSide === 'home' ? a : h;
       $('hub-comp-badge').textContent = `${nextAction.compInfo.icon} ${nextAction.compInfo.name}`;
       $('hub-comp-badge').style.color = nextAction.compInfo.accent2;
       $('hub-round-badge').textContent = nextAction.groupName
@@ -388,6 +477,10 @@ export class UIController {
         : nextAction.stageLabel;
       $('hub-next-matchup').innerHTML = renderMatchup(h, a);
       stadiumEl.textContent = h.stadium ? `🏟️ ${h.stadium}` : '';
+      adaptiveEl.style.display = 'flex';
+      adaptiveEl.innerHTML = this.renderAdaptiveStripHTML(userTeam, rival, c.difficulty, {
+        isKnockout: nextAction.isKnockout, isAway: nextAction.userSide === 'away', competitionTheme: nextAction.compId
+      });
       playBtn.className = 'btn-ucl';
       playBtn.textContent = `${nextAction.compInfo.icon} Jugar ${nextAction.compInfo.abbr}`;
       playBtn.style.display = 'inline-flex';
@@ -395,11 +488,16 @@ export class UIController {
     } else {
       const h = TEAM_MAP[nextAction.homeId];
       const a = TEAM_MAP[nextAction.awayId];
+      const rival = nextAction.userSide === 'home' ? a : h;
       $('hub-comp-badge').textContent = `${lg.flag} ${lg.name}`;
       $('hub-comp-badge').style.color = 'var(--accent)';
       $('hub-round-badge').textContent = `Jornada ${nextAction.roundIndex + 1} / ${nextAction.totalRounds}`;
       $('hub-next-matchup').innerHTML = renderMatchup(h, a);
       stadiumEl.textContent = h.stadium ? `🏟️ ${h.stadium}` : '';
+      adaptiveEl.style.display = 'flex';
+      adaptiveEl.innerHTML = this.renderAdaptiveStripHTML(userTeam, rival, c.difficulty, {
+        isKnockout: false, isAway: nextAction.userSide === 'away', competitionTheme: nextAction.leagueId
+      });
       playBtn.className = 'btn-primary';
       playBtn.textContent = `⚽ Jugar Jornada ${nextAction.roundIndex + 1}`;
       playBtn.style.display = 'inline-flex';
@@ -733,8 +831,19 @@ export class UIController {
     const ok = p1 && cpu && p1.id !== cpu.id;
     $('btn-start-quick-match').disabled = !ok;
     $('quick-matchup-preview').innerHTML = ok
-      ? `${createShieldSVG(p1, 24)} <span class="selected-preview-text" style="color:#fff;">${p1.abbr} vs ${cpu.abbr}</span> ${createShieldSVG(cpu, 24)}`
+      ? `${createShieldSVG(p1, 24)} <span class="selected-preview-text">${p1.abbr} (★${p1.rating}) vs ${cpu.abbr} (★${cpu.rating})</span> ${createShieldSVG(cpu, 24)}`
       : 'Elige dos clubes distintos';
+
+    const quickStrip = $('quick-adaptive-strip');
+    if (ok && quickStrip) {
+      const theme = st.quickTheme === 'auto' ? (LEAGUES[p1.league] ? p1.league : 'ucl') : st.quickTheme;
+      quickStrip.style.display = 'flex';
+      quickStrip.innerHTML = this.renderAdaptiveStripHTML(p1, cpu, st.quickDiff, {
+        isKnockout: true, isAway: false, competitionTheme: theme
+      });
+    } else if (quickStrip) {
+      quickStrip.style.display = 'none';
+    }
   }
 
   /* ==================== MATCH EXECUTION ==================== */
@@ -745,9 +854,11 @@ export class UIController {
 
     $('hud-home-shield').innerHTML = createShieldSVG(ctx.homeTeam, 30);
     $('hud-home-abbr').textContent = ctx.homeTeam.abbr;
+    $('hud-home-rating').textContent = `★${ctx.homeTeam.rating}`;
     $('hud-home-name').textContent = ctx.homeTeam.name;
     $('hud-away-shield').innerHTML = createShieldSVG(ctx.awayTeam, 30);
     $('hud-away-abbr').textContent = ctx.awayTeam.abbr;
+    $('hud-away-rating').textContent = `★${ctx.awayTeam.rating}`;
     $('hud-away-name').textContent = ctx.awayTeam.name;
     this.showView('view-match');
     this.engine.startMatch(ctx);
@@ -807,6 +918,25 @@ export class UIController {
         <div style="display:flex;justify-content:center;margin-bottom:4px;">${createShieldSVG(ctx.awayTeam, 44)}</div>
         <strong style="font-size:0.84rem;">${ctx.awayTeam.abbr}</strong>
       </div>`;
+
+    const statsEl = $('end-match-stats');
+    if (statsEl && result.stats) {
+      const st = result.stats;
+      const prof = result.profile;
+      statsEl.innerHTML = `
+        <div class="end-stat-chip">
+          <strong>${st.maxShotKmh > 0 ? st.maxShotKmh + ' km/h' : '--'}</strong>
+          <span>Tiro máx</span>
+        </div>
+        <div class="end-stat-chip">
+          <strong>${st.userSaves}</strong>
+          <span>Paradas</span>
+        </div>
+        <div class="end-stat-chip">
+          <strong style="color:${prof?.challengeColor || 'var(--accent)'};">${prof ? prof.challengeLabel : st.sweetSpotHits}</strong>
+          <span>Nivel Rival</span>
+        </div>`;
+    }
 
     const resList = $('end-round-results');
     const actions = $('end-actions');
@@ -1008,6 +1138,13 @@ export class UIController {
       }
     };
 
+    $('btn-cycle-style').onclick = () => {
+      audio.playClick(600);
+      const idx = MENU_STYLES.findIndex(s => s.id === this.state.menuStyle);
+      const next = MENU_STYLES[(idx + 1) % MENU_STYLES.length];
+      this.applyMenuStyle(next.id, true);
+    };
+
     $('btn-nav-career').onclick = () => this.renderCareerHub();
     $('btn-open-saves').onclick = () => this.openSavesModal();
     $('btn-home-saves').onclick = () => this.openSavesModal();
@@ -1026,7 +1163,7 @@ export class UIController {
       const url = URL.createObjectURL(blob);
       const a = document.createElement('a');
       a.href = url;
-      a.download = `penalty_fever_pro_${this.state.career.userTeamId}_${this.state.career.seasonYear}.json`;
+      a.download = `once_metros_${this.state.career.userTeamId}_${this.state.career.seasonYear}.json`;
       document.body.appendChild(a);
       a.click();
       a.remove();
@@ -1251,6 +1388,7 @@ export class UIController {
         $('quick-theme-seg').querySelectorAll('button').forEach(x => x.classList.remove('active'));
         b.classList.add('active');
         this.state.quickTheme = b.dataset.theme;
+        this.renderQuickSetup();
       };
     });
     $('quick-diff-seg').querySelectorAll('button').forEach(b => {
@@ -1258,6 +1396,7 @@ export class UIController {
         $('quick-diff-seg').querySelectorAll('button').forEach(x => x.classList.remove('active'));
         b.classList.add('active');
         this.state.quickDiff = b.dataset.diff;
+        this.renderQuickSetup();
       };
     });
     $('btn-start-quick-match').onclick = () => {

@@ -20,7 +20,7 @@ export const LEAGUES = {
     apiLeague: 'Spanish La Liga',
     accent: '#ef4444', accent2: '#f59e0b',
     ledColors: ['#dc2626', '#111827'],
-    ledText: 'LALIGA EA SPORTS  ·  2026/27  ·  PENALTY FEVER PRO'
+    ledText: 'LALIGA EA SPORTS  ·  2026/27  ·  ONCE METROS'
   },
   laliga2: {
     id: 'laliga2', countryId: 'es', tier: 2, partner: 'laliga',
@@ -38,7 +38,7 @@ export const LEAGUES = {
     apiLeague: 'English Premier League',
     accent: '#a855f7', accent2: '#38bdf8',
     ledColors: ['#3b0764', '#06b6d4'],
-    ledText: 'PREMIER LEAGUE  ·  2026/27  ·  PENALTY FEVER PRO'
+    ledText: 'PREMIER LEAGUE  ·  2026/27  ·  ONCE METROS'
   },
   championship: {
     id: 'championship', countryId: 'en', tier: 2, partner: 'premier',
@@ -56,7 +56,7 @@ export const LEAGUES = {
     apiLeague: 'Italian Serie A',
     accent: '#0ea5e9', accent2: '#22c55e',
     ledColors: ['#0369a1', '#0f172a'],
-    ledText: 'SERIE A ENILIVE  ·  2026/27  ·  PENALTY FEVER PRO'
+    ledText: 'SERIE A ENILIVE  ·  2026/27  ·  ONCE METROS'
   },
   serieb: {
     id: 'serieb', countryId: 'it', tier: 2, partner: 'seriea',
@@ -74,7 +74,7 @@ export const LEAGUES = {
     apiLeague: 'German Bundesliga',
     accent: '#e11d48', accent2: '#facc15',
     ledColors: ['#be123c', '#18181b'],
-    ledText: 'BUNDESLIGA  ·  2026/27  ·  PENALTY FEVER PRO'
+    ledText: 'BUNDESLIGA  ·  2026/27  ·  ONCE METROS'
   },
   bundesliga2: {
     id: 'bundesliga2', countryId: 'de', tier: 2, partner: 'bundesliga',
@@ -83,7 +83,7 @@ export const LEAGUES = {
     apiLeague: 'German 2. Bundesliga',
     accent: '#f43f5e', accent2: '#f59e0b',
     ledColors: ['#9f1239', '#18181b'],
-    ledText: '2. BUNDESLIGA  ·  AUFSTIEG 2026/27  ·  PENALTY FEVER PRO'
+    ledText: '2. BUNDESLIGA  ·  AUFSTIEG 2026/27  ·  ONCE METROS'
   },
   ligue1: {
     id: 'ligue1', countryId: 'fr', tier: 1, partner: 'ligue2',
@@ -92,7 +92,7 @@ export const LEAGUES = {
     apiLeague: 'French Ligue 1',
     accent: '#3b82f6', accent2: '#f43f5e',
     ledColors: ['#1d4ed8', '#0f172a'],
-    ledText: "LIGUE 1 MCDONALD'S  ·  2026/27  ·  PENALTY FEVER PRO"
+    ledText: "LIGUE 1 MCDONALD'S  ·  2026/27  ·  ONCE METROS"
   },
   ligue2: {
     id: 'ligue2', countryId: 'fr', tier: 2, partner: 'ligue1',

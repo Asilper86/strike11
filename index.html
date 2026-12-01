@@ -1,33 +1,37 @@
 <!DOCTYPE html>
-<html lang="es">
+<html lang="es" data-menu-style="broadcast">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
-  <meta name="theme-color" content="#040711">
+  <meta name="theme-color" content="#040711" id="meta-theme-color">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-  <title>Penalty Fever Pro — 5 Grandes Ligas, 2ª Divisiones y Europa 2026/27</title>
+  <title>Once Metros 26/27 — 5 Grandes Ligas, 2ª Divisiones y Europa</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@700;800&family=Outfit:wght@500;600;700;800;900&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@700;800&family=Outfit:wght@500;600;700;800;900&family=Space+Grotesk:wght@600;700&display=swap" rel="stylesheet">
   <link rel="icon" type="image/svg+xml" href="./assets/favicon.svg">
   <link rel="manifest" href="./manifest.json">
   <link rel="stylesheet" href="./styles/tokens.css">
   <link rel="stylesheet" href="./styles/base.css">
   <link rel="stylesheet" href="./styles/views.css">
   <link rel="stylesheet" href="./styles/match.css">
+  <link rel="stylesheet" href="./styles/themes.css">
 </head>
 <body>
 <div class="app-shell">
   <header class="topbar">
     <div class="brand" id="btn-brand-home" role="button" tabindex="0" aria-label="Ir al inicio">
-      <div class="brand-ball">⚽</div>
+      <div class="brand-ball">11M</div>
       <div class="brand-text">
-        <h1>PENALTY FEVER PRO</h1>
+        <h1>ONCE METROS</h1>
         <span>2026/27 · 5 Países &amp; UEFA</span>
       </div>
     </div>
     <div class="topbar-actions">
+      <button class="icon-btn icon-btn-style" id="btn-cycle-style" aria-label="Cambiar estilo de menús" title="Cambiar estilo de diseño">
+        <span id="topbar-style-ico">📺</span><span class="btn-label-sm" id="topbar-style-lbl">Broadcast</span>
+      </button>
       <button class="icon-btn icon-btn-accent" id="btn-nav-career" style="display:none;">
         <span>🏆</span><span class="btn-label-sm">Carrera</span>
       </button>
@@ -55,8 +59,8 @@
 
     <div class="hero">
       <div class="hero-badge">⚽ Temporada 2026/27 · 214 Clubes · 10 Ligas</div>
-      <h2>Penalty Fever Pro</h2>
-      <p>Sube desde 2ª División en Playoffs a muerte súbita, lucha por el título en las 5 Grandes Ligas y clasifícate para noches de Champions, Europa y Conference League.</p>
+      <h2>Once Metros 26/27</h2>
+      <p>Sube desde 2ª División en Playoffs a muerte súbita, domina las 5 Grandes Ligas con dificultad adaptativa según cada rival y conquista noches de Champions, Europa y Conference League.</p>
 
       <div class="hero-crests-showcase" id="home-crest-showcase"></div>
 
@@ -65,7 +69,7 @@
           <span class="cta-icon">🏆</span>
           <span class="cta-copy">
             <strong>Modo Carrera</strong>
-            <small>1ª y 2ª División + Europa</small>
+            <small>1ª y 2ª División + Europa UEFA</small>
           </span>
         </button>
         <button class="btn-secondary hero-cta-sub" id="btn-open-quick">
@@ -95,26 +99,38 @@
       </div>
     </div>
 
+    <!-- SELECTOR DE 3 ESTILOS DE DISEÑO PARA LOS MENÚS -->
+    <div class="glass-card style-picker-card">
+      <div class="style-picker-head">
+        <div>
+          <span class="section-kicker">Personalización Responsive</span>
+          <h4 class="style-picker-title">🎨 3 Estilos de Diseño para los Menús</h4>
+        </div>
+        <span class="style-active-pill" id="home-style-badge">Broadcast Nocturno</span>
+      </div>
+      <div class="style-picker-grid" id="menu-style-picker" role="radiogroup" aria-label="Estilo visual de menús"></div>
+    </div>
+
     <div class="feature-grid">
       <div class="feature-box">
-        <div class="feature-icon">📈</div>
+        <div class="feature-icon">🧠</div>
         <div>
-          <h4>10 Ligas (1ª y 2ª División)</h4>
-          <p>España, Inglaterra, Italia, Alemania y Francia en paralelo con ascensos directos, Playoffs y descensos.</p>
+          <h4>Dificultad Adaptativa por Club</h4>
+          <p>Cada rival tira y para según su nivel real (★70 a ★91): porteros élite, tiros a la escuadra y Panenkas.</p>
         </div>
       </div>
       <div class="feature-box">
         <div class="feature-icon">⭐</div>
         <div>
-          <h4>Clasificación Real a Europa</h4>
-          <p>Gánate la plaza en 1ª División para jugar Champions, Europa o Conference League dentro de tu Carrera.</p>
+          <h4>10 Ligas + Europa Real</h4>
+          <p>España, Inglaterra, Italia, Alemania y Francia con ascensos, Playoffs y clasificación real a torneos UEFA.</p>
         </div>
       </div>
       <div class="feature-box">
         <div class="feature-icon">🏟️</div>
         <div>
-          <h4>214 Escudos Oficiales + 3D</h4>
-          <p>Escudos reales HD, videomarcador en el estadio, velocidad del tiro en km/h y control táctil ágil.</p>
+          <h4>Gráficos Broadcast + 214 Escudos</h4>
+          <p>Videomarcador HD en grada, vallas LED reactivas al gol, atmósferas dinámicas y control móvil táctil.</p>
         </div>
       </div>
     </div>
@@ -154,13 +170,16 @@
             </div>
           </div>
           <div class="opt-group">
-            <div class="field-label">Dificultad</div>
+            <div class="field-label">Dificultad Base (Adaptativa al Rival)</div>
             <div class="segmented segmented-full" id="career-diff-seg">
               <button data-diff="normal">Normal</button>
               <button class="active" data-diff="pro">Pro</button>
               <button data-diff="legend">Leyenda</button>
             </div>
           </div>
+        </div>
+        <div class="adaptive-info-note">
+          ⚡ <strong>IA Adaptativa:</strong> la precisión, potencia, reflejos del portero y zona verde se ajustan en cada partido al nivel (★) de tu equipo y del rival.
         </div>
       </div>
 
@@ -186,6 +205,7 @@
         </div>
         <div class="matchup-row" id="hub-next-matchup"></div>
         <div class="match-stadium-line" id="hub-match-stadium"></div>
+        <div class="adaptive-meter-strip" id="hub-adaptive-strip" style="display:none;"></div>
         <div class="match-card-cta">
           <button class="btn-primary" id="btn-play-next" style="width:100%;">⚽ Jugar Partido</button>
           <button class="btn-gold" id="btn-view-season-summary" style="display:none;width:100%;">🏆 Resumen y Nueva Temporada</button>
@@ -321,7 +341,7 @@
         <button class="btn-ghost btn-compact" id="btn-back-home-2">← Volver</button>
       </div>
 
-      <div class="setup-options-row" style="margin-bottom:14px;">
+      <div class="setup-options-row" style="margin-bottom:10px;">
         <div class="opt-group">
           <div class="field-label">Ambientación del Estadio</div>
           <div class="segmented segmented-full" id="quick-theme-seg">
@@ -332,7 +352,7 @@
           </div>
         </div>
         <div class="opt-group">
-          <div class="field-label">Dificultad</div>
+          <div class="field-label">Dificultad Base (Adaptativa)</div>
           <div class="segmented segmented-full" id="quick-diff-seg">
             <button data-diff="normal">Normal</button>
             <button class="active" data-diff="pro">Pro</button>
@@ -340,6 +360,8 @@
           </div>
         </div>
       </div>
+
+      <div class="adaptive-meter-strip" id="quick-adaptive-strip" style="margin-bottom:12px;"></div>
 
       <!-- Selector móvil Tu Equipo / Rival -->
       <div class="tier-switch-grid quick-side-tabs" id="quick-mobile-side">
@@ -376,6 +398,7 @@
         <div class="hud-team-line">
           <div id="hud-home-shield"></div>
           <span class="hud-abbr" id="hud-home-abbr">LOC</span>
+          <span class="hud-rating-tag" id="hud-home-rating">★85</span>
           <span class="hud-fullname" id="hud-home-name">Local</span>
         </div>
         <div class="hud-dots" id="hud-home-dots"></div>
@@ -390,6 +413,7 @@
         <div class="hud-team-line">
           <div id="hud-away-shield"></div>
           <span class="hud-abbr" id="hud-away-abbr">VIS</span>
+          <span class="hud-rating-tag" id="hud-away-rating">★85</span>
           <span class="hud-fullname" id="hud-away-name">Visitante</span>
         </div>
         <div class="hud-dots" id="hud-away-dots"></div>
@@ -449,6 +473,7 @@
     <h3 id="end-title">Final</h3>
     <p id="end-subtitle" style="margin-bottom:6px;"></p>
     <div class="modal-score-big" id="end-score-box"></div>
+    <div class="match-end-stats" id="end-match-stats"></div>
     <div id="end-round-results" class="mini-results-list" style="display:none;"></div>
     <div class="modal-actions" id="end-actions"></div>
   </div>

@@ -1,5 +1,5 @@
 /**
- * Red 3D deformable basada en simulación física masa-muelle
+ * Red 3D deformable de alta densidad basada en simulación física masa-muelle
  */
 export class DeformableNet {
   constructor(goalW, goalH, goalZ, depth) {
@@ -7,6 +7,7 @@ export class DeformableNet {
     this.gh = goalH;
     this.gz = goalZ;
     this.depth = depth;
+    this.energy = 0;
     this.reset();
   }
 
@@ -15,6 +16,7 @@ export class DeformableNet {
     const bz = this.gz + this.depth;
     this.nodes = [];
     this.springs = [];
+    this.energy = 0;
 
     const makeGrid = (cols, rows, posFn, pinFn) => {
       const grid = [];
@@ -43,22 +45,22 @@ export class DeformableNet {
     };
 
     this.backGrid = makeGrid(
-      14, 7,
+      18, 8,
       (u, v) => ({ x: -hw + u * this.gw, y: v * this.gh * 0.94, z: bz }),
       (c, r, cols, rows) => r === 0 || r === rows || c === 0 || c === cols
     );
     this.roofGrid = makeGrid(
-      14, 4,
+      18, 5,
       (u, v) => ({ x: -hw + u * this.gw, y: this.gh * (1 - 0.06 * v), z: this.gz + v * this.depth }),
       (c, r, cols, rows) => r === 0 || r === rows || c === 0 || c === cols
     );
     this.leftGrid = makeGrid(
-      4, 7,
+      5, 8,
       (u, v) => ({ x: -hw, y: v * this.gh * (1 - 0.06 * u), z: this.gz + u * this.depth }),
       (c, r, cols, rows) => c === 0 || c === cols || r === 0 || r === rows
     );
     this.rightGrid = makeGrid(
-      4, 7,
+      5, 8,
       (u, v) => ({ x: hw, y: v * this.gh * (1 - 0.06 * u), z: this.gz + u * this.depth }),
       (c, r, cols, rows) => c === 0 || c === cols || r === 0 || r === rows
     );
@@ -70,7 +72,7 @@ export class DeformableNet {
   }
 
   applyBallImpact(ball) {
-    const radius = 1.15;
+    const radius = 1.25;
     let hit = false;
     for (let i = 0; i < this.nodes.length; i++) {
       const n = this.nodes[i];
@@ -81,19 +83,21 @@ export class DeformableNet {
       const dist = Math.hypot(dx, dy, dz);
       if (dist < radius) {
         const factor = 1 - dist / radius;
-        n.vx += ball.vx * 0.42 * factor;
-        n.vy += ball.vy * 0.36 * factor;
-        n.vz += ball.vz * 0.48 * factor;
+        n.vx += ball.vx * 0.45 * factor;
+        n.vy += ball.vy * 0.38 * factor;
+        n.vz += ball.vz * 0.54 * factor;
         hit = true;
       }
     }
+    if (hit) this.energy = Math.min(1, this.energy + 0.65);
     return hit;
   }
 
   update(dt) {
-    const k = 128;
-    const restore = 28;
+    const k = 136;
+    const restore = 26;
     const damp = Math.pow(0.055, dt);
+    if (this.energy > 0) this.energy = Math.max(0, this.energy - dt * 1.15);
 
     for (let i = 0; i < this.springs.length; i++) {
       const sp = this.springs[i];
@@ -124,8 +128,9 @@ export class DeformableNet {
     }
   }
 
-  draw(ctx, projectFn, tint = 'rgba(241, 248, 255, 0.38)') {
+  draw(ctx, projectFn, tint = 'rgba(241, 248, 255, 0.42)') {
     ctx.save();
+    const boost = this.energy * 0.2;
     ctx.lineWidth = 1.05;
 
     const drawGrid = (grid, strokeStyle) => {
@@ -152,9 +157,11 @@ export class DeformableNet {
       }
     };
 
-    // Back slightly dimmer for 3D depth perception
-    drawGrid(this.backGrid, 'rgba(215, 232, 255, 0.28)');
-    drawGrid(this.roofGrid, 'rgba(235, 245, 255, 0.34)');
+    // Subtle dark backing scrim inside the net for contrast against bright stands
+    const backAlpha = (0.31 + boost).toFixed(2);
+    const roofAlpha = (0.38 + boost).toFixed(2);
+    drawGrid(this.backGrid, `rgba(220, 236, 255, ${backAlpha})`);
+    drawGrid(this.roofGrid, `rgba(240, 248, 255, ${roofAlpha})`);
     drawGrid(this.leftGrid, tint);
     drawGrid(this.rightGrid, tint);
     ctx.restore();

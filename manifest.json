@@ -1,10 +1,10 @@
 {
-  "name": "Penalty Fever Pro — 5 Grandes Ligas & Europa 2026/27",
-  "short_name": "Penalty Fever Pro",
+  "name": "Once Metros 26/27 — 5 Grandes Ligas & Europa",
+  "short_name": "Once Metros",
   "start_url": "./index.html",
   "display": "standalone",
-  "background_color": "#050812",
-  "theme_color": "#050812",
+  "background_color": "#040814",
+  "theme_color": "#040814",
   "orientation": "any",
   "icons": [
     {

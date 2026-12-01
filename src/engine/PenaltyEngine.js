@@ -2,9 +2,13 @@ import { DIFFICULTY_PRESETS } from '../data/index.js';
 import { audio, vibrate } from './AudioEngine.js';
 import { DeformableNet } from './DeformableNet.js';
 import { MatchRenderer } from './Renderer.js';
+import { computeAdaptiveMatchProfile } from './DifficultyProfile.js';
 
 /**
  * Motor físico y jugable de tandas de penaltis (60 FPS + 2x substeps)
+ * - Dificultad 100% adaptativa al nivel (★ rating) de tu club y del rival
+ * - Cámara dinámica con seguimiento lateral, slow-motion en momentos clave y tensión en tiros decisivos
+ * - Lanzamientos con efecto Magnus, zona dulce dinámica y tiros Panenka de clubes élite
  */
 export class PenaltyEngine {
   constructor(canvas, onHudUpdate, onMatchEnd) {
@@ -28,16 +32,21 @@ export class PenaltyEngine {
     this.width = 900;
     this.height = 560;
 
-    this.cam = { z: -5.4, y: 2.0, targetZ: -5.4, targetY: 2.0, shake: 0 };
+    this.cam = { x: 0, z: -5.4, y: 2.0, targetX: 0, targetZ: -5.4, targetY: 2.0, shake: 0 };
     this.postVib = 0;
     this.crowdExcitement = 0;
     this.impactFlash = 0;
     this.slowMoTimer = 0;
+    this.goalCelebTimer = 0;
+    this.lastGoalTeam = null;
 
     this.mode = 'league'; // 'league' | 'knockout' | 'quick'
     this.competitionTheme = 'laliga';
     this.matchLabel = '';
+    this.difficultyId = 'pro';
     this.difficulty = DIFFICULTY_PRESETS.pro;
+    this.profile = null;
+    this.atmosphere = 'night'; // 'night' | 'twilight' | 'ucl_starlight' | 'drizzle'
 
     this.homeTeam = null;
     this.awayTeam = null;
@@ -60,11 +69,15 @@ export class PenaltyEngine {
     this.hasHoverPointer = false;
     this.playerDived = false;
     this.tapMarker = { x: 0, y: 1.15, timer: 0 };
-    this.cpuShotTarget = { x: 0, y: 1.2, power: 0.75, spinY: 0, missOut: false };
+    this.cpuShotTarget = { x: 0, y: 1.2, power: 0.75, spinY: 0, missOut: false, panenka: false };
     this.hintVisible = false;
     this.shotResolved = false;
+    this.matchPointInfo = null;
 
-    this.kicker = { x: -1.6, z: -3.4, speed: 0, stride: 0, lean: 0, state: 'idle', kickT: 0, power: 0.7, height: 0.5, reaction: 0 };
+    this.kicker = {
+      x: -1.6, z: -3.4, speed: 0, stride: 0, lean: 0,
+      state: 'idle', kickT: 0, power: 0.7, height: 0.5, reaction: 0
+    };
     this.keeper = {
       x: 0, y: 0, z: this.GOAL_Z - 0.48,
       vx: 0, vy: 0,
@@ -77,22 +90,37 @@ export class PenaltyEngine {
       x: 0, y: this.BALL_R, z: 0,
       vx: 0, vy: 0, vz: 0,
       spinX: 0, spinY: 0, rot: 0,
-      active: false, held: false, netHit: false, trail: []
+      active: false, held: false, netHit: false, isSweetSpot: false, isPanenka: false, trail: []
     };
 
     this.banner = { text: '', sub: '', color: '#fff', timer: 0 };
+    this.telemetry = { text: '', accent: '#38bdf8', timer: 0 };
     this.particles = [];
     this.slideMarks = [];
     this.lastShotKmh = 0;
-    this.crowdSeeds = Array.from({ length: 195 }, () => ({
+    this.stats = this.createEmptyStats();
+
+    this.crowdSeeds = Array.from({ length: 220 }, () => ({
       x: Math.random(),
       row: Math.floor(Math.random() * 5),
       color: ['#ef4444', '#3b82f6', '#facc15', '#22c55e', '#f8fafc', '#fb923c', '#a855f7'][Math.floor(Math.random() * 7)],
-      clubTint: Math.random() < 0.45 ? 1 : Math.random() < 0.25 ? 2 : 0,
+      clubTint: Math.random() < 0.48 ? 1 : Math.random() < 0.25 ? 2 : 0,
       phase: Math.random() * Math.PI * 2
     }));
 
     this.bindEvents();
+  }
+
+  createEmptyStats() {
+    return {
+      userGoals: 0,
+      userShots: 0,
+      userSaves: 0,
+      cpuShots: 0,
+      maxShotKmh: 0,
+      sweetSpotHits: 0,
+      topCorners: 0
+    };
   }
 
   bindEvents() {
@@ -156,7 +184,7 @@ export class PenaltyEngine {
     const scale = fov / dz;
     const horizonY = this.height * (isPortrait ? 0.41 : 0.42);
     return {
-      x: this.width * 0.5 + x * scale,
+      x: this.width * 0.5 + (x - this.cam.x) * scale,
       y: horizonY + (this.cam.y - y) * scale,
       scale
     };
@@ -169,6 +197,16 @@ export class PenaltyEngine {
     return { x: (sx - p0.x) / pxPerM, y: (p0.y - sy) / pxPerM };
   }
 
+  pickAtmosphere(themeId, homeTeam) {
+    if (themeId === 'ucl') return 'ucl_starlight';
+    if (themeId === 'uel' || themeId === 'uecl') return 'night';
+    const seed = (homeTeam?.id || 'rma').split('').reduce((a, ch) => a + ch.charCodeAt(0), 0) + Math.floor(Math.random() * 5);
+    const roll = seed % 6;
+    if (roll === 0 || (themeId === 'premier' && roll === 1)) return 'drizzle';
+    if (roll === 2) return 'twilight';
+    return 'night';
+  }
+
   startMatch({ mode, homeTeam, awayTeam, userSide, competitionTheme = 'laliga', matchLabel = '', difficulty = 'pro' }) {
     this.mode = mode;
     this.homeTeam = homeTeam;
@@ -176,7 +214,17 @@ export class PenaltyEngine {
     this.userSide = userSide;
     this.competitionTheme = competitionTheme;
     this.matchLabel = matchLabel;
+    this.difficultyId = difficulty;
     this.difficulty = DIFFICULTY_PRESETS[difficulty] || DIFFICULTY_PRESETS.pro;
+
+    const userTeam = userSide === 'home' ? homeTeam : awayTeam;
+    const rivalTeam = userSide === 'home' ? awayTeam : homeTeam;
+    this.profile = computeAdaptiveMatchProfile(userTeam, rivalTeam, difficulty, {
+      isKnockout: mode === 'knockout',
+      isAway: userSide === 'away',
+      competitionTheme
+    });
+    this.atmosphere = this.pickAtmosphere(competitionTheme, homeTeam);
 
     this.homeKicks = [];
     this.awayKicks = [];
@@ -184,8 +232,12 @@ export class PenaltyEngine {
     this.particles = [];
     this.slideMarks = [];
     this.banner.timer = 0;
+    this.telemetry.timer = 0;
     this.impactFlash = 0;
     this.slowMoTimer = 0;
+    this.goalCelebTimer = 0;
+    this.lastGoalTeam = null;
+    this.stats = this.createEmptyStats();
     this.running = true;
 
     this.resize();
@@ -197,7 +249,7 @@ export class PenaltyEngine {
       if (!this.running) return;
       const rawDt = Math.min(0.035, (now - this.lastTime) / 1000);
       this.lastTime = now;
-      const dt = this.slowMoTimer > 0 ? rawDt * 0.35 : rawDt;
+      const dt = this.slowMoTimer > 0 ? rawDt * 0.34 : rawDt;
       if (this.slowMoTimer > 0) this.slowMoTimer = Math.max(0, this.slowMoTimer - rawDt);
 
       this.update(dt);
@@ -218,6 +270,69 @@ export class PenaltyEngine {
   }
   getKickingTeam() { return this.isHomeTurn() ? this.homeTeam : this.awayTeam; }
   getDefendingTeam() { return this.isHomeTurn() ? this.awayTeam : this.homeTeam; }
+  getUserTeam() { return this.userSide === 'home' ? this.homeTeam : this.awayTeam; }
+  getRivalTeam() { return this.userSide === 'home' ? this.awayTeam : this.homeTeam; }
+
+  /**
+   * Detecta si el lanzamiento actual es decisivo (match point, obligación de marcar o muerte súbita)
+   */
+  computeMatchPointInfo() {
+    const hTaken = this.homeKicks.length;
+    const aTaken = this.awayKicks.length;
+    const { home, away } = this.getScore();
+    const roundNum = Math.floor(this.turnIndex / 2) + 1;
+    const shooting = this.isUserShooting();
+
+    if (this.mode !== 'league' && roundNum > 5) {
+      if (hTaken !== aTaken) {
+        const kickingScore = this.isHomeTurn() ? home : away;
+        const otherScore = this.isHomeTurn() ? away : home;
+        if (kickingScore < otherScore) {
+          return {
+            urgent: true,
+            label: shooting ? '¡OBLIGADO A MARCAR!' : '¡SI PARAS, GANAS!',
+            color: shooting ? '#ef4444' : '#22c55e'
+          };
+        }
+        if (kickingScore > otherScore) {
+          return {
+            urgent: true,
+            label: shooting ? '¡SI MARCAS, GANAS!' : '¡PARADA O DERROTA!',
+            color: shooting ? '#facc15' : '#ef4444'
+          };
+        }
+      }
+      return { urgent: true, label: `MUERTE SÚBITA · R${roundNum}`, color: '#f59e0b' };
+    }
+
+    if (this.mode !== 'league') {
+      const kTaken = this.isHomeTurn() ? hTaken : aTaken;
+      const oTaken = this.isHomeTurn() ? aTaken : hTaken;
+      const kScore = this.isHomeTurn() ? home : away;
+      const oScore = this.isHomeTurn() ? away : home;
+      const kRemAfter = Math.max(0, 5 - (kTaken + 1));
+      const oRem = Math.max(0, 5 - oTaken);
+
+      if (kScore + 1 > oScore + oRem) {
+        return {
+          urgent: true,
+          label: shooting ? '¡SI MARCAS, GANAS!' : '¡PARADA O DERROTA!',
+          color: shooting ? '#facc15' : '#ef4444'
+        };
+      }
+      if (kScore + kRemAfter < oScore) {
+        return {
+          urgent: true,
+          label: shooting ? '¡OBLIGADO A MARCAR!' : '¡SI PARAS, GANAS!',
+          color: shooting ? '#ef4444' : '#22c55e'
+        };
+      }
+    } else if (roundNum === 5) {
+      return { urgent: false, label: 'ÚLTIMA RONDA DE TANDA', color: '#38bdf8' };
+    }
+
+    return null;
+  }
 
   setupNextTurn() {
     this.net.reset();
@@ -225,7 +340,7 @@ export class PenaltyEngine {
       x: 0, y: this.BALL_R, z: 0,
       vx: 0, vy: 0, vz: 0,
       spinX: 0, spinY: 0, rot: 0,
-      active: false, held: false, netHit: false, trail: []
+      active: false, held: false, netHit: false, isSweetSpot: false, isPanenka: false, trail: []
     };
     this.kicker = {
       x: -1.55, z: -3.4, speed: 0, stride: 0, lean: 0,
@@ -237,19 +352,25 @@ export class PenaltyEngine {
       angle: 0, targetAngle: 0, side: 0, targetX: 0, targetY: 1.1,
       reachExt: 0, reaction: 0, caughtBall: false
     };
+    this.cam.targetX = 0;
     this.cam.targetZ = -5.4;
     this.cam.targetY = 2.0;
     this.playerDived = false;
     this.hintVisible = false;
     this.shotResolved = false;
+    this.matchPointInfo = this.computeMatchPointInfo();
 
     audio.playWhistle();
+    if (this.matchPointInfo?.urgent) {
+      this.crowdExcitement = Math.max(this.crowdExcitement, 0.7);
+      setTimeout(() => { if (this.running) audio.playTensionPulse(); }, 280);
+    }
 
     if (this.isUserShooting()) {
       this.phase = 'user_shoot_aim';
       this.shootStep = 0;
       this.meterPos = 0.5;
-      this.meterDir = 1;
+      this.meterDir = Math.random() < 0.5 ? 1 : -1;
     } else {
       this.phase = 'cpu_prepare';
       this.phaseTimer = 0;
@@ -259,46 +380,64 @@ export class PenaltyEngine {
   }
 
   prepareCpuShot() {
-    const kicker = this.getKickingTeam();
-    const skill = Math.max(0, Math.min(1, (kicker.rating - 70) / 22));
-    const missChance = Math.max(0.03, 0.095 - skill * 0.05 + this.difficulty.cpuMissBonus);
-    const missOut = Math.random() < missChance;
-    let tx, ty;
+    const p = this.profile;
+    const hw = this.GOAL_W * 0.5;
+    const missOut = Math.random() < p.cpuMissChance;
+    const isPanenka = !missOut && Math.random() < p.cpuPanenkaChance;
+
+    let tx, ty, power, spinY;
     if (missOut) {
       const s = Math.random() < 0.5 ? -1 : 1;
-      tx = s * (this.GOAL_W * 0.5 + 0.25 + Math.random() * 0.65);
-      ty = 1.45 + Math.random() * 1.4;
+      tx = s * (hw + 0.22 + Math.random() * 0.68);
+      ty = 1.45 + Math.random() * 1.38;
+      power = p.cpuPowerMin + Math.random() * (p.cpuPowerMax - p.cpuPowerMin);
+      spinY = (Math.random() - 0.5) * p.cpuCurveMax;
+    } else if (isPanenka) {
+      tx = (Math.random() - 0.5) * 0.95;
+      ty = 1.38 + Math.random() * 0.62;
+      power = 0.32 + Math.random() * 0.08;
+      spinY = (Math.random() - 0.5) * 0.7;
     } else {
-      const roll = Math.random();
-      if (roll < 0.42) tx = -(1.25 + Math.random() * 2.1);
-      else if (roll < 0.84) tx = 1.25 + Math.random() * 2.1;
-      else tx = (Math.random() - 0.5) * 2.0;
-      ty = 0.34 + Math.random() * 1.86;
+      const aimCorner = Math.random() < p.cpuCornerBias;
+      if (aimCorner) {
+        const side = Math.random() < 0.5 ? -1 : 1;
+        // Equipos élite ajustan mucho más al palo y la escuadra
+        const minEdge = 1.55 + p.rivalNorm * 1.15;
+        const maxEdge = hw - 0.22;
+        tx = side * (minEdge + Math.random() * Math.max(0.25, maxEdge - minEdge));
+        if (Math.random() < p.cpuTopCornerRate) {
+          ty = 1.58 + Math.random() * 0.66; // Escuadra
+        } else {
+          ty = 0.28 + Math.random() * 1.32; // Raso o media altura ajustado
+        }
+      } else {
+        tx = (Math.random() - 0.5) * 2.4;
+        ty = 0.36 + Math.random() * 1.65;
+      }
+      power = p.cpuPowerMin + Math.random() * (p.cpuPowerMax - p.cpuPowerMin);
+      // Curva hacia adentro o abriendo hacia el palo en equipos de alto nivel
+      spinY = (Math.random() - 0.5) * 2 * p.cpuCurveMax;
     }
-    this.cpuShotTarget = {
-      x: tx,
-      y: ty,
-      power: 0.66 + Math.random() * 0.27,
-      spinY: (Math.random() - 0.5) * 4.4,
-      missOut
-    };
+
+    this.cpuShotTarget = { x: tx, y: ty, power, spinY, missOut, panenka: isPanenka };
   }
 
-  triggerKeeperDive(tx, ty) {
+  triggerKeeperDive(tx, ty, speedMult = 1.0) {
     const gk = this.keeper;
     if (gk.diving) return;
     gk.diving = true;
     gk.airborne = true;
     gk.sliding = false;
-    gk.targetX = Math.max(-3.6, Math.min(3.6, tx));
+    gk.targetX = Math.max(-3.65, Math.min(3.65, tx));
     gk.targetY = Math.max(0.32, Math.min(2.38, ty));
     gk.side = gk.targetX >= gk.x ? 1 : -1;
 
     const dx = gk.targetX - gk.x;
     const dy = Math.max(0, gk.targetY - 1.05);
-    const flightT = 0.37;
-    gk.vx = Math.max(-9.4, Math.min(9.4, dx / flightT));
-    gk.vy = Math.max(1.4, Math.min(6.0, (dy + 0.5 * 11.5 * flightT * flightT) / flightT));
+    const flightT = 0.37 / Math.max(0.8, speedMult);
+    const maxVx = 9.4 * speedMult;
+    gk.vx = Math.max(-maxVx, Math.min(maxVx, dx / flightT));
+    gk.vy = Math.max(1.4, Math.min(6.35, (dy + 0.5 * 11.5 * flightT * flightT) / flightT));
     gk.targetAngle = gk.side * Math.min(1.42, Math.abs(dx) * 0.42 + (ty < 0.9 ? 0.52 : 0.24));
   }
 
@@ -308,13 +447,13 @@ export class PenaltyEngine {
     const t = this.cpuShotTarget;
     let tx = 0;
     let ty = Math.max(0.45, Math.min(2.05, t.y));
-    if (zone === 'left') tx = -2.45;
-    else if (zone === 'right') tx = 2.45;
+    if (zone === 'left') tx = -2.55;
+    else if (zone === 'right') tx = 2.55;
     else tx = 0;
 
     this.playerDived = true;
     this.tapMarker = { x: tx, y: ty, timer: 0.45 };
-    this.triggerKeeperDive(tx, ty);
+    this.triggerKeeperDive(tx, ty, this.profile?.userGkDiveMult || 1.0);
     audio.playClick(430);
     vibrate(16);
   }
@@ -338,7 +477,8 @@ export class PenaltyEngine {
         this.meterDir = 1;
       } else {
         this.chosenPower = this.meterPos;
-        if (this.chosenPower >= 0.6 && this.chosenPower <= 0.84) {
+        const p = this.profile;
+        if (this.chosenPower >= p.sweetMin && this.chosenPower <= p.sweetMax) {
           audio.playPerfectLock();
         } else {
           audio.playClick(780);
@@ -348,77 +488,82 @@ export class PenaltyEngine {
         this.kicker.state = 'runup';
         this.kicker.power = this.chosenPower;
         this.kicker.height = this.chosenAimY;
-        this.cam.targetZ = -4.2;
-        this.cam.targetY = 1.85;
+        this.cam.targetZ = -4.1;
+        this.cam.targetY = 1.84;
       }
       this.notifyHud();
     } else if (!this.isUserShooting() && (this.phase === 'cpu_prepare' || this.phase === 'cpu_runup' || this.phase === 'ball_flight')) {
       if (!this.playerDived && (this.hintVisible || this.phase === 'ball_flight')) {
         this.playerDived = true;
         this.tapMarker = { x: this.pointerX, y: this.pointerY, timer: 0.45 };
-        this.triggerKeeperDive(this.pointerX, this.pointerY);
+        this.triggerKeeperDive(this.pointerX, this.pointerY, this.profile?.userGkDiveMult || 1.0);
         audio.playClick(430);
         vibrate(16);
       } else if (!fromPointer && this.hintVisible && !this.playerDived) {
         this.playerDived = true;
-        this.triggerKeeperDive(this.pointerX, this.pointerY);
+        this.triggerKeeperDive(this.pointerX, this.pointerY, this.profile?.userGkDiveMult || 1.0);
       }
     }
   }
 
   launchUserBall() {
+    const p = this.profile;
     const hw = this.GOAL_W * 0.5;
-    let targetX = this.chosenAimX * (hw + 0.52);
+    let targetX = this.chosenAimX * (hw + 0.5);
     let targetY = 0.24 + this.chosenAimY * (this.GOAL_H + 0.34);
+    const isSweetSpot = this.chosenPower >= p.sweetMin && this.chosenPower <= p.sweetMax;
 
-    if (this.chosenPower > 0.84) {
-      const excess = (this.chosenPower - 0.84) / 0.16;
-      targetY += 0.52 + excess * 1.38;
-      targetX += (Math.random() - 0.5) * 0.65 * excess;
+    if (this.chosenPower > p.sweetMax + 0.03) {
+      const excess = (this.chosenPower - (p.sweetMax + 0.03)) / Math.max(0.08, 1 - (p.sweetMax + 0.03));
+      targetY += 0.48 + excess * 1.42;
+      targetX += (Math.random() - 0.5) * 0.68 * excess;
     } else if (this.chosenPower < 0.24) {
       targetY *= 0.62;
     }
 
-    const flightT = 0.74 - this.chosenPower * 0.26;
+    const flightT = (0.74 - this.chosenPower * 0.27) * (isSweetSpot ? 0.94 : 1.0);
     const g = 9.81;
-    const spinY = -this.chosenAimX * (2.6 + this.chosenPower * 3.0);
+    const spinY = -this.chosenAimX * (2.6 + this.chosenPower * 3.2);
     const magnusX = spinY * 0.42;
 
     const b = this.ball;
     b.active = true;
     b.x = 0; b.y = this.BALL_R; b.z = 0;
     b.spinY = spinY;
-    b.spinX = 8 + this.chosenPower * 12;
+    b.spinX = 8 + this.chosenPower * 13;
     b.vz = this.GOAL_Z / flightT;
     b.vx = (targetX - 0.5 * magnusX * flightT * flightT) / flightT;
     b.vy = (targetY - this.BALL_R + 0.5 * g * flightT * flightT) / flightT;
     b.trail = [];
-    b.isSweetSpot = this.chosenPower >= 0.6 && this.chosenPower <= 0.84;
+    b.isSweetSpot = isSweetSpot;
+    b.isPanenka = false;
+
     this.lastShotKmh = Math.round(Math.hypot(b.vx, b.vy, b.vz) * 3.6);
+    this.stats.userShots++;
+    if (isSweetSpot) this.stats.sweetSpotHits++;
+    if (this.lastShotKmh > this.stats.maxShotKmh) this.stats.maxShotKmh = this.lastShotKmh;
 
-    audio.playKick(this.chosenPower);
-    vibrate(this.chosenPower > 0.72 ? 26 : 16);
-    this.cam.shake = 2.6 + this.chosenPower * 4.8;
-    this.cam.targetZ = -2.6;
-    this.cam.targetY = 1.72;
-    this.spawnTurf(0, 0, 14);
+    audio.playKick(this.chosenPower, false);
+    vibrate(isSweetSpot ? [18, 16, 26] : (this.chosenPower > 0.72 ? 24 : 15));
+    this.cam.shake = (isSweetSpot ? 4.2 : 2.6) + this.chosenPower * 4.8;
+    this.cam.targetZ = -2.35;
+    this.cam.targetY = 1.7;
+    this.cam.targetX = Math.max(-0.85, Math.min(0.85, targetX * 0.2));
+    this.spawnTurf(0, 0, isSweetSpot ? 18 : 13);
 
-    // AI goalkeeper decision based on defending club rating + difficulty
-    const def = this.getDefendingTeam();
-    const ratingNorm = Math.max(0, Math.min(1, (def.rating - 70) / 22));
-    const gkSkill = Math.max(0.32, Math.min(0.84, 0.44 + ratingNorm * 0.28 + this.difficulty.gkSkillBonus));
-    const readsRight = Math.random() < gkSkill;
-
+    // Decisión del portero IA completamente adaptada al nivel del club rival
+    const readsRight = Math.random() < p.gkReadChance;
     let dx, dy;
     if (readsRight) {
-      const err = (1 - gkSkill) * 1.45;
+      // Un tiro Sweet Spot dificulta ligeramente la precisión de lectura del portero
+      const err = p.gkErrorSpread * (isSweetSpot ? 1.18 : 1.0);
       dx = targetX + (Math.random() - 0.5) * err;
-      dy = Math.max(0.35, Math.min(2.25, targetY + (Math.random() - 0.5) * err * 0.7));
+      dy = Math.max(0.32, Math.min(2.28, targetY + (Math.random() - 0.5) * err * 0.7));
     } else {
-      dx = (targetX >= 0 ? -1 : 1) * (1.25 + Math.random() * 1.9);
-      dy = 0.48 + Math.random() * 1.25;
+      dx = (targetX >= 0 ? -1 : 1) * (1.25 + Math.random() * 1.95);
+      dy = 0.45 + Math.random() * 1.3;
     }
-    this.triggerKeeperDive(dx, dy);
+    this.triggerKeeperDive(dx, dy, p.gkDiveSpeedMult);
 
     this.kicker.state = 'followthrough';
     this.kicker.kickT = 0;
@@ -429,7 +574,8 @@ export class PenaltyEngine {
 
   launchCpuBall() {
     const t = this.cpuShotTarget;
-    const flightT = 0.71 - t.power * 0.19;
+    const isPanenka = Boolean(t.panenka);
+    const flightT = isPanenka ? 0.96 : (0.71 - t.power * 0.205);
     const g = 9.81;
     const magnusX = t.spinY * 0.42;
 
@@ -437,19 +583,22 @@ export class PenaltyEngine {
     b.active = true;
     b.x = 0; b.y = this.BALL_R; b.z = 0;
     b.spinY = t.spinY;
-    b.spinX = 12;
+    b.spinX = isPanenka ? -6 : 12;
     b.vz = this.GOAL_Z / flightT;
     b.vx = (t.x - 0.5 * magnusX * flightT * flightT) / flightT;
     b.vy = (t.y - this.BALL_R + 0.5 * g * flightT * flightT) / flightT;
     b.trail = [];
     b.isSweetSpot = false;
+    b.isPanenka = isPanenka;
     this.lastShotKmh = Math.round(Math.hypot(b.vx, b.vy, b.vz) * 3.6);
+    this.stats.cpuShots++;
 
-    audio.playKick(t.power);
+    audio.playKick(t.power, isPanenka);
     vibrate(14);
-    this.cam.shake = 3.0;
-    this.cam.targetZ = -2.75;
-    this.spawnTurf(0, 0, 12);
+    this.cam.shake = isPanenka ? 1.5 : 3.2;
+    this.cam.targetZ = -2.6;
+    this.cam.targetX = Math.max(-0.75, Math.min(0.75, t.x * 0.16));
+    this.spawnTurf(0, 0, isPanenka ? 6 : 12);
 
     this.kicker.state = 'followthrough';
     this.kicker.kickT = 0;
@@ -464,53 +613,56 @@ export class PenaltyEngine {
       this.particles.push({
         x: p.x + (Math.random() - 0.5) * 14,
         y: p.y,
-        vx: (Math.random() - 0.5) * 125,
-        vy: -45 - Math.random() * 98,
-        size: 2.5 + Math.random() * 3,
+        vx: (Math.random() - 0.5) * 130,
+        vy: -48 - Math.random() * 102,
+        size: 2.5 + Math.random() * 3.2,
         color: i % 3 === 0 ? '#92400e' : color,
-        life: 0.35 + Math.random() * 0.35
+        life: 0.38 + Math.random() * 0.36
       });
     }
   }
 
   spawnSparks(wx, wy, wz) {
     const p = this.project(wx, wy, wz);
-    for (let i = 0; i < 22; i++) {
+    for (let i = 0; i < 28; i++) {
       this.particles.push({
         x: p.x,
         y: p.y,
-        vx: (Math.random() - 0.5) * 280,
-        vy: (Math.random() - 0.5) * 260,
-        size: 3 + Math.random() * 3.5,
-        color: i % 2 === 0 ? '#fef08a' : '#ffffff',
-        life: 0.35 + Math.random() * 0.28
+        vx: (Math.random() - 0.5) * 310,
+        vy: (Math.random() - 0.5) * 280,
+        size: 2.8 + Math.random() * 3.8,
+        color: i % 3 === 0 ? '#facc15' : i % 3 === 1 ? '#fef08a' : '#ffffff',
+        life: 0.36 + Math.random() * 0.32
       });
     }
   }
 
   spawnConfetti(team) {
     const colors = [team.primary, team.secondary, '#facc15', '#ffffff'];
-    for (let i = 0; i < 56; i++) {
+    for (let i = 0; i < 72; i++) {
       this.particles.push({
-        x: this.width * (0.14 + Math.random() * 0.72),
-        y: this.height * 0.24,
-        vx: (Math.random() - 0.5) * 320,
-        vy: -140 - Math.random() * 200,
-        size: 4 + Math.random() * 5,
+        x: this.width * (0.1 + Math.random() * 0.8),
+        y: this.height * 0.22,
+        vx: (Math.random() - 0.5) * 360,
+        vy: -155 - Math.random() * 215,
+        size: 4 + Math.random() * 5.2,
         color: colors[i % colors.length],
-        life: 1.15 + Math.random() * 0.7
+        life: 1.25 + Math.random() * 0.78
       });
     }
   }
 
   update(dt) {
+    this.cam.x += (this.cam.targetX - this.cam.x) * Math.min(1, dt * 4.5);
     this.cam.z += (this.cam.targetZ - this.cam.z) * Math.min(1, dt * 4.6);
     this.cam.y += (this.cam.targetY - this.cam.y) * Math.min(1, dt * 4.6);
     if (this.cam.shake > 0) this.cam.shake = Math.max(0, this.cam.shake - dt * 26);
     if (this.postVib > 0) this.postVib = Math.max(0, this.postVib - dt * 18);
     if (this.impactFlash > 0) this.impactFlash = Math.max(0, this.impactFlash - dt * 4.5);
-    this.crowdExcitement = Math.max(0, this.crowdExcitement - dt * 0.72);
+    if (this.goalCelebTimer > 0) this.goalCelebTimer = Math.max(0, this.goalCelebTimer - dt);
+    this.crowdExcitement = Math.max(0, this.crowdExcitement - dt * 0.68);
     if (this.banner.timer > 0) this.banner.timer = Math.max(0, this.banner.timer - dt);
+    if (this.telemetry.timer > 0) this.telemetry.timer = Math.max(0, this.telemetry.timer - dt);
     if (this.tapMarker.timer > 0) this.tapMarker.timer = Math.max(0, this.tapMarker.timer - dt);
 
     for (let i = this.particles.length - 1; i >= 0; i--) {
@@ -525,31 +677,34 @@ export class PenaltyEngine {
     this.net.update(dt);
 
     if (this.phase === 'user_shoot_aim') {
-      const speeds = this.difficulty.meterSpeeds;
-      this.meterPos += this.meterDir * speeds[this.shootStep] * dt;
+      const clutchMult = this.matchPointInfo?.urgent ? 1.05 : 1.0;
+      const speeds = this.profile.meterSpeeds;
+      this.meterPos += this.meterDir * speeds[this.shootStep] * clutchMult * dt;
       if (this.meterPos >= 1) { this.meterPos = 1; this.meterDir = -1; }
       if (this.meterPos <= 0) { this.meterPos = 0; this.meterDir = 1; }
-      this.keeper.x = Math.sin(performance.now() * 0.0033) * 0.28;
+      // Porteros de élite se mueven e intimidan más en la línea de gol
+      const feintFreq = 0.003 + this.profile.rivalNorm * 0.0022;
+      this.keeper.x = Math.sin(performance.now() * feintFreq) * this.profile.gkFeintAmp;
     } else if (this.phase === 'user_runup') {
       this.phaseTimer += dt;
       this.updateKickerRunup(this.phaseTimer / 0.56, dt);
       if (this.phaseTimer >= 0.56) this.launchUserBall();
     } else if (this.phase === 'cpu_prepare') {
       this.phaseTimer += dt;
-      this.keeper.x += (Math.max(-0.55, Math.min(0.55, this.pointerX * 0.15)) - this.keeper.x) * dt * 4;
-      if (this.phaseTimer >= 0.52) {
+      this.keeper.x += (Math.max(-0.55, Math.min(0.55, this.pointerX * 0.16)) - this.keeper.x) * dt * 4.5;
+      if (this.phaseTimer >= 0.5) {
         this.hintVisible = true;
         this.phase = 'cpu_runup';
         this.phaseTimer = 0;
         this.kicker.state = 'runup';
         this.kicker.power = this.cpuShotTarget.power;
         this.kicker.height = Math.min(1, this.cpuShotTarget.y / this.GOAL_H);
-        this.cam.targetZ = -4.2;
+        this.cam.targetZ = -4.15;
         this.notifyHud();
       }
     } else if (this.phase === 'cpu_runup') {
       this.phaseTimer += dt;
-      const runDur = this.difficulty.hintLeadTime;
+      const runDur = this.profile.hintLeadTime;
       this.updateKickerRunup(this.phaseTimer / runDur, dt);
       if (this.phaseTimer >= runDur) this.launchCpuBall();
     } else if (this.phase === 'ball_flight') {
@@ -567,7 +722,7 @@ export class PenaltyEngine {
       }
     } else if (this.phase === 'turn_pause') {
       this.phaseTimer += dt;
-      if (this.phaseTimer >= 0.92) this.setupNextTurn();
+      if (this.phaseTimer >= 0.88) this.setupNextTurn();
     }
   }
 
@@ -597,7 +752,7 @@ export class PenaltyEngine {
     const gk = this.keeper;
     if (!gk.diving) return;
 
-    gk.reachExt = Math.min(1, gk.reachExt + dt * 5.2);
+    gk.reachExt = Math.min(1, gk.reachExt + dt * 5.4);
 
     if (gk.airborne) {
       gk.x += gk.vx * dt;
@@ -614,7 +769,7 @@ export class PenaltyEngine {
           gk.airborne = false;
           gk.sliding = true;
         }
-        this.spawnTurf(gk.x, gk.z, 9, '#4ade80');
+        this.spawnTurf(gk.x, gk.z, 10, '#4ade80');
       }
     } else if (gk.sliding) {
       gk.x += gk.vx * dt;
@@ -623,7 +778,7 @@ export class PenaltyEngine {
       if (Math.abs(gk.vx) > 0.9 && Math.random() < dt * 16) {
         this.spawnTurf(gk.x, gk.z, 2, '#86efac');
         this.slideMarks.push({ x: gk.x, z: gk.z, alpha: 1 });
-        if (this.slideMarks.length > 18) this.slideMarks.shift();
+        if (this.slideMarks.length > 20) this.slideMarks.shift();
       }
       if (Math.abs(gk.vx) < 0.15) {
         gk.vx = 0;
@@ -639,14 +794,17 @@ export class PenaltyEngine {
     const ang = gk.angle;
     const upX = Math.sin(ang);
     const upY = Math.cos(ang);
-    const reach = 0.84 + gk.reachExt * 0.44;
+    const reach = 0.84 + gk.reachExt * 0.45;
+    const gloveR = this.isUserShooting()
+      ? (this.profile?.gkGloveRadius ?? 0.44)
+      : (this.playerDived ? (this.profile?.userGkGloveRadius ?? 0.63) : 0.42);
     return {
       torso: { x: gk.x + upX * 0.25, y: torsoY + upY * 0.18, z: gk.z, r: 0.44 },
       gloves: {
         x: gk.x + upX * reach,
         y: Math.max(0.24, torsoY + upY * reach),
         z: gk.z,
-        r: this.isUserShooting() ? 0.45 : (this.playerDived ? 0.64 : 0.42)
+        r: gloveR
       }
     };
   }
@@ -688,9 +846,9 @@ export class PenaltyEngine {
     }
 
     b.trail.push({ x: b.x, y: b.y, z: b.z });
-    if (b.trail.length > 16) b.trail.shift();
+    if (b.trail.length > 20) b.trail.shift();
 
-    // 1. Goalkeeper collision
+    // 1. Colisión con portero
     if (!this.shotResolved && Math.abs(b.z - this.keeper.z) < 0.72 && b.vz > 0) {
       const hs = this.getKeeperHitSpheres();
       const dGloves = Math.hypot(b.x - hs.gloves.x, b.y - hs.gloves.y);
@@ -700,17 +858,19 @@ export class PenaltyEngine {
       if (dGloves <= hs.gloves.r + this.BALL_R || dTorso <= hs.torso.r + this.BALL_R) {
         this.shotResolved = true;
         this.phaseTimer = 0;
-        this.slowMoTimer = 0.22;
+        this.slowMoTimer = 0.24;
         this.impactFlash = 0.85;
         audio.playSave();
         vibrate([22, 30, 18]);
-        this.cam.shake = 7.0;
+        this.cam.shake = 7.2;
         this.keeper.reaction = 1;
         this.kicker.reaction = -1;
+        if (!this.isUserShooting()) this.stats.userSaves++;
 
-        if (speed < 15.5 && dGloves < 0.38 && Math.abs(b.x - this.keeper.x) < 0.85) {
+        if (speed < 16.0 && dGloves < 0.42 && Math.abs(b.x - this.keeper.x) < 0.9) {
           b.held = true;
           this.keeper.caughtBall = true;
+          this.telemetry = { text: `🧤 BLOCADA · ${this.lastShotKmh} km/h`, accent: '#38bdf8', timer: 1.65 };
           this.registerOutcome(false, '¡BLOCADA!', '#38bdf8', 'Manos seguras del portero');
         } else {
           const hitCenter = dGloves <= dTorso ? hs.gloves : hs.torso;
@@ -721,13 +881,14 @@ export class PenaltyEngine {
           b.vx = (nx / nLen) * (4.5 + speed * 0.16) + this.keeper.vx * 0.35;
           b.vy = Math.max(2.2, (ny / nLen) * 5.2);
           b.spinY = -b.spinY * 1.3;
+          this.telemetry = { text: `🧤 PARADÓN · ${this.lastShotKmh} km/h`, accent: '#38bdf8', timer: 1.65 };
           this.registerOutcome(false, '¡PARADÓN!', '#38bdf8', 'Estirada salvadora');
         }
         return;
       }
     }
 
-    // 2. Post & Crossbar collision
+    // 2. Colisión con postes y larguero
     const hw = this.GOAL_W * 0.5;
     const postR = 0.085;
     if (Math.abs(b.z - this.GOAL_Z) < 0.38) {
@@ -738,10 +899,10 @@ export class PenaltyEngine {
       if (hitLeft || hitRight || hitBar) {
         audio.playPost();
         vibrate([30, 20, 35]);
-        this.cam.shake = 10.5;
+        this.cam.shake = 11.0;
         this.postVib = 1;
         this.impactFlash = 1;
-        this.slowMoTimer = 0.2;
+        this.slowMoTimer = 0.22;
         this.spawnSparks(b.x, b.y, this.GOAL_Z);
 
         if (hitLeft || hitRight) {
@@ -768,13 +929,14 @@ export class PenaltyEngine {
           this.phaseTimer = 0;
           this.kicker.reaction = -1;
           this.keeper.reaction = 1;
+          this.telemetry = { text: `💥 MADERA · ${this.lastShotKmh} km/h`, accent: '#f59e0b', timer: 1.65 };
           this.registerOutcome(false, hitBar ? '¡AL LARGUERO!' : '¡AL PALO!', '#f59e0b', '¡Por milímetros!');
           return;
         }
       }
     }
 
-    // 3. Goal line crossing
+    // 3. Cruce de línea de gol
     if (!this.shotResolved && prevZ < this.GOAL_Z && b.z >= this.GOAL_Z) {
       this.shotResolved = true;
       this.phaseTimer = 0;
@@ -782,32 +944,54 @@ export class PenaltyEngine {
       const insideY = b.y < this.GOAL_H - postR && b.y >= 0;
 
       if (insideX && insideY) {
-        const isTopCorner = Math.abs(b.x) > hw * 0.65 && b.y > this.GOAL_H * 0.66;
-        audio.playCrowdGoal();
+        const isTopCorner = Math.abs(b.x) > hw * 0.64 && b.y > this.GOAL_H * 0.65;
+        const isPanenkaGoal = b.isPanenka;
+        const kickerTeam = this.getKickingTeam();
+
+        if (this.isUserShooting()) {
+          this.stats.userGoals++;
+          if (isTopCorner) this.stats.topCorners++;
+        }
+
+        audio.playCrowdGoal(isTopCorner || isPanenkaGoal || Boolean(this.matchPointInfo?.urgent));
         vibrate([25, 35, 55]);
-        this.crowdExcitement = isTopCorner ? 2.0 : 1.65;
+        this.crowdExcitement = isTopCorner ? 2.15 : 1.7;
         this.impactFlash = isTopCorner ? 0.65 : 0.35;
-        if (isTopCorner) this.slowMoTimer = 0.2;
+        this.goalCelebTimer = 1.65;
+        this.lastGoalTeam = kickerTeam;
+        if (isTopCorner || isPanenkaGoal) this.slowMoTimer = 0.22;
         this.kicker.reaction = 1;
         this.keeper.reaction = -1;
-        this.spawnConfetti(this.getKickingTeam());
-        const speedTxt = this.lastShotKmh > 0 ? ` · ${this.lastShotKmh} km/h` : '';
+        this.spawnConfetti(kickerTeam);
+
+        const speedTxt = this.lastShotKmh > 0 ? `${this.lastShotKmh} km/h` : '';
+        const headline = isPanenkaGoal ? '¡A LO PANENKA!' : isTopCorner ? '¡A LA ESCUADRA!' : '¡GOOOL!';
+        const badgeTxt = isPanenkaGoal
+          ? `🎩 PANENKA · ${speedTxt}`
+          : isTopCorner
+            ? `🎯 ESCUADRA · ${speedTxt}`
+            : b.isSweetSpot
+              ? `⚡ PERFECTO · ${speedTxt}`
+              : `⚽ GOL · ${speedTxt}`;
+
+        this.telemetry = { text: badgeTxt, accent: '#22c55e', timer: 1.7 };
         this.registerOutcome(
           true,
-          isTopCorner ? '¡A LA ESCUADRA!' : '¡GOOOL!',
-          '#22c55e',
-          `${this.getKickingTeam().name}${speedTxt}`
+          headline,
+          isTopCorner || isPanenkaGoal ? '#facc15' : '#22c55e',
+          `${kickerTeam.name}${speedTxt ? ' · ' + speedTxt : ''}`
         );
       } else {
         audio.playMissCrowd();
         vibrate(20);
         this.kicker.reaction = -1;
         this.keeper.reaction = 1;
+        this.telemetry = { text: `✖ FUERA · ${this.lastShotKmh} km/h`, accent: '#ef4444', timer: 1.55 };
         this.registerOutcome(false, '¡FUERA!', '#ef4444', 'Se marchó desviado');
       }
     }
 
-    // 4. Net physics
+    // 4. Física de la red
     const inGoalBox =
       b.z > this.GOAL_Z + 0.1 &&
       b.z < this.GOAL_Z + this.GOAL_DEPTH + 0.45 &&
@@ -839,7 +1023,7 @@ export class PenaltyEngine {
   registerOutcome(isGoal, label, color, sub = '') {
     if (this.isHomeTurn()) this.homeKicks.push(isGoal);
     else this.awayKicks.push(isGoal);
-    this.banner = { text: label, sub, color, timer: 1.4 };
+    this.banner = { text: label, sub, color, timer: 1.45 };
     this.hintVisible = false;
     this.notifyHud();
   }
@@ -856,12 +1040,10 @@ export class PenaltyEngine {
     const aTaken = this.awayKicks.length;
     const { home, away } = this.getScore();
 
-    // League & European Group matches allow draws after 5 kicks each
     if (this.mode === 'league') {
       return hTaken >= 5 && aTaken >= 5;
     }
 
-    // Knockout & Quick matches use official FIFA/UEFA sudden-death shootout rules
     if (hTaken <= 5 && aTaken <= 5) {
       const hRem = 5 - hTaken;
       const aRem = 5 - aTaken;
@@ -881,13 +1063,15 @@ export class PenaltyEngine {
         homeGoals: home,
         awayGoals: away,
         homeKicks: [...this.homeKicks],
-        awayKicks: [...this.awayKicks]
+        awayKicks: [...this.awayKicks],
+        stats: { ...this.stats },
+        profile: this.profile
       });
       return;
     }
     this.turnIndex++;
     this.phase = 'turn_pause';
-    this.phaseTimer = 0.55;
+    this.phaseTimer = 0.52;
   }
 
   notifyHud() {
@@ -915,11 +1099,11 @@ export class PenaltyEngine {
       isDefending = true;
       hint = this.hintVisible
         ? '<span>¡ESTÍRATE YA!</span> Toca la diana en la portería o usa los botones ⬅ ⬆ ➡.'
-        : '<span>TU PORTERO:</span> Mantente atento a la diana amarilla del lanzador...';
+        : '<span>TU PORTERO:</span> Lee el cuerpo del rival y prepárate para volar...';
       actionLabel = '🧤 Toca portería';
       actionEnabled = false;
     } else {
-      hint = 'Balón en juego...';
+      hint = 'Balón en vuelo...';
       actionLabel = '⚽ En curso';
     }
 
@@ -935,6 +1119,8 @@ export class PenaltyEngine {
       actionLabel,
       actionEnabled,
       isDefending,
+      profile: this.profile,
+      matchPointInfo: this.matchPointInfo,
       canQuickDive: isDefending && !this.playerDived && (this.hintVisible || this.phase === 'ball_flight')
     });
   }
