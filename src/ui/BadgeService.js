@@ -7,7 +7,7 @@ import { OFFICIAL_BADGES } from '../data/badges.js';
  * - Fallback automático a TheSportsDB v1/123 si en el futuro se añade un club sin entrada precargada
  * - Caché de HTMLImageElement para pintar los escudos oficiales en el videomarcador 3D del estadio
  */
-const CACHE_KEY = 'once_metros_badges_v4';
+const CACHE_KEY = 'strike11_badges_v5';
 const TSDB_BASE = 'https://www.thesportsdb.com/api/v1/json/123';
 
 class BadgeService {

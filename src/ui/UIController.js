@@ -1248,7 +1248,7 @@ export class UIController {
       const url = URL.createObjectURL(blob);
       const a = document.createElement('a');
       a.href = url;
-      a.download = `once_metros_${this.state.career.userTeamId}_${this.state.career.seasonYear}.json`;
+      a.download = `strike11_${this.state.career.userTeamId}_${this.state.career.seasonYear}.json`;
       document.body.appendChild(a);
       a.click();
       a.remove();

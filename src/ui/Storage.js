@@ -1,9 +1,9 @@
 import { TEAM_MAP, ALL_LEAGUE_ORDER } from '../data/index.js';
 
-const AUTO_KEY = 'once_metros_career_auto_v5';
-const SLOT_PREFIX = 'once_metros_career_slot_v5_';
-const LEGACY_AUTO_KEY = 'pf_pro_career_auto_v4';
-const LEGACY_SLOT_PREFIX = 'pf_pro_career_slot_v4_';
+const AUTO_KEY = 'strike11_career_auto_v6';
+const SLOT_PREFIX = 'strike11_career_slot_v6_';
+const LEGACY_AUTO_KEYS = ['once_metros_career_auto_v5', 'pf_pro_career_auto_v4'];
+const LEGACY_SLOT_PREFIXES = ['once_metros_career_slot_v5_', 'pf_pro_career_slot_v4_'];
 
 export function validateCareer(obj) {
   if (!obj || typeof obj !== 'object') return false;
@@ -22,7 +22,9 @@ export function autoSaveCareer(career) {
 
 export function loadAutoCareer() {
   try {
-    const raw = localStorage.getItem(AUTO_KEY) || localStorage.getItem(LEGACY_AUTO_KEY);
+    const raw =
+      localStorage.getItem(AUTO_KEY) ||
+      LEGACY_AUTO_KEYS.map(k => localStorage.getItem(k)).find(Boolean);
     if (!raw) return null;
     const parsed = JSON.parse(raw);
     return validateCareer(parsed) ? parsed : null;
@@ -33,7 +35,9 @@ export function loadAutoCareer() {
 
 export function readSlot(slotNum) {
   try {
-    const raw = localStorage.getItem(SLOT_PREFIX + slotNum) || localStorage.getItem(LEGACY_SLOT_PREFIX + slotNum);
+    const raw =
+      localStorage.getItem(SLOT_PREFIX + slotNum) ||
+      LEGACY_SLOT_PREFIXES.map(p => localStorage.getItem(p + slotNum)).find(Boolean);
     if (!raw) return null;
     const parsed = JSON.parse(raw);
     return parsed && validateCareer(parsed.career) ? parsed : null;
@@ -56,6 +60,6 @@ export function writeSlot(slotNum, career) {
 export function deleteSlot(slotNum) {
   try {
     localStorage.removeItem(SLOT_PREFIX + slotNum);
-    localStorage.removeItem(LEGACY_SLOT_PREFIX + slotNum);
+    LEGACY_SLOT_PREFIXES.forEach(p => localStorage.removeItem(p + slotNum));
   } catch (_) {}
 }

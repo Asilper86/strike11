@@ -5,7 +5,7 @@ const HAIR_TONES = ['#1e293b', '#451a03', '#713f12', '#0f172a', '#78350f', '#334
 const SKIN_TONES = ['#f1c27d', '#e0ac69', '#c68642', '#f3cfa4', '#8d5524', '#d9a468'];
 
 /**
- * Renderizador gráfico profesional 2.5D/3D (Once Metros Broadcast Edition)
+ * Renderizador gráfico profesional 2.5D/3D (STRIKE11 Broadcast Edition)
  * - Estadios temáticos con atmósfera dinámica (noche, atardecer, estrellas UCL y lluvia fina)
  * - Videomarcador HD en grada con escudos oficiales, marcador y serie de penaltis en vivo
  * - Vallas LED reactivas que celebran cada gol con los colores del club

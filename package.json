@@ -1,7 +1,7 @@
 {
-  "name": "once-metros-2026-27",
-  "version": "4.0.0",
-  "description": "Once Metros 26/27 — Simulador de Penaltis con 5 Grandes Ligas, 2ª Divisiones y Europa UEFA",
+  "name": "strike11-2026-27",
+  "version": "4.2.0",
+  "description": "STRIKE11 — Simulador de Penaltis con 5 Grandes Ligas, 2ª Divisiones y Europa UEFA 2026/27",
   "type": "module",
   "scripts": {
     "start": "node server.mjs",

@@ -6,7 +6,7 @@ const clamp = (v, min, max) => Math.max(min, Math.min(max, v));
 const REPORTERS = [
   'Marca Deportiva · Sala de Prensa',
   'Radio Estadio · Zona Mixta',
-  'Diario Once Metros · Portada',
+  'Diario STRIKE11 · Portada',
   'TV Broadcast · Micrófono a pie de campo',
   'El Vestuario · Informe Interno'
 ];

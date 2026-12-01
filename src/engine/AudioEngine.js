@@ -1,8 +1,8 @@
 /**
  * Motor de Audio Sintetizado Broadcast (Web Audio API — compatible con iOS/Android/Desktop)
  */
-const MUTE_KEY = 'once_metros_muted_v4';
-const LEGACY_MUTE_KEY = 'pf_pro_muted_v3';
+const MUTE_KEY = 'strike11_muted_v5';
+const LEGACY_MUTE_KEY = 'once_metros_muted_v4';
 
 export class AudioEngine {
   constructor() {
