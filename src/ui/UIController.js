@@ -185,11 +185,25 @@ export class UIController {
   }
 
   /* ==================== COUNTRY & LEAGUE TABS HELPERS ==================== */
+  formatTierPillLabel(tier, lg) {
+    if (tier === 1) return `1ª · ${lg.shortName}`;
+    if (lg.id === 'laliga2') return '2ª · Hypermotion';
+    if (lg.shortName.startsWith('2.') || lg.shortName.startsWith('2ª')) return lg.shortName;
+    return `2ª · ${lg.shortName}`;
+  }
+
   renderCountryTabs(containerId, activeCountryId, onSelect) {
     const el = $(containerId);
+    const shortLabels = { es: 'ESP', en: 'ING', it: 'ITA', de: 'ALE', fr: 'FRA' };
+    el.classList.add('country-tabs-bar');
     el.innerHTML = COUNTRY_ORDER.map(cId => {
       const c = COUNTRIES[cId];
-      return `<button class="league-tab-btn ${activeCountryId === cId ? 'active' : ''}" data-country="${cId}">${c.flag} ${c.name}</button>`;
+      return `
+        <button class="league-tab-btn country-tab-btn ${activeCountryId === cId ? 'active' : ''}" data-country="${cId}" aria-label="${c.name}">
+          <span class="country-flag">${c.flag}</span>
+          <span class="country-name-full">${c.name}</span>
+          <span class="country-name-short">${shortLabels[cId] || c.name}</span>
+        </button>`;
     }).join('');
     el.querySelectorAll('button').forEach(btn => {
       btn.onclick = () => { audio.playClick(540); onSelect(btn.dataset.country); };
@@ -257,7 +271,7 @@ export class UIController {
     $('career-tier-seg').querySelectorAll('button').forEach(b => {
       const t = Number(b.dataset.tier);
       const lg = LEAGUES[t === 1 ? cObj.tier1 : cObj.tier2];
-      b.textContent = t === 1 ? `1ª · ${lg.shortName}` : `2ª · ${lg.shortName}`;
+      b.textContent = this.formatTierPillLabel(t, lg);
       b.classList.toggle('active', st.setupTier === t);
     });
 
@@ -517,7 +531,8 @@ export class UIController {
     $('hub-tier-filter').querySelectorAll('button').forEach(b => {
       const t = Number(b.dataset.tier);
       const co = COUNTRIES[this.state.hubCountryView];
-      b.textContent = t === 1 ? `1ª · ${LEAGUES[co.tier1].shortName}` : `2ª · ${LEAGUES[co.tier2].shortName}`;
+      const lg = LEAGUES[t === 1 ? co.tier1 : co.tier2];
+      b.textContent = this.formatTierPillLabel(t, lg);
       b.classList.toggle('active', this.state.hubTierView === t);
     });
 

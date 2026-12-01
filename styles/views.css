@@ -191,16 +191,22 @@
 .has-sticky-footer { padding-bottom: 84px; }
 .has-mobile-nav { padding-bottom: 12px; }
 
-.picker-block { margin-bottom: 14px; }
+.picker-block { margin-bottom: 14px; min-width: 0; max-width: 100%; }
 .league-tabs-scroll {
   display: flex;
   gap: 6px;
+  width: 100%;
+  max-width: 100%;
+  min-width: 0;
   overflow-x: auto;
-  padding-bottom: 4px;
+  padding: 2px 2px 6px;
   -webkit-overflow-scrolling: touch;
   scrollbar-width: none;
 }
 .league-tabs-scroll::-webkit-scrollbar { display: none; }
+
+.country-name-short { display: none; }
+.country-flag { line-height: 1; }
 
 .league-tab-btn {
   background: rgba(255, 255, 255, 0.05);
@@ -547,7 +553,10 @@
   gap: 10px;
   flex-wrap: wrap;
   margin-bottom: 12px;
+  min-width: 0;
+  max-width: 100%;
 }
+.hub-subbar .country-tabs-bar { width: auto; flex: 1; min-width: 0; }
 .compact-tier { margin-top: 0; min-width: 240px; }
 
 .hub-euro-bar {
