@@ -33,6 +33,13 @@ import {
   completeUserPlayoffMatch,
   advanceCareerSeason
 } from '../career/CareerManager.js';
+import {
+  ensureCareerEventsState,
+  getCareerMatchModifiers,
+  processPostMatchCareerPulse,
+  generateContextualCareerEvent,
+  resolveCareerEventChoice
+} from '../career/CareerEvents.js';
 import { createShieldSVG } from './Shields.js';
 import { badgeService } from './BadgeService.js';
 import {
@@ -95,6 +102,9 @@ export class UIController {
   renderAdaptiveStripHTML(userTeam, rivalTeam, difficultyId, opts = {}) {
     if (!userTeam || !rivalTeam) return '';
     const prof = computeAdaptiveMatchProfile(userTeam, rivalTeam, difficultyId, opts);
+    const buffNote = prof.activeBuffLabels && prof.activeBuffLabels.length
+      ? `<div class="adaptive-buff-note">🔥 Activo: ${prof.activeBuffLabels.join(' · ')}</div>`
+      : '';
     return `
       <div class="adaptive-strip-top">
         <span>Rival: ★${prof.rivalRating} (${prof.rivalTier.label})</span>
@@ -105,7 +115,7 @@ export class UIController {
       </div>
       <div class="adaptive-strip-meta">
         Portero rival lee ${Math.round(prof.gkReadChance * 100)}% · Reacción exigida ${(prof.hintLeadTime * 1000).toFixed(0)} ms · Tu club ★${prof.userRating}
-      </div>`;
+      </div>${buffNote}`;
   }
 
   showToast(msg) {
@@ -228,6 +238,7 @@ export class UIController {
     $('tab-standings').style.display = tab === 'standings' ? 'block' : 'none';
     $('tab-fixtures').style.display = tab === 'fixtures' ? 'block' : 'none';
     $('tab-europe').style.display = tab === 'europe' ? 'block' : 'none';
+    $('tab-press').style.display = tab === 'press' ? 'block' : 'none';
     $('tab-history').style.display = tab === 'history' ? 'block' : 'none';
     this.renderHubSubFilters();
   }
@@ -310,6 +321,20 @@ export class UIController {
   renderCareerHub() {
     const c = this.state.career;
     if (!c) { this.renderHome(); return; }
+    ensureCareerEventsState(c);
+
+    // Banner de evento pendiente (Rueda de prensa / Vestuario / Directiva / Afición)
+    const evBanner = $('hub-event-banner');
+    const mobPressBtn = $('mob-nav-press');
+    if (c.pendingEvent && c.stage !== 'season_end') {
+      evBanner.style.display = 'flex';
+      $('hub-event-kicker').innerHTML = `<i class="live-beacon"></i> ${c.pendingEvent.badge}`;
+      $('hub-event-title').textContent = c.pendingEvent.title;
+      mobPressBtn?.classList.add('has-unread');
+    } else {
+      evBanner.style.display = 'none';
+      mobPressBtn?.classList.remove('has-unread');
+    }
 
     const userTable = computeStandings(c.rosters[c.userLeague], c.schedules[c.userLeague]);
     const userIdx = userTable.findIndex(r => r.id === c.userTeamId);
@@ -344,6 +369,28 @@ export class UIController {
     $('stat-pts').textContent = userRow.pts;
     $('stat-record').textContent = `${userRow.g}-${userRow.e}-${userRow.p}`;
     $('stat-gd').textContent = userRow.dg > 0 ? `+${userRow.dg}` : userRow.dg;
+
+    // Medidores de Moral, Afición y Directiva + Buffs activos
+    const p = c.clubPulse;
+    const pulseCol = v => v >= 75 ? '#22c55e' : v >= 50 ? '#facc15' : '#ef4444';
+    $('hub-club-pulse').innerHTML = [
+      ['🔥 Moral', p.morale],
+      ['🏟️ Afición', p.fans],
+      ['💼 Directiva', p.board]
+    ].map(([lbl, val]) => `
+      <div class="pulse-meter">
+        <div class="pulse-meter-head"><span>${lbl}</span><strong style="color:${pulseCol(val)};">${val}</strong></div>
+        <div class="pulse-track"><div class="pulse-fill" style="width:${val}%;background:${pulseCol(val)};"></div></div>
+      </div>`).join('');
+
+    const buffsEl = $('hub-active-buffs');
+    if (c.activeBuffs && c.activeBuffs.length) {
+      buffsEl.style.display = 'flex';
+      buffsEl.innerHTML = c.activeBuffs.map(b => `<span class="buff-chip">${b.label}</span>`).join('');
+    } else {
+      buffsEl.style.display = 'none';
+      buffsEl.innerHTML = '';
+    }
 
     // Next Match Card
     const nextAction = getNextUserAction(c);
@@ -395,7 +442,8 @@ export class UIController {
       stadiumEl.textContent = h.stadium ? `🏟️ ${h.stadium} · Muerte súbita` : 'Muerte súbita';
       adaptiveEl.style.display = 'flex';
       adaptiveEl.innerHTML = this.renderAdaptiveStripHTML(userTeam, rival, c.difficulty, {
-        isKnockout: true, isAway: nextAction.userSide === 'away', competitionTheme: nextAction.leagueId
+        isKnockout: true, isAway: nextAction.userSide === 'away', competitionTheme: nextAction.leagueId,
+        careerMods: getCareerMatchModifiers(c, nextAction.userSide === 'home')
       });
       playBtn.className = 'btn-gold';
       playBtn.textContent = nextAction.stage === 'playoff_semi' ? '🔥 Jugar Semifinal Playoff' : '🏆 Jugar Gran Final Playoff';
@@ -415,7 +463,8 @@ export class UIController {
       stadiumEl.textContent = h.stadium ? `🏟️ ${h.stadium}` : '';
       adaptiveEl.style.display = 'flex';
       adaptiveEl.innerHTML = this.renderAdaptiveStripHTML(userTeam, rival, c.difficulty, {
-        isKnockout: nextAction.isKnockout, isAway: nextAction.userSide === 'away', competitionTheme: nextAction.compId
+        isKnockout: nextAction.isKnockout, isAway: nextAction.userSide === 'away', competitionTheme: nextAction.compId,
+        careerMods: getCareerMatchModifiers(c, nextAction.userSide === 'home')
       });
       playBtn.className = 'btn-ucl';
       playBtn.textContent = `${nextAction.compInfo.icon} Jugar ${nextAction.compInfo.abbr}`;
@@ -432,7 +481,8 @@ export class UIController {
       stadiumEl.textContent = h.stadium ? `🏟️ ${h.stadium}` : '';
       adaptiveEl.style.display = 'flex';
       adaptiveEl.innerHTML = this.renderAdaptiveStripHTML(userTeam, rival, c.difficulty, {
-        isKnockout: false, isAway: nextAction.userSide === 'away', competitionTheme: nextAction.leagueId
+        isKnockout: false, isAway: nextAction.userSide === 'away', competitionTheme: nextAction.leagueId,
+        careerMods: getCareerMatchModifiers(c, nextAction.userSide === 'home')
       });
       playBtn.className = 'btn-primary';
       playBtn.textContent = `⚽ Jugar Jornada ${nextAction.roundIndex + 1}`;
@@ -444,6 +494,7 @@ export class UIController {
     this.renderStandingsTable();
     this.renderFixturesRound();
     this.renderCareerEuropeTab();
+    this.renderPressTab();
     this.renderHistoryTab();
     this.showView('view-career-hub');
   }
@@ -640,6 +691,85 @@ export class UIController {
     if (!c) return;
     const tourney = c.europe[this.state.hubEuroView];
     $('career-europe-content').innerHTML = this.renderEuropeanTournamentHTML(tourney, c.userTeamId);
+  }
+
+  renderPressTab() {
+    const c = this.state.career;
+    if (!c) return;
+    ensureCareerEventsState(c);
+
+    const canCallVoluntary = !c.pendingEvent && c.stage !== 'season_end' && c.lastVoluntaryEventMatch !== c.matchesPlayedCount;
+    const callBtn = $('btn-trigger-press');
+    if (callBtn) {
+      callBtn.disabled = !canCallVoluntary;
+      callBtn.textContent = c.pendingEvent
+        ? '🎙️ Tienes evento pendiente'
+        : canCallVoluntary
+          ? '🎙️ Convocar Prensa / Entreno'
+          : '✓ Acción realizada esta jornada';
+    }
+
+    const slot = $('press-pending-slot');
+    if (c.pendingEvent && c.stage !== 'season_end') {
+      slot.innerHTML = `
+        <div class="press-pending-card">
+          <div class="press-pending-meta">${c.pendingEvent.badge} · ${c.pendingEvent.source}</div>
+          <strong>${c.pendingEvent.title}</strong>
+          <p>${c.pendingEvent.desc}</p>
+          <button class="btn-primary btn-compact" id="btn-press-open-ev">🎙️ Responder Ahora →</button>
+        </div>`;
+      $('btn-press-open-ev').onclick = () => this.openPendingEventModal();
+    } else {
+      slot.innerHTML = '';
+    }
+
+    const list = $('press-feed-list');
+    if (!c.newsFeed.length) {
+      list.innerHTML = `<p style="color:var(--muted);text-align:center;padding:20px 8px;font-size:0.85rem;">Aún no hay titulares de prensa. Juega jornadas o convoca una rueda de prensa para activar noticias y bonificaciones del club.</p>`;
+      return;
+    }
+
+    list.innerHTML = c.newsFeed.map(n => `
+      <article class="news-card">
+        <div class="news-card-head">
+          <span class="news-tag">${n.icon || '📰'} ${n.tag}</span>
+          <span class="news-stamp">${n.stamp}</span>
+        </div>
+        <h4>${n.headline}</h4>
+        <p>${n.body}</p>
+        ${n.impact ? `<div class="news-impact">${n.impact}</div>` : ''}
+      </article>`).join('');
+  }
+
+  openPendingEventModal() {
+    const c = this.state.career;
+    if (!c || !c.pendingEvent) return;
+    const ev = c.pendingEvent;
+    $('event-modal-badge').textContent = ev.badge;
+    $('event-modal-source').textContent = ev.source;
+    $('event-modal-title').textContent = ev.title;
+    $('event-modal-desc').textContent = ev.desc;
+
+    const list = $('event-modal-choices');
+    list.innerHTML = ev.choices.map(ch => `
+      <button type="button" class="event-choice-btn tone-${ch.tone || 'fire'}" data-choice="${ch.id}">
+        <span class="event-choice-quote">${ch.label}</span>
+        <span class="event-choice-hint">${ch.hint}</span>
+      </button>`).join('');
+
+    list.querySelectorAll('.event-choice-btn').forEach(btn => {
+      btn.onclick = () => {
+        const res = resolveCareerEventChoice(c, btn.dataset.choice);
+        if (!res) return;
+        audio.playPerfectLock();
+        autoSaveCareer(c);
+        $('modal-career-event').classList.remove('open');
+        this.renderCareerHub();
+        this.showToast(res.impactSummary ? `📰 ${res.impactSummary}` : '📰 Decisión registrada en prensa');
+      };
+    });
+
+    $('modal-career-event').classList.add('open');
   }
 
   renderHistoryTab() {
@@ -879,9 +1009,11 @@ export class UIController {
 
     if (ctx.source === 'career_league') {
       const c = this.state.career;
+      const rivalTeam = ctx.userSide === 'home' ? ctx.awayTeam : ctx.homeTeam;
       const roundMatches = completeUserLeagueMatch(
         c, ctx.roundIndex, ctx.homeTeam.id, ctx.awayTeam.id, result.homeGoals, result.awayGoals
       );
+      processPostMatchCareerPulse(c, { userGoals: uGoals, rivalGoals: cGoals, rivalTeam, source: 'career_league' });
       autoSaveCareer(c);
 
       $('end-subtitle').textContent = `${LEAGUES[c.userLeague].name} · Jornada ${ctx.roundIndex + 1} (${uGoals > cGoals ? '+3 pts' : uGoals === cGoals ? '+1 pt' : '0 pts'})`;
@@ -893,7 +1025,9 @@ export class UIController {
         ? 'Ver Resumen de Temporada 🏆'
         : c.stage === 'playoff_semi'
           ? '¡Clasificado al Playoff de Ascenso! 🔥'
-          : 'Volver a la Carrera →';
+          : c.pendingEvent
+            ? '🎙️ Ir a Sala de Prensa →'
+            : 'Volver a la Carrera →';
       actions.innerHTML = `<button class="btn-primary" id="btn-end-next">${btnTxt}</button>`;
       $('btn-end-next').onclick = () => {
         $('modal-match-end').classList.remove('open');
@@ -903,13 +1037,16 @@ export class UIController {
         this.state.fixturesViewRound = ctx.roundIndex;
         this.renderCareerHub();
         if (c.stage === 'season_end') this.showSeasonSummaryModal();
+        else if (c.pendingEvent) setTimeout(() => this.openPendingEventModal(), 220);
       };
     } else if (ctx.source === 'career_europe') {
       const c = this.state.career;
       const comp = EUROPEAN_COMPETITIONS[ctx.compId];
+      const rivalTeam = ctx.userSide === 'home' ? ctx.awayTeam : ctx.homeTeam;
       const stageResults = completeUserEuropeanMatch(
         c, ctx.compId, ctx.homeTeam.id, ctx.awayTeam.id, result.homeGoals, result.awayGoals
       );
+      processPostMatchCareerPulse(c, { userGoals: uGoals, rivalGoals: cGoals, rivalTeam, source: 'career_europe', compId: ctx.compId });
       autoSaveCareer(c);
 
       const wonTrophy = c.europe[ctx.compId].champion === c.userTeamId;
@@ -922,16 +1059,19 @@ export class UIController {
       resList.innerHTML = `<div style="font-weight:800;margin-bottom:5px;color:var(--muted);">Resultados · ${ctx.stageLabel}</div>` +
         stageResults.map(m => `<div class="mini-res-row"><span>${TEAM_MAP[m.home].name} vs ${TEAM_MAP[m.away].name}</span><strong>${m.homeGoals} - ${m.awayGoals}</strong></div>`).join('');
 
-      actions.innerHTML = `<button class="btn-ucl" id="btn-end-next">${c.stage === 'season_end' ? 'Ver Resumen de Temporada 🏆' : 'Continuar Carrera →'}</button>`;
+      actions.innerHTML = `<button class="btn-ucl" id="btn-end-next">${c.stage === 'season_end' ? 'Ver Resumen de Temporada 🏆' : c.pendingEvent ? '🎙️ Sala de Prensa UEFA →' : 'Continuar Carrera →'}</button>`;
       $('btn-end-next').onclick = () => {
         $('modal-match-end').classList.remove('open');
         this.state.hubEuroView = ctx.compId;
         this.renderCareerHub();
         if (c.stage === 'season_end') this.showSeasonSummaryModal();
+        else if (c.pendingEvent) setTimeout(() => this.openPendingEventModal(), 220);
       };
     } else if (ctx.source === 'career_playoff') {
       const c = this.state.career;
+      const rivalTeam = ctx.userSide === 'home' ? ctx.awayTeam : ctx.homeTeam;
       const res = completeUserPlayoffMatch(c, ctx.homeTeam.id, ctx.awayTeam.id, result.homeGoals, result.awayGoals);
+      processPostMatchCareerPulse(c, { userGoals: uGoals, rivalGoals: cGoals, rivalTeam, source: 'career_playoff' });
       autoSaveCareer(c);
 
       const won = res.winnerId === c.userTeamId;
@@ -948,6 +1088,7 @@ export class UIController {
         $('modal-match-end').classList.remove('open');
         this.renderCareerHub();
         if (c.stage === 'season_end') this.showSeasonSummaryModal();
+        else if (c.pendingEvent) setTimeout(() => this.openPendingEventModal(), 220);
       };
     } else {
       $('end-subtitle').textContent = 'Partido Rápido finalizado';
@@ -1196,6 +1337,33 @@ export class UIController {
       if (userEuro) this.state.hubEuroView = userEuro;
       autoSaveCareer(this.state.career);
       this.renderCareerHub();
+      if (this.state.career.pendingEvent) {
+        setTimeout(() => this.openPendingEventModal(), 260);
+      }
+    };
+
+    // Eventos de prensa / vestuario / directiva
+    $('btn-open-pending-event').onclick = () => {
+      audio.playClick(580);
+      this.openPendingEventModal();
+    };
+    $('btn-event-later').onclick = () => {
+      $('modal-career-event').classList.remove('open');
+    };
+    $('btn-trigger-press').onclick = () => {
+      const c = this.state.career;
+      if (!c || c.pendingEvent || c.stage === 'season_end') return;
+      ensureCareerEventsState(c);
+      if (c.lastVoluntaryEventMatch === c.matchesPlayedCount) return;
+      const nextAct = getNextUserAction(c);
+      const ev = generateContextualCareerEvent(c, { nextAction: nextAct, voluntary: true });
+      if (ev) {
+        c.pendingEvent = ev;
+        c.lastVoluntaryEventMatch = c.matchesPlayedCount;
+        autoSaveCareer(c);
+        this.renderCareerHub();
+        this.openPendingEventModal();
+      }
     };
 
     // Career Hub tabs (Desktop + Mobile bottom nav synced)
@@ -1251,7 +1419,8 @@ export class UIController {
           roundIndex: act.roundIndex,
           competitionTheme: act.leagueId,
           matchLabel: `${act.leagueInfo.shortName} · J${act.roundIndex + 1}`,
-          difficulty: c.difficulty
+          difficulty: c.difficulty,
+          careerMods: getCareerMatchModifiers(c, act.userSide === 'home')
         });
       } else if (act.type === 'europe') {
         this.launchMatch({
@@ -1264,7 +1433,8 @@ export class UIController {
           stageLabel: act.stageLabel,
           competitionTheme: act.compId,
           matchLabel: `${act.compInfo.abbr} · ${act.stageLabel}`,
-          difficulty: c.difficulty
+          difficulty: c.difficulty,
+          careerMods: getCareerMatchModifiers(c, act.userSide === 'home')
         });
       } else if (act.type === 'playoff') {
         this.launchMatch({
@@ -1275,7 +1445,8 @@ export class UIController {
           userSide: act.userSide,
           competitionTheme: act.leagueId,
           matchLabel: `Playoff Ascenso · ${act.targetLeagueInfo.shortName}`,
-          difficulty: c.difficulty
+          difficulty: c.difficulty,
+          careerMods: getCareerMatchModifiers(c, act.userSide === 'home')
         });
       }
     };

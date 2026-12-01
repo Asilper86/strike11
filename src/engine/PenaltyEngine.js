@@ -207,7 +207,7 @@ export class PenaltyEngine {
     return 'night';
   }
 
-  startMatch({ mode, homeTeam, awayTeam, userSide, competitionTheme = 'laliga', matchLabel = '', difficulty = 'pro' }) {
+  startMatch({ mode, homeTeam, awayTeam, userSide, competitionTheme = 'laliga', matchLabel = '', difficulty = 'pro', careerMods = null }) {
     this.mode = mode;
     this.homeTeam = homeTeam;
     this.awayTeam = awayTeam;
@@ -222,7 +222,8 @@ export class PenaltyEngine {
     this.profile = computeAdaptiveMatchProfile(userTeam, rivalTeam, difficulty, {
       isKnockout: mode === 'knockout',
       isAway: userSide === 'away',
-      competitionTheme
+      competitionTheme,
+      careerMods
     });
     this.atmosphere = this.pickAtmosphere(competitionTheme, homeTeam);
 

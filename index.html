@@ -193,6 +193,15 @@
 
   <!-- ==================== HUB DE CARRERA ==================== -->
   <section id="view-career-hub" class="view has-mobile-nav">
+    <!-- Banner de Evento de Prensa / Vestuario / Directiva pendiente -->
+    <div id="hub-event-banner" class="event-alert-banner" style="display:none;">
+      <div class="event-alert-left">
+        <span class="event-alert-kicker" id="hub-event-kicker"><i class="live-beacon"></i> RUEDA DE PRENSA</span>
+        <strong id="hub-event-title">Evento pendiente</strong>
+      </div>
+      <button class="btn-primary btn-compact event-alert-btn" id="btn-open-pending-event">🎙️ Atender →</button>
+    </div>
+
     <div class="league-top">
       <div class="next-match-card" id="hub-match-card">
         <div class="match-card-head">
@@ -230,6 +239,8 @@
           <div class="stat-pill"><strong id="stat-record">0-0-0</strong><span>G-E-P</span></div>
           <div class="stat-pill"><strong id="stat-gd">0</strong><span>DG</span></div>
         </div>
+        <div class="club-pulse-grid" id="hub-club-pulse"></div>
+        <div class="active-buffs-row" id="hub-active-buffs" style="display:none;"></div>
       </div>
     </div>
 
@@ -240,6 +251,7 @@
           <button class="active" data-tab="standings">📊 Clasificación</button>
           <button data-tab="fixtures">📅 Jornadas</button>
           <button data-tab="europe">⭐ Europa</button>
+          <button data-tab="press">🎙️ Prensa</button>
           <button data-tab="history">🏅 Palmarés</button>
         </div>
       </div>
@@ -303,6 +315,19 @@
         <div id="career-europe-content"></div>
       </div>
 
+      <!-- TAB: SALA DE PRENSA Y EVENTOS -->
+      <div id="tab-press" style="display:none;">
+        <div class="press-tab-head">
+          <div>
+            <span class="section-kicker">Actualidad del Club</span>
+            <div class="league-banner-title">🎙️ Sala de Prensa y Vestuario</div>
+          </div>
+          <button class="btn-secondary btn-compact" id="btn-trigger-press">🎙️ Convocar Prensa / Entreno</button>
+        </div>
+        <div id="press-pending-slot"></div>
+        <div id="press-feed-list" class="press-feed-list"></div>
+      </div>
+
       <!-- TAB: PALMARÉS -->
       <div id="tab-history" style="display:none;">
         <div id="history-content"></div>
@@ -319,6 +344,9 @@
       </button>
       <button class="mob-nav-btn" data-tab="europe">
         <span class="mob-nav-ico">⭐</span><span>Europa</span>
+      </button>
+      <button class="mob-nav-btn" data-tab="press" id="mob-nav-press">
+        <span class="mob-nav-ico">🎙️</span><span>Prensa</span>
       </button>
       <button class="mob-nav-btn" data-tab="history">
         <span class="mob-nav-ico">🏅</span><span>Palmarés</span>
@@ -472,6 +500,20 @@
     <div class="match-end-stats" id="end-match-stats"></div>
     <div id="end-round-results" class="mini-results-list" style="display:none;"></div>
     <div class="modal-actions" id="end-actions"></div>
+  </div>
+</div>
+
+<!-- MODAL EVENTO DE CARRERA / SALA DE PRENSA -->
+<div class="modal-backdrop" id="modal-career-event">
+  <div class="modal-box event-modal-box">
+    <div class="event-modal-badge" id="event-modal-badge">🎙️ RUEDA DE PRENSA</div>
+    <div class="event-modal-source" id="event-modal-source">Sala de Prensa · Directo</div>
+    <h3 id="event-modal-title">Titular del evento</h3>
+    <p id="event-modal-desc"></p>
+    <div class="event-choices-list" id="event-modal-choices"></div>
+    <div class="modal-actions">
+      <button class="btn-ghost btn-compact" id="btn-event-later">Decidir más tarde</button>
+    </div>
   </div>
 </div>
 

@@ -23,7 +23,7 @@ export function computeAdaptiveMatchProfile(
   userTeam,
   rivalTeam,
   difficultyId = 'pro',
-  { isKnockout = false, isAway = false, competitionTheme = 'laliga' } = {}
+  { isKnockout = false, isAway = false, competitionTheme = 'laliga', careerMods = null } = {}
 ) {
   const base = DIFFICULTY_PRESETS[difficultyId] || DIFFICULTY_PRESETS.pro;
   const uRating = userTeam?.rating ?? 78;
@@ -41,33 +41,39 @@ export function computeAdaptiveMatchProfile(
   const awayPressure = isAway ? 0.02 : 0;
   const contextPressure = compPressure + knockoutPressure + awayPressure;
 
-  // 1. Velocidad de medidores y zona verde (Sweet Spot) adaptadas al rival y a tu tirador
+  const cm = careerMods || {};
+
+  // 1. Velocidad de medidores y zona verde (Sweet Spot) adaptadas al rival, tu tirador y moral/buffs
   const meterFactor = clamp(
-    0.85 + rivalNorm * 0.25 + gapNorm * 0.085 + contextPressure * 0.5 - userNorm * 0.065,
-    0.76,
-    1.25
+    (0.85 + rivalNorm * 0.25 + gapNorm * 0.085 + contextPressure * 0.5 - userNorm * 0.065) * (1 - (cm.meterCalmBonus || 0)),
+    0.72,
+    1.28
   );
   const meterSpeeds = base.meterSpeeds.map(s => Number((s * meterFactor).toFixed(3)));
 
-  // Zona verde de disparo perfecto (más amplia ante rivales flojos, más exigente ante élites)
-  const sweetHalfWidth = clamp(0.145 - rivalNorm * 0.045 + userNorm * 0.018 - (difficultyId === 'legend' ? 0.015 : 0), 0.085, 0.165);
+  // Zona verde de disparo perfecto (más amplia ante rivales flojos o con buffs de prensa/entreno)
+  const sweetHalfWidth = clamp(
+    0.145 - rivalNorm * 0.045 + userNorm * 0.018 - (difficultyId === 'legend' ? 0.015 : 0) + (cm.sweetSpotBonus || 0),
+    0.075,
+    0.205
+  );
   const sweetCenter = 0.72;
   const sweetMin = Number((sweetCenter - sweetHalfWidth).toFixed(3));
   const sweetMax = Number((sweetCenter + sweetHalfWidth).toFixed(3));
 
   // 2. Portero IA rival (cuando ataca el usuario)
   const gkReadChance = clamp(
-    0.31 + rivalNorm * 0.38 + base.gkSkillBonus + contextPressure * 0.25,
-    0.24,
+    0.31 + rivalNorm * 0.38 + base.gkSkillBonus + contextPressure * 0.25 - (cm.rivalGkReadPenalty || 0),
+    0.20,
     0.87
   );
-  const gkErrorSpread = clamp((1 - gkReadChance) * 1.28 + (1 - rivalNorm) * 0.34, 0.16, 1.35);
+  const gkErrorSpread = clamp((1 - gkReadChance) * 1.28 + (1 - rivalNorm) * 0.34, 0.16, 1.38);
   const gkDiveSpeedMult = clamp(0.84 + rivalNorm * 0.28 + (difficultyId === 'legend' ? 0.06 : 0), 0.82, 1.2);
   const gkGloveRadius = clamp(0.38 + rivalNorm * 0.11 + (difficultyId === 'legend' ? 0.02 : 0), 0.37, 0.52);
   const gkFeintAmp = 0.18 + rivalNorm * 0.36;
 
   // 3. Lanzadores IA rivales (cuando defiende el usuario)
-  const cpuMissChance = clamp(0.12 - rivalNorm * 0.09 + base.cpuMissBonus, 0.015, 0.165);
+  const cpuMissChance = clamp(0.12 - rivalNorm * 0.09 + base.cpuMissBonus + (cm.rivalMissBonus || 0), 0.015, 0.20);
   const cpuCornerBias = clamp(0.30 + rivalNorm * 0.58 + (difficultyId === 'legend' ? 0.06 : 0), 0.28, 0.92);
   const cpuTopCornerRate = clamp(0.12 + rivalNorm * 0.36, 0.10, 0.54);
   const cpuPowerMin = clamp(0.54 + rivalNorm * 0.17, 0.52, 0.74);
@@ -75,17 +81,17 @@ export function computeAdaptiveMatchProfile(
   const cpuCurveMax = clamp(1.6 + rivalNorm * 3.8, 1.5, 5.6);
   const cpuPanenkaChance = rivalNorm >= 0.5 ? clamp((rivalNorm - 0.45) * 0.24, 0.03, 0.14) : 0.02;
 
-  // Ventana de lectura para el portero del usuario (más tiempo ante equipos modestos, reflejos puros ante cracks)
+  // Ventana de lectura para el portero del usuario (más tiempo con ojeador/entrenamiento)
   const hintLeadTime = clamp(
-    base.hintLeadTime + (0.48 - rivalNorm) * 0.26 - contextPressure * 0.16,
-    0.37,
-    0.92
+    base.hintLeadTime + (0.48 - rivalNorm) * 0.26 - contextPressure * 0.16 + (cm.hintLeadBonus || 0),
+    0.36,
+    0.98
   );
   const hintScale = clamp(1.12 - rivalNorm * 0.34, 0.76, 1.14);
 
-  // 4. Atributos de tu propio portero según el rating de tu club
-  const userGkDiveMult = clamp(0.93 + userNorm * 0.17, 0.92, 1.12);
-  const userGkGloveRadius = clamp(0.57 + userNorm * 0.11, 0.56, 0.69);
+  // 4. Atributos de tu propio portero según rating de tu club + buffs de entrenamiento
+  const userGkDiveMult = clamp(0.93 + userNorm * 0.17 + (cm.userGkReachBonus ? 0.04 : 0), 0.92, 1.16);
+  const userGkGloveRadius = clamp(0.57 + userNorm * 0.11 + (cm.userGkReachBonus || 0), 0.55, 0.75);
 
   // 5. Índice visual de reto para mostrar en menús y HUD
   const diffOffset = difficultyId === 'legend' ? 16 : difficultyId === 'normal' ? -12 : 2;
@@ -142,6 +148,7 @@ export function computeAdaptiveMatchProfile(
     userGkGloveRadius,
     challengeScore,
     challengeLabel,
-    challengeColor
+    challengeColor,
+    activeBuffLabels: cm.activeLabels || []
   };
 }

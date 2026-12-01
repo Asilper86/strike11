@@ -24,6 +24,10 @@ import {
   resolveEuropeanStage,
   buildNextSeasonEuropeanSeeds
 } from './EuropeanEngine.js';
+import {
+  ensureCareerEventsState,
+  createIntroPressEvent
+} from './CareerEvents.js';
 
 /**
  * Hitos de progreso de liga en los que se disputan las 6 rondas europeas:
@@ -55,7 +59,7 @@ export function createCareer({ leagueId, userTeamId, format = 'single', difficul
     europe[compId] = createEuropeanTournament(compId, INITIAL_EUROPEAN_SEEDS_2026[compId]);
   });
 
-  return {
+  const career = {
     version: 4,
     seasonYear: 2026,
     format,
@@ -72,6 +76,9 @@ export function createCareer({ leagueId, userTeamId, format = 'single', difficul
     seasonSummary: null,
     history: []
   };
+  ensureCareerEventsState(career);
+  career.pendingEvent = createIntroPressEvent(career);
+  return career;
 }
 
 export function getClubEuropeanComp(career, teamId) {
@@ -559,6 +566,12 @@ export function advanceCareerSeason(career) {
   career.playoffs = null;
   career.stage = 'active';
   career.seasonSummary = null;
+
+  ensureCareerEventsState(career);
+  career.activeBuffs = [];
+  career.streak = 0;
+  career.clubPulse.morale = Math.min(90, Math.max(62, Math.round((career.clubPulse.morale + 74) / 2)));
+  career.pendingEvent = createIntroPressEvent(career);
 }
 
 export { EURO_STAGE_LABELS, getTournamentStage };

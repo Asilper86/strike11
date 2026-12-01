@@ -872,7 +872,7 @@ table.standings.compact-group th { padding: 7px 5px; }
 
   .mobile-bottom-nav {
     display: grid;
-    grid-template-columns: repeat(4, 1fr);
+    grid-template-columns: repeat(5, 1fr);
     position: fixed;
     left: 0;
     right: 0;

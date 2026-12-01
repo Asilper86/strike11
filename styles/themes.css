@@ -548,6 +548,264 @@ table.standings tr.user-row .pts-chip {
   flex-shrink: 0;
 }
 
+/* ==================== EVENTOS DE CARRERA Y SALA DE PRENSA ==================== */
+.event-alert-banner {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 11px 14px;
+  margin-bottom: 12px;
+  border-radius: 12px;
+  background: linear-gradient(135deg, rgba(255, 77, 28, 0.24), rgba(20, 16, 18, 0.96));
+  border: 1px solid rgba(255, 77, 28, 0.62);
+  box-shadow: 0 10px 28px rgba(255, 77, 28, 0.18);
+}
+.event-alert-left { min-width: 0; flex: 1; }
+.event-alert-kicker {
+  display: block;
+  font-size: 0.66rem;
+  font-weight: 900;
+  letter-spacing: 0.8px;
+  color: #fde047;
+  text-transform: uppercase;
+  margin-bottom: 2px;
+}
+.event-alert-left strong {
+  display: block;
+  font-size: 0.9rem;
+  line-height: 1.25;
+  color: #ffffff;
+}
+.event-alert-btn { flex-shrink: 0; }
+
+.club-pulse-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 7px;
+}
+.pulse-meter {
+  background: rgba(255, 255, 255, 0.035);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  border-radius: 10px;
+  padding: 7px 8px;
+}
+.pulse-meter-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  font-size: 0.68rem;
+  font-weight: 700;
+  color: var(--muted);
+  margin-bottom: 5px;
+}
+.pulse-meter-head strong {
+  font-family: var(--font-display);
+  font-size: 0.92rem;
+  font-weight: 800;
+}
+.pulse-track {
+  height: 5px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.1);
+  overflow: hidden;
+}
+.pulse-fill {
+  height: 100%;
+  border-radius: 999px;
+  transition: width 0.3s ease;
+}
+
+.active-buffs-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.buff-chip {
+  font-size: 0.68rem;
+  font-weight: 800;
+  padding: 4px 9px;
+  border-radius: 999px;
+  background: rgba(250, 204, 21, 0.14);
+  border: 1px solid rgba(250, 204, 21, 0.42);
+  color: #fde047;
+}
+
+.adaptive-buff-note {
+  font-size: 0.69rem;
+  font-weight: 800;
+  color: #fde047;
+  padding-top: 2px;
+}
+
+/* TAB SALA DE PRENSA */
+.press-tab-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+  margin-bottom: 12px;
+}
+.press-pending-card {
+  background: linear-gradient(145deg, rgba(255, 77, 28, 0.18), rgba(16, 15, 20, 0.96));
+  border: 1px solid rgba(255, 77, 28, 0.55);
+  border-radius: 12px;
+  padding: 13px;
+  margin-bottom: 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.press-pending-meta {
+  font-size: 0.68rem;
+  font-weight: 900;
+  color: #fde047;
+  text-transform: uppercase;
+  letter-spacing: 0.6px;
+}
+.press-pending-card strong { font-size: 0.96rem; color: #ffffff; }
+.press-pending-card p { font-size: 0.8rem; color: var(--muted); line-height: 1.4; }
+.press-pending-card button { align-self: flex-start; margin-top: 4px; }
+
+.press-feed-list {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 9px;
+}
+.news-card {
+  background: rgba(255, 255, 255, 0.035);
+  border: 1px solid rgba(255, 255, 255, 0.09);
+  border-left: 3px solid #ff4d1c;
+  border-radius: 11px;
+  padding: 11px 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+.news-card-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+}
+.news-tag {
+  font-size: 0.66rem;
+  font-weight: 900;
+  text-transform: uppercase;
+  letter-spacing: 0.6px;
+  color: #ff6a2b;
+}
+.news-stamp {
+  font-size: 0.66rem;
+  font-weight: 700;
+  color: var(--muted);
+}
+.news-card h4 {
+  font-size: 0.88rem;
+  font-weight: 800;
+  color: #ffffff;
+  line-height: 1.28;
+}
+.news-card p {
+  font-size: 0.76rem;
+  color: var(--muted);
+  line-height: 1.4;
+}
+.news-impact {
+  margin-top: 2px;
+  font-size: 0.68rem;
+  font-weight: 800;
+  color: #fde047;
+}
+
+/* MODAL DE EVENTO INTERACTIVO */
+.event-modal-box {
+  text-align: left;
+  max-width: 580px;
+}
+.event-modal-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 10px;
+  border-radius: 999px;
+  background: rgba(255, 77, 28, 0.2);
+  border: 1px solid rgba(255, 77, 28, 0.52);
+  color: #fde047;
+  font-size: 0.68rem;
+  font-weight: 900;
+  letter-spacing: 0.7px;
+  text-transform: uppercase;
+  margin-bottom: 6px;
+}
+.event-modal-source {
+  font-size: 0.74rem;
+  font-weight: 700;
+  color: var(--muted);
+  margin-bottom: 6px;
+}
+.event-choices-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-top: 6px;
+}
+.event-choice-btn {
+  width: 100%;
+  text-align: left;
+  background: rgba(255, 255, 255, 0.045);
+  border: 1.5px solid rgba(255, 255, 255, 0.13);
+  border-radius: 12px;
+  padding: 11px 13px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.event-choice-btn:hover {
+  transform: translateY(-1px);
+  background: rgba(255, 77, 28, 0.14);
+  border-color: #ff4d1c;
+}
+.event-choice-btn.tone-fire { border-left: 4px solid #ff4d1c; }
+.event-choice-btn.tone-blue { border-left: 4px solid #38bdf8; }
+.event-choice-btn.tone-gold { border-left: 4px solid #facc15; }
+.event-choice-quote {
+  font-size: 0.87rem;
+  font-weight: 800;
+  color: #ffffff;
+  line-height: 1.3;
+}
+.event-choice-hint {
+  font-size: 0.72rem;
+  font-weight: 700;
+  color: #fde047;
+}
+
+.mob-nav-btn { position: relative; }
+.mob-nav-btn.has-unread::after {
+  content: "";
+  position: absolute;
+  top: 6px;
+  right: calc(50% - 14px);
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: #ff4d1c;
+  box-shadow: 0 0 8px #ff4d1c;
+}
+
+@media (max-width: 760px) {
+  .press-feed-list { grid-template-columns: 1fr; }
+  .event-alert-banner { flex-direction: column; align-items: stretch; }
+  .event-alert-btn { width: 100%; }
+}
+
+@media (max-width: 480px) {
+  .mob-nav-btn { font-size: 0.63rem; }
+  .pulse-meter-head { font-size: 0.64rem; }
+}
+
 /* ==================== MODO PARTIDO (ESTADIO PURO) ==================== */
 body.in-match {
   background: #040711 !important;
