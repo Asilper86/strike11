@@ -42,13 +42,16 @@ import {
 } from '../career/CareerEvents.js';
 import { createShieldSVG } from './Shields.js';
 import { badgeService } from './BadgeService.js';
+import { cloudService } from './CloudService.js';
 import {
   validateCareer,
   autoSaveCareer,
   loadAutoCareer,
   readSlot,
   writeSlot,
-  deleteSlot
+  deleteSlot,
+  syncCloudSaves,
+  clearLocalSavesForAccountSwitch
 } from './Storage.js';
 
 const $ = id => document.getElementById(id);
@@ -79,6 +82,7 @@ export class UIController {
       quickTheme: 'auto',
       quickDiff: 'pro',
       quickMobileSide: 'p1',
+      authMode: 'login',
       activeMatchContext: null
     };
 
@@ -95,8 +99,125 @@ export class UIController {
     badgeService.startBackgroundSync();
     this.updateSoundButtons();
     this.bindEvents();
+    cloudService.subscribe(() => this.updateCloudAccountUI());
     this.state.career = loadAutoCareer();
+    this.updateCloudAccountUI();
     this.renderHome();
+    this.initCloudSession();
+  }
+
+  async initCloudSession() {
+    const res = await cloudService.initFromUrlOrStorage();
+    this.updateCloudAccountUI();
+    if (cloudService.isLoggedIn()) {
+      await this.performCloudSync(Boolean(res?.restoredFromHash));
+      if (res?.restoredFromHash) {
+        this.showToast('☁️ ¡Email confirmado! Sesión iniciada y sincronizada.');
+      }
+    }
+  }
+
+  async performCloudSync(notifyUser = false) {
+    if (!cloudService.isLoggedIn()) return;
+    const res = await syncCloudSaves();
+    this.updateCloudAccountUI();
+    if (res.synced) {
+      if (res.autoCareer) {
+        this.state.career = res.autoCareer;
+      }
+      const homeActive = $('view-home').classList.contains('active');
+      const hubActive = $('view-career-hub').classList.contains('active');
+      if (homeActive) this.renderHome();
+      else if (hubActive && this.state.career) this.renderCareerHub();
+      if ($('modal-saves').classList.contains('open')) this.renderSaveSlots();
+
+      if (notifyUser) {
+        this.showToast(
+          res.updatedAuto
+            ? '☁️ Partida sincronizada desde tu cuenta en la nube'
+            : res.uploadedLocal
+              ? '☁️ Tu partida local se ha subido a tu cuenta'
+              : '☁️ Cuenta sincronizada al día'
+        );
+      }
+    } else if (notifyUser) {
+      this.showToast('⚠️ No se pudo sincronizar ahora. Inténtalo más tarde.');
+    }
+  }
+
+  updateCloudAccountUI() {
+    const st = cloudService.getStatus();
+    const accBtn = $('btn-account');
+    const accIco = $('account-btn-ico');
+    const accLbl = $('account-btn-lbl');
+    const homeStrip = $('home-cloud-strip');
+    const homeTxt = $('home-cloud-text');
+    const homeBtn = $('btn-home-account');
+
+    if (st.loggedIn && st.user) {
+      const shortName = st.user.displayName.slice(0, 14);
+      accBtn?.classList.add('logged-in');
+      if (accIco) accIco.textContent = st.syncState === 'syncing' ? '🔄' : '☁️';
+      if (accLbl) accLbl.textContent = shortName;
+
+      homeStrip?.classList.add('connected');
+      if (homeTxt) {
+        const syncLbl = st.syncState === 'syncing'
+          ? 'Sincronizando...'
+          : st.syncState === 'error'
+            ? 'Modo local (reintentará al conectar)'
+            : 'Partidas sincronizadas en todos tus dispositivos';
+        homeTxt.textContent = `☁️ ${st.user.displayName} · ${syncLbl}`;
+      }
+      if (homeBtn) homeBtn.textContent = '👤 Cuenta';
+
+      // Actualizar panel interno del modal de cuenta si está abierto
+      const initials = st.user.displayName.slice(0, 2).toUpperCase() || 'S11';
+      if ($('auth-avatar')) $('auth-avatar').textContent = initials;
+      if ($('auth-user-name')) $('auth-user-name').textContent = st.user.displayName;
+      if ($('auth-user-email')) $('auth-user-email').textContent = st.user.email;
+      if ($('auth-sync-pill')) {
+        $('auth-sync-pill').textContent = st.syncState === 'syncing'
+          ? '🔄 Sincronizando con la nube...'
+          : st.lastSyncedAt
+            ? `☁️ Sincronizado · ${this.formatDateShort(st.lastSyncedAt)}`
+            : '☁️ Nube conectada';
+      }
+    } else {
+      accBtn?.classList.remove('logged-in');
+      if (accIco) accIco.textContent = '👤';
+      if (accLbl) accLbl.textContent = 'Entrar';
+
+      homeStrip?.classList.remove('connected');
+      if (homeTxt) homeTxt.textContent = '☁️ Inicia sesión para guardar y continuar tus partidas en todos tus dispositivos';
+      if (homeBtn) homeBtn.textContent = '👤 Entrar';
+    }
+  }
+
+  setAuthMode(mode) {
+    this.state.authMode = mode;
+    $('auth-mode-tabs').querySelectorAll('button').forEach(b => {
+      b.classList.toggle('active', b.dataset.mode === mode);
+    });
+    const isSignup = mode === 'signup';
+    $('auth-name-group').style.display = isSignup ? 'flex' : 'none';
+    $('auth-password').setAttribute('autocomplete', isSignup ? 'new-password' : 'current-password');
+    $('btn-auth-submit').textContent = isSignup ? '🔥 Crear Cuenta Gratis' : '🔥 Entrar y Sincronizar';
+    const fb = $('auth-feedback');
+    fb.style.display = 'none';
+    fb.textContent = '';
+  }
+
+  openAuthModal(preferredMode = 'login') {
+    const logged = cloudService.isLoggedIn();
+    $('auth-guest-panel').style.display = logged ? 'none' : 'block';
+    $('auth-user-panel').style.display = logged ? 'block' : 'none';
+    if (!logged) {
+      this.setAuthMode(preferredMode);
+      $('auth-password').value = '';
+    }
+    this.updateCloudAccountUI();
+    $('modal-auth').classList.add('open');
   }
 
   renderAdaptiveStripHTML(userTeam, rivalTeam, difficultyId, opts = {}) {
@@ -1132,6 +1253,27 @@ export class UIController {
   }
 
   renderSaveSlots() {
+    const cloudBar = $('saves-cloud-status');
+    if (cloudBar) {
+      if (cloudService.isLoggedIn()) {
+        const u = cloudService.getUser();
+        cloudBar.className = 'saves-cloud-bar connected';
+        cloudBar.innerHTML = `
+          <span>☁️ Nube activa (${u.email})</span>
+          <button type="button" class="btn-ghost btn-compact" id="btn-saves-sync">🔄 Sincronizar</button>`;
+        $('btn-saves-sync').onclick = () => this.performCloudSync(true);
+      } else {
+        cloudBar.className = 'saves-cloud-bar';
+        cloudBar.innerHTML = `
+          <span>📱 Solo en este dispositivo</span>
+          <button type="button" class="btn-primary btn-compact" id="btn-saves-login">☁️ Entrar</button>`;
+        $('btn-saves-login').onclick = () => {
+          $('modal-saves').classList.remove('open');
+          this.openAuthModal('login');
+        };
+      }
+    }
+
     const list = $('save-slots-list');
     let html = '';
     for (let i = 1; i <= 3; i++) {
@@ -1231,6 +1373,82 @@ export class UIController {
     };
 
     $('btn-nav-career').onclick = () => this.renderCareerHub();
+    $('btn-account').onclick = () => { audio.playClick(560); this.openAuthModal('login'); };
+    $('btn-home-account').onclick = () => { audio.playClick(560); this.openAuthModal('login'); };
+    $('btn-close-auth-guest').onclick = () => $('modal-auth').classList.remove('open');
+    $('btn-close-auth-user').onclick = () => $('modal-auth').classList.remove('open');
+
+    $('auth-mode-tabs').querySelectorAll('button').forEach(b => {
+      b.onclick = () => { audio.playClick(520); this.setAuthMode(b.dataset.mode); };
+    });
+
+    $('auth-form').onsubmit = async e => {
+      e.preventDefault();
+      const email = $('auth-email').value.trim();
+      const password = $('auth-password').value;
+      const displayName = $('auth-name').value.trim();
+      const submitBtn = $('btn-auth-submit');
+      const fb = $('auth-feedback');
+
+      fb.style.display = 'none';
+      submitBtn.disabled = true;
+      const origTxt = submitBtn.textContent;
+      submitBtn.textContent = '⏳ Conectando...';
+
+      try {
+        if (this.state.authMode === 'signup') {
+          const res = await cloudService.signUp(email, password, displayName);
+          if (res.needsEmailConfirm) {
+            fb.className = 'auth-feedback ok';
+            fb.textContent = '✅ ¡Cuenta creada! Revisa tu correo (también Spam) y pulsa el enlace de confirmación para entrar.';
+            fb.style.display = 'block';
+          } else {
+            await this.performCloudSync(true);
+            $('modal-auth').classList.remove('open');
+          }
+        } else {
+          await cloudService.signIn(email, password);
+          await this.performCloudSync(true);
+          $('modal-auth').classList.remove('open');
+        }
+      } catch (err) {
+        fb.className = 'auth-feedback err';
+        fb.textContent = err?.message || 'Error al iniciar sesión.';
+        fb.style.display = 'block';
+      } finally {
+        submitBtn.disabled = false;
+        submitBtn.textContent = origTxt;
+      }
+    };
+
+    $('btn-cloud-sync-now').onclick = async () => {
+      audio.playClick(560);
+      await this.performCloudSync(true);
+    };
+    $('btn-auth-open-saves').onclick = () => {
+      $('modal-auth').classList.remove('open');
+      this.openSavesModal();
+    };
+    $('btn-auth-logout').onclick = async () => {
+      audio.playClick(460);
+      await cloudService.signOut();
+      clearLocalSavesForAccountSwitch();
+      this.state.career = null;
+      $('modal-auth').classList.remove('open');
+      this.updateCloudAccountUI();
+      this.renderHome();
+      this.showToast('Sesión cerrada correctamente');
+    };
+
+    window.addEventListener('online', () => {
+      if (cloudService.isLoggedIn()) this.performCloudSync(false);
+    });
+    document.addEventListener('visibilitychange', () => {
+      if (document.visibilityState === 'visible' && cloudService.isLoggedIn() && !this.engine.running) {
+        this.performCloudSync(false);
+      }
+    });
+
     $('btn-open-saves').onclick = () => this.openSavesModal();
     $('btn-home-saves').onclick = () => this.openSavesModal();
     $('btn-hub-saves').onclick = () => this.openSavesModal();

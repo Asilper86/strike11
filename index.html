@@ -30,6 +30,9 @@
       </div>
     </div>
     <div class="topbar-actions">
+      <button class="icon-btn icon-btn-account" id="btn-account" aria-label="Cuenta y guardado en la nube">
+        <span id="account-btn-ico">👤</span><span class="btn-label-sm" id="account-btn-lbl">Entrar</span>
+      </button>
       <button class="icon-btn icon-btn-accent" id="btn-nav-career" style="display:none;">
         <span>🏆</span><span class="btn-label-sm">Carrera</span>
       </button>
@@ -50,6 +53,12 @@
 
   <!-- ==================== INICIO ==================== -->
   <section id="view-home" class="view active">
+    <!-- Barra de cuenta y sincronización en la nube -->
+    <div id="home-cloud-strip" class="cloud-strip">
+      <div class="cloud-strip-text" id="home-cloud-text">☁️ Inicia sesión para sincronizar tus partidas entre móvil y PC</div>
+      <button class="btn-ghost btn-compact" id="btn-home-account">👤 Entrar</button>
+    </div>
+
     <!-- Banner rápido para continuar carrera si existe partida guardada -->
     <div id="saved-career-box" class="saved-banner" style="display:none;">
       <div class="saved-info">
@@ -480,13 +489,71 @@
 <div class="modal-backdrop" id="modal-saves">
   <div class="modal-box">
     <h3>💾 Gestión de Partidas</h3>
-    <p style="margin-bottom:8px;">Tu carrera se autoguarda tras cada partido. Usa las 3 ranuras manuales o exporta/importa un archivo JSON entre móvil y PC.</p>
+    <div id="saves-cloud-status" class="saves-cloud-bar"></div>
+    <p style="margin-bottom:8px;">Tu carrera se autoguarda tras cada partido. Usa las 3 ranuras manuales o exporta/importa un archivo JSON.</p>
     <div class="slots-grid" id="save-slots-list"></div>
     <div class="modal-actions" style="border-top:1px solid var(--border);padding-top:12px;">
       <button class="btn-secondary" id="btn-export-json">⬇ Exportar .JSON</button>
       <button class="btn-ghost" id="btn-import-json">⬆ Importar .JSON</button>
       <input type="file" id="input-import-json" accept="application/json,.json" style="display:none;">
       <button class="btn-ghost" id="btn-close-saves">Cerrar</button>
+    </div>
+  </div>
+</div>
+
+<!-- MODAL CUENTA / LOGIN EN LA NUBE -->
+<div class="modal-backdrop" id="modal-auth">
+  <div class="modal-box auth-modal-box">
+    <div id="auth-guest-panel">
+      <div class="event-modal-badge">☁️ GUARDADO MULTI-DISPOSITIVO</div>
+      <h3>Cuenta STRIKE11</h3>
+      <p style="margin-bottom:12px;">Inicia sesión con tu email y contraseña para sincronizar tu Modo Carrera y tus 3 ranuras en móvil, PC y tablet.</p>
+
+      <div class="segmented segmented-full" id="auth-mode-tabs" style="margin-bottom:14px;">
+        <button type="button" class="active" data-mode="login">Iniciar Sesión</button>
+        <button type="button" data-mode="signup">Crear Cuenta</button>
+      </div>
+
+      <form id="auth-form" class="auth-form">
+        <div class="auth-field" id="auth-name-group" style="display:none;">
+          <label class="field-label" for="auth-name">Nombre de mánager (opcional)</label>
+          <input type="text" id="auth-name" placeholder="Ej: Míster Alex" maxlength="28" autocomplete="name">
+        </div>
+        <div class="auth-field">
+          <label class="field-label" for="auth-email">Email</label>
+          <input type="email" id="auth-email" placeholder="tu@email.com" required autocomplete="email">
+        </div>
+        <div class="auth-field">
+          <label class="field-label" for="auth-password">Contraseña</label>
+          <input type="password" id="auth-password" placeholder="Mínimo 6 caracteres" required minlength="6" autocomplete="current-password">
+        </div>
+        <div id="auth-feedback" class="auth-feedback" style="display:none;"></div>
+        <button type="submit" class="btn-primary" id="btn-auth-submit" style="width:100%;">🔥 Entrar y Sincronizar</button>
+      </form>
+
+      <div class="modal-actions">
+        <button type="button" class="btn-ghost btn-compact" id="btn-close-auth-guest">Seguir como invitado</button>
+      </div>
+    </div>
+
+    <div id="auth-user-panel" style="display:none;">
+      <div class="auth-profile-head">
+        <div class="auth-avatar" id="auth-avatar">S11</div>
+        <div class="auth-profile-meta">
+          <strong id="auth-user-name">Mánager</strong>
+          <small id="auth-user-email">usuario@email.com</small>
+          <span class="auth-sync-pill" id="auth-sync-pill">☁️ Sincronizado en la nube</span>
+        </div>
+      </div>
+      <p style="margin-bottom:10px;">Todas tus jornadas, eventos de prensa y ranuras se guardan automáticamente en tu cuenta.</p>
+      <div class="auth-account-actions">
+        <button type="button" class="btn-primary" id="btn-cloud-sync-now">🔄 Sincronizar ahora</button>
+        <button type="button" class="btn-secondary" id="btn-auth-open-saves">💾 Ver mis ranuras</button>
+        <button type="button" class="btn-danger" id="btn-auth-logout">🚪 Cerrar Sesión</button>
+      </div>
+      <div class="modal-actions">
+        <button type="button" class="btn-ghost btn-compact" id="btn-close-auth-user">Cerrar</button>
+      </div>
     </div>
   </div>
 </div>
