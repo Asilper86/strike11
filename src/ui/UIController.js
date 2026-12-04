@@ -90,6 +90,10 @@ import {
   generateContextualCareerEvent,
   resolveCareerEventChoice
 } from '../career/CareerEvents.js';
+import {
+  resolveMatchKits,
+  renderMiniKitSVG
+} from '../data/kits.js';
 import { createShieldSVG } from './Shields.js';
 import { badgeService } from './BadgeService.js';
 import { cloudService } from './CloudService.js';
@@ -140,6 +144,7 @@ export class UIController {
       quickCpuId: 'mci',
       quickTheme: 'auto',
       quickDiff: 'pro',
+      quickUserSide: 'home',
       quickMobileSide: 'p1',
       // Survival mode ("Rey de los 11 Metros")
       survivalLeague: 'laliga',
@@ -641,6 +646,7 @@ export class UIController {
     const renderMatchup = (home, away) => {
       const hEff = getEffectiveClub(c, home.id) || home;
       const aEff = getEffectiveClub(c, away.id) || away;
+      const { homeKit, awayKit } = resolveMatchKits(hEff, aEff);
       const derby = findDerbyInfo(hEff.id, aEff.id);
       const derbyHtml = derby ? `<div style="grid-column:1/-1;text-align:center;"><span class="derby-callout-chip">${derby.badge}</span></div>` : '';
       return `
@@ -649,12 +655,14 @@ export class UIController {
         <div class="matchup-crest-ring">${createShieldSVG(hEff, 42)}</div>
         <strong>${hEff.name}</strong>
         <span>${hEff.id === c.userTeamId ? 'Local (Tú)' : 'Local'} · ★${hEff.rating}</span>
+        <span class="kit-tag-inline">${renderMiniKitSVG(homeKit, 16)} 1ª Eq.</span>
       </div>
       <div class="vs-pill">VS</div>
       <div class="matchup-team">
         <div class="matchup-crest-ring">${createShieldSVG(aEff, 42)}</div>
         <strong>${aEff.name}</strong>
         <span>${aEff.id === c.userTeamId ? 'Visitante (Tú)' : 'Visitante'} · ★${aEff.rating}</span>
+        <span class="kit-tag-inline is-away">${renderMiniKitSVG(awayKit, 16)} 2ª Eq.</span>
       </div>`;
     };
 
@@ -1592,6 +1600,7 @@ export class UIController {
     if (pending) {
       const h = TEAM_MAP[pending.match.home];
       const a = TEAM_MAP[pending.match.away];
+      const { homeKit, awayKit } = resolveMatchKits(h, a);
       const userSide = pending.match.home === cup.userTeamId ? 'home' : 'away';
       const rival = userSide === 'home' ? a : h;
       $('euro-cup-stage-badge').textContent = pending.groupName
@@ -1602,12 +1611,14 @@ export class UIController {
           <div class="matchup-crest-ring">${createShieldSVG(h, 42)}</div>
           <strong>${h.name}</strong>
           <span>${h.id === cup.userTeamId ? 'Local (Tú)' : 'Local'} · ★${h.rating}</span>
+          <span class="kit-tag-inline">${renderMiniKitSVG(homeKit, 16)} 1ª Eq.</span>
         </div>
         <div class="vs-pill">VS</div>
         <div class="matchup-team">
           <div class="matchup-crest-ring">${createShieldSVG(a, 42)}</div>
           <strong>${a.name}</strong>
           <span>${a.id === cup.userTeamId ? 'Visitante (Tú)' : 'Visitante'} · ★${a.rating}</span>
+          <span class="kit-tag-inline is-away">${renderMiniKitSVG(awayKit, 16)} 2ª Eq.</span>
         </div>`;
       stadiumEl.textContent = h.stadium ? `🏟️ ${h.stadium}${pending.isKnockout ? ' · Muerte súbita' : ''}` : '';
       adaptiveEl.style.display = 'flex';
@@ -1735,12 +1746,28 @@ export class UIController {
   renderHistoryTab() {
     const c = this.state.career;
     const box = $('history-content');
+    const ms = c.managerStats || { played: 0, wins: 0, goals: 0, saves: 0, bestKmh: 0 };
+    const winRate = ms.played > 0 ? Math.round((ms.wins / ms.played) * 100) : 0;
+    const totalTrophies = c.history.reduce((acc, h) => acc + (h.trophies?.length || 0), 0) + (c.seasonSupercupTrophies?.length || 0);
+    const statsHtml = `
+      <div class="manager-stats-card">
+        <div class="field-label" style="margin:0;">📊 Estadísticas de tu Carrera de Mánager</div>
+        <div class="manager-stats-grid">
+          <div class="stat-pill"><strong>${ms.played}</strong><span>Partidos</span></div>
+          <div class="stat-pill"><strong>${winRate}%</strong><span>Victorias</span></div>
+          <div class="stat-pill"><strong>${ms.goals}</strong><span>Goles</span></div>
+          <div class="stat-pill"><strong>${ms.saves}</strong><span>Paradas</span></div>
+          <div class="stat-pill"><strong>${ms.bestKmh > 0 ? ms.bestKmh : '--'}</strong><span>km/h Máx</span></div>
+          <div class="stat-pill"><strong style="color:#facc15;">${totalTrophies}</strong><span>Títulos</span></div>
+        </div>
+      </div>`;
+
     if (!c.history.length) {
-      box.innerHTML = `<p style="color:var(--muted);text-align:center;padding:24px 8px;font-size:0.86rem;line-height:1.5;">Aún no has completado ninguna temporada. Aquí aparecerán los campeones de las 5 Grandes Ligas, Champions, Europa, Conference, ascensos y tus trofeos al cerrar el curso ${formatSeasonLabel(c.seasonYear)}.</p>`;
+      box.innerHTML = statsHtml + `<p style="color:var(--muted);text-align:center;padding:18px 8px;font-size:0.86rem;line-height:1.5;">Aún no has completado ninguna temporada. Aquí aparecerán los campeones de las 5 Grandes Ligas, Champions, Europa, Conference, ascensos y tus trofeos al cerrar el curso ${formatSeasonLabel(c.seasonYear)}.</p>`;
       return;
     }
 
-    box.innerHTML = `<div class="history-grid">` + c.history.map(h => {
+    box.innerHTML = statsHtml + `<div class="history-grid">` + c.history.map(h => {
       const u = TEAM_MAP[h.userTeamId];
       const lg = LEAGUES[h.userLeague];
       const trophyText = h.trophies && h.trophies.length ? '🏆 ' + h.trophies.join(' · ') : h.userOutcome;
@@ -1902,17 +1929,31 @@ export class UIController {
     renderCol(st.quickCpuLeague, st.quickCpuId, 'quick-cpu-grid', id => { st.quickCpuId = id; });
 
     const ok = p1 && cpu && p1.id !== cpu.id;
+    const isAwayQuick = st.quickUserSide === 'away';
+    const swapBtn = $('btn-quick-swap-side');
+    if (swapBtn) {
+      swapBtn.textContent = isAwayQuick
+        ? '✈️ Juegas Fuera (2ª Equipación) · Cambiar 🔄'
+        : '🏟️ Juegas en Casa (1ª Equipación) · Cambiar 🔄';
+    }
     $('btn-start-quick-match').disabled = !ok;
-    $('quick-matchup-preview').innerHTML = ok
-      ? `${createShieldSVG(p1, 24)} <span class="selected-preview-text">${p1.abbr} (★${p1.rating}) vs ${cpu.abbr} (★${cpu.rating})</span> ${createShieldSVG(cpu, 24)}`
-      : 'Elige dos clubes distintos';
+    if (ok) {
+      const homeClub = isAwayQuick ? cpu : p1;
+      const awayClub = isAwayQuick ? p1 : cpu;
+      const { homeKit, awayKit } = resolveMatchKits(homeClub, awayClub);
+      const p1Kit = isAwayQuick ? awayKit : homeKit;
+      const cpuKit = isAwayQuick ? homeKit : awayKit;
+      $('quick-matchup-preview').innerHTML = `${createShieldSVG(p1, 22)}${renderMiniKitSVG(p1Kit, 18)} <span class="selected-preview-text">${p1.abbr} vs ${cpu.abbr}</span> ${renderMiniKitSVG(cpuKit, 18)}${createShieldSVG(cpu, 22)}`;
+    } else {
+      $('quick-matchup-preview').textContent = 'Elige dos clubes distintos';
+    }
 
     const quickStrip = $('quick-adaptive-strip');
     if (ok && quickStrip) {
       const theme = st.quickTheme === 'auto' ? (LEAGUES[p1.league] ? p1.league : 'ucl') : st.quickTheme;
       quickStrip.style.display = 'flex';
       quickStrip.innerHTML = this.renderAdaptiveStripHTML(p1, cpu, st.quickDiff, {
-        isKnockout: true, isAway: false, competitionTheme: theme
+        isKnockout: true, isAway: isAwayQuick, competitionTheme: theme
       });
     } else if (quickStrip) {
       quickStrip.style.display = 'none';
@@ -2022,6 +2063,36 @@ export class UIController {
           <strong style="color:${prof?.challengeColor || 'var(--accent)'};">${prof ? prof.challengeLabel : st.sweetSpotHits}</strong>
           <span>Nivel Rival</span>
         </div>`;
+
+      const hlEl = $('end-match-highlights');
+      if (hlEl) {
+        const chips = [];
+        if (st.panenkaGoals > 0) chips.push(`🎩 ${st.panenkaGoals} Panenka`);
+        if (st.paradinhaGoals > 0) chips.push(`🕺 ${st.paradinhaGoals} Paradinha`);
+        if (st.topCorners > 0) chips.push(`🎯 ${st.topCorners} Escuadra`);
+        if (st.userSaves >= 2) chips.push(`🧤 ${st.userSaves} Paradones`);
+        if (result.derbyInfo) chips.push(result.derbyInfo.badge);
+        if (chips.length) {
+          hlEl.style.display = 'flex';
+          hlEl.innerHTML = chips.map(t => `<span class="highlight-chip">${t}</span>`).join('');
+        } else {
+          hlEl.style.display = 'none';
+          hlEl.innerHTML = '';
+        }
+      }
+    }
+
+    // Actualizar estadísticas globales de mánager si es partido de Modo Carrera
+    if (ctx.source?.startsWith('career_') && this.state.career) {
+      const c = this.state.career;
+      if (!c.managerStats) c.managerStats = { played: 0, wins: 0, goals: 0, saves: 0, bestKmh: 0 };
+      c.managerStats.played++;
+      if (uGoals > cGoals) c.managerStats.wins++;
+      c.managerStats.goals += uGoals;
+      c.managerStats.saves += (result.stats?.userSaves || 0);
+      if ((result.stats?.maxShotKmh || 0) > c.managerStats.bestKmh) {
+        c.managerStats.bestKmh = result.stats.maxShotKmh;
+      }
     }
 
     const resList = $('end-round-results');
@@ -3021,9 +3092,17 @@ export class UIController {
         this.renderQuickSetup();
       };
     });
+    $('btn-quick-swap-side').onclick = () => {
+      audio.playClick(560);
+      this.state.quickUserSide = this.state.quickUserSide === 'home' ? 'away' : 'home';
+      this.renderQuickSetup();
+    };
     $('btn-start-quick-match').onclick = () => {
-      const home = TEAM_MAP[this.state.quickP1Id];
-      const away = TEAM_MAP[this.state.quickCpuId];
+      const p1 = TEAM_MAP[this.state.quickP1Id];
+      const cpu = TEAM_MAP[this.state.quickCpuId];
+      const isAway = this.state.quickUserSide === 'away';
+      const home = isAway ? cpu : p1;
+      const away = isAway ? p1 : cpu;
       const theme = this.state.quickTheme === 'auto'
         ? (LEAGUES[home.league] ? home.league : 'ucl')
         : this.state.quickTheme;
@@ -3035,12 +3114,21 @@ export class UIController {
         mode: 'quick',
         homeTeam: home,
         awayTeam: away,
-        userSide: 'home',
+        userSide: isAway ? 'away' : 'home',
         competitionTheme: theme,
         matchLabel: `${lbl} · Partido Rápido`,
         difficulty: this.state.quickDiff
       });
     };
+
+    // Cerrar modales con tecla Escape
+    window.addEventListener('keydown', e => {
+      if (e.key === 'Escape') {
+        ['modal-saves', 'modal-auth', 'modal-club-upgrades', 'modal-achievements', 'modal-confirm'].forEach(id => {
+          $(id)?.classList.remove('open');
+        });
+      }
+    });
 
     // Match screen controls
     $('shot-style-pad').querySelectorAll('button').forEach(b => {

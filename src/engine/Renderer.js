@@ -1383,7 +1383,7 @@ export class MatchRenderer {
     const shirtNums = ['9', '10', '7', '11', '8', '19', '6', '4'];
     const activeSpec = e.isUserShooting() ? e.getCurrentSpecialist() : null;
     const numTxt = activeSpec ? activeSpec.number : shirtNums[takerIdx % shirtNums.length];
-    const lightPrimary = ['#ffffff', '#facc15', '#fde100', '#7dd3fc', '#fff200', '#fbee23'].includes(team.primary);
+    const lightPrimary = ['#ffffff', '#f8fafc', '#fef3c7', '#fef9c3', '#facc15', '#fde100', '#7dd3fc', '#fff200', '#fbee23'].includes((team.primary || '').toLowerCase());
     ctx.font = `900 ${Math.max(10, Math.round(15.5 * s))}px system-ui`;
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
@@ -1561,25 +1561,47 @@ export class MatchRenderer {
     const sMin = prof?.sweetMin ?? 0.6;
     const sMax = prof?.sweetMax ?? 0.84;
 
-    const panelW = Math.min(450, w - 20);
+    const panelW = Math.min(450, w - 16);
     const panelX = (w - panelW) * 0.5;
-    const panelY = h - 82;
+    const isNarrow = w < 460;
+    const panelY = h - (isNarrow ? 76 : 82);
 
     ctx.save();
+    // Píldora del especialista encima del panel de disparo (sin solaparse jamás en móvil)
+    const spec = e.getCurrentSpecialist();
+    if (spec) {
+      const spTxt = `#${spec.number} ${spec.name} · ${spec.trait.icon} ${spec.trait.label}`;
+      ctx.font = `800 ${isNarrow ? 9.5 : 10.5}px system-ui`;
+      const spW = Math.min(panelW, ctx.measureText(spTxt).width + 20);
+      const spX = (w - spW) * 0.5;
+      const spY = panelY - 24;
+      ctx.fillStyle = 'rgba(5, 10, 24, 0.88)';
+      ctx.strokeStyle = 'rgba(250, 204, 21, 0.52)';
+      ctx.lineWidth = 1.2;
+      ctx.beginPath();
+      ctx.roundRect(spX, spY, spW, 20, 99);
+      ctx.fill();
+      ctx.stroke();
+      ctx.fillStyle = '#fde047';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText(spTxt, w * 0.5, spY + 10.5);
+    }
+
     ctx.fillStyle = 'rgba(5, 10, 24, 0.92)';
     ctx.strokeStyle = 'rgba(255, 255, 255, 0.22)';
     ctx.lineWidth = 1.5;
     ctx.beginPath();
-    ctx.roundRect(panelX, panelY, panelW, 70, 15);
+    ctx.roundRect(panelX, panelY, panelW, isNarrow ? 66 : 70, 15);
     ctx.fill();
     ctx.stroke();
 
-    const barX = panelX + 16;
-    const barW = panelW - 32;
-    const barY = panelY + 37;
-    const barH = 19;
+    const barX = panelX + 14;
+    const barW = panelW - 28;
+    const barY = panelY + (isNarrow ? 34 : 37);
+    const barH = isNarrow ? 18 : 19;
 
-    ctx.font = '800 11.5px system-ui';
+    ctx.font = `800 ${isNarrow ? 10.2 : 11.5}px system-ui`;
     ctx.fillStyle = '#f8fafc';
     ctx.textAlign = 'left';
     ctx.textBaseline = 'alphabetic';
@@ -1588,29 +1610,19 @@ export class MatchRenderer {
     for (let st = 0; st < 3; st++) {
       ctx.fillStyle = st < e.shootStep ? '#22c55e' : st === e.shootStep ? '#facc15' : 'rgba(255,255,255,0.22)';
       ctx.beginPath();
-      ctx.arc(panelX + panelW - 42 + st * 13, panelY + 17, 4, 0, Math.PI * 2);
+      ctx.arc(panelX + panelW - 40 + st * 12, panelY + 16, 3.8, 0, Math.PI * 2);
       ctx.fill();
     }
 
-    const spec = e.getCurrentSpecialist();
-    if (spec) {
-      ctx.save();
-      ctx.font = '800 9.5px system-ui';
-      ctx.fillStyle = '#fde047';
-      ctx.textAlign = 'right';
-      ctx.fillText(`#${spec.number} ${spec.name} · ${spec.trait.icon} ${spec.trait.label}`, panelX + panelW - 56, panelY + 21);
-      ctx.restore();
-    }
-
     const stylePrefix = e.shotStyle === 'panenka'
-      ? '🎩 PANENKA · '
+      ? '🎩 '
       : e.shotStyle === 'paradinha'
-        ? '🕺 PARADINHA · '
+        ? '🕺 '
         : '';
 
     if (e.shootStep === 0) {
       ctx.fillStyle = '#f8fafc';
-      ctx.fillText(`${stylePrefix}1/3 · DIRECCIÓN (Izq — Centro — Der)`, barX, panelY + 22);
+      ctx.fillText(isNarrow ? `${stylePrefix}1/3 · DIRECCIÓN` : `${stylePrefix}1/3 · DIRECCIÓN (Izq — Centro — Der)`, barX, panelY + 21);
       const g = ctx.createLinearGradient(barX, 0, barX + barW, 0);
       g.addColorStop(0, '#ef4444');
       g.addColorStop(0.14, '#22c55e');
@@ -1711,29 +1723,35 @@ export class MatchRenderer {
   drawBroadcastTag(ctx, w, h, theme) {
     if (!this.e.matchLabel) return;
     ctx.save();
-    const padX = 10;
-    ctx.font = '800 10px system-ui';
-    const txt = this.e.matchLabel.toUpperCase();
+    const isNarrow = w < 480;
+    const padX = isNarrow ? 7 : 10;
+    ctx.font = `800 ${isNarrow ? 8.8 : 10}px system-ui`;
+    let txt = this.e.matchLabel.toUpperCase();
+    const maxTxtW = isNarrow ? w * 0.40 : w * 0.46;
+    while (txt.length > 8 && ctx.measureText(txt).width > maxTxtW) {
+      txt = txt.slice(0, -3) + '…';
+    }
     const tw = ctx.measureText(txt).width;
-    const bx = 10;
-    const by = 10;
-    ctx.fillStyle = 'rgba(5, 10, 24, 0.8)';
+    const bx = 8;
+    const by = 8;
+    const bh = isNarrow ? 20 : 23;
+    ctx.fillStyle = 'rgba(5, 10, 24, 0.82)';
     ctx.strokeStyle = theme.accent;
     ctx.lineWidth = 1.2;
     ctx.beginPath();
-    ctx.roundRect(bx, by, tw + padX * 2 + 10, 23, 8);
+    ctx.roundRect(bx, by, tw + padX * 2 + 10, bh, 8);
     ctx.fill();
     ctx.stroke();
 
     ctx.fillStyle = theme.accent;
     ctx.beginPath();
-    ctx.arc(bx + 10, by + 11.5, 3.3, 0, Math.PI * 2);
+    ctx.arc(bx + 9, by + bh * 0.5, 3, 0, Math.PI * 2);
     ctx.fill();
 
     ctx.fillStyle = '#f8fafc';
     ctx.textAlign = 'left';
     ctx.textBaseline = 'middle';
-    ctx.fillText(txt, bx + 19, by + 12);
+    ctx.fillText(txt, bx + 17, by + bh * 0.52);
     ctx.restore();
   }
 
@@ -1784,8 +1802,8 @@ export class MatchRenderer {
     }
     const bw = Math.min(maxW, ctx.measureText(txt).width + 24);
     const bx = (w - bw) * 0.5;
-    // Colocar justo encima del panel de disparo si está activo, o abajo si no
-    const by = this.e.phase === 'user_shoot_aim' ? h - 110 : h - 34;
+    // Colocar limpiamente encima del panel de disparo + píldora de especialista si está activo
+    const by = this.e.phase === 'user_shoot_aim' ? (w < 460 ? h - 126 : h - 134) : h - 32;
 
     ctx.fillStyle = 'rgba(6, 10, 22, 0.84)';
     ctx.strokeStyle = 'rgba(255, 77, 28, 0.55)';
@@ -1835,25 +1853,32 @@ export class MatchRenderer {
     const tel = this.e.telemetry;
     if (!tel || tel.timer <= 0) return;
     ctx.save();
+    const isNarrow = w < 480;
     const alpha = Math.min(1, tel.timer * 2.4);
     ctx.globalAlpha = alpha;
-    ctx.font = '900 10.5px system-ui';
-    const tw = ctx.measureText(tel.text).width;
-    const bw = tw + 20;
-    const bx = w - bw - 10;
-    const by = 10;
+    ctx.font = `900 ${isNarrow ? 9 : 10.5}px system-ui`;
+    let txt = tel.text;
+    const maxW = isNarrow ? w * 0.46 : w * 0.5;
+    while (txt.length > 8 && ctx.measureText(txt).width > maxW - 18) {
+      txt = txt.slice(0, -3) + '…';
+    }
+    const tw = ctx.measureText(txt).width;
+    const bw = tw + (isNarrow ? 14 : 20);
+    const bh = isNarrow ? 21 : 24;
+    const bx = w - bw - 8;
+    const by = 8;
     ctx.fillStyle = 'rgba(5, 10, 24, 0.88)';
     ctx.strokeStyle = tel.accent;
     ctx.lineWidth = 1.4;
     ctx.beginPath();
-    ctx.roundRect(bx, by, bw, 24, 8);
+    ctx.roundRect(bx, by, bw, bh, 8);
     ctx.fill();
     ctx.stroke();
 
     ctx.fillStyle = '#ffffff';
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
-    ctx.fillText(tel.text, bx + bw * 0.5, by + 12.5);
+    ctx.fillText(txt, bx + bw * 0.5, by + bh * 0.52);
     ctx.restore();
   }
 

@@ -126,17 +126,47 @@
 }
 
 @media (max-width: 640px) {
+  .match-hud {
+    padding: 6px 8px;
+    gap: 6px;
+  }
+  .hud-team-line { gap: 4px; }
+  .hud-abbr { font-size: 0.82rem; }
+  .hud-rating-tag { font-size: 0.64rem; padding: 1px 4px; }
+  .kick-dot { width: 9px; height: 9px; }
+  .hud-dots { gap: 3px; }
   .match-controls-bar {
     flex-direction: column;
     align-items: stretch;
-    padding: 8px;
-    gap: 7px;
+    padding: 7px 8px;
+    gap: 6px;
   }
-  .turn-hint { text-align: center; font-size: 0.79rem; }
-  .match-btn-group { width: 100%; }
-  .shoot-action-btn { flex: 1; min-height: 54px; font-size: 0.98rem; }
-  .dive-pad { flex: 1; }
-  .dive-btn { min-height: 54px; padding: 8px 6px; font-size: 0.84rem; }
+  .turn-hint { text-align: center; font-size: 0.76rem; }
+  .match-btn-group {
+    width: 100%;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    gap: 6px;
+  }
+  .shot-style-pad.visible {
+    flex: 1 0 100%;
+    order: -1;
+    width: 100%;
+    justify-content: space-between;
+  }
+  .shoot-action-btn {
+    flex: 1 1 130px;
+    min-width: 0;
+    min-height: 48px;
+    font-size: 0.92rem;
+    padding: 10px 12px;
+  }
+  .dive-pad {
+    flex: 1 1 180px;
+    min-width: 0;
+  }
+  .dive-btn { min-height: 48px; padding: 8px 5px; font-size: 0.8rem; }
+  #btn-exit-match { padding: 8px 10px !important; min-height: 44px; font-size: 0.78rem; }
 }
 
 @media (max-height: 500px) and (orientation: landscape) {
@@ -288,7 +318,23 @@
   border-color: rgba(255, 210, 170, 0.5);
   box-shadow: 0 3px 10px rgba(255, 77, 28, 0.35);
 }
-@media (max-width: 560px) {
-  .shot-style-pad { width: 100%; justify-content: space-between; }
-  .style-pill { flex: 1; padding: 6px 5px; font-size: 0.7rem; text-align: center; }
+@media (max-width: 640px) {
+  .style-pill { flex: 1; min-height: 36px; padding: 6px 5px; font-size: 0.72rem; text-align: center; }
+}
+
+.match-highlights-row {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 6px;
+  margin-top: 8px;
+}
+.highlight-chip {
+  padding: 4px 9px;
+  border-radius: 99px;
+  background: rgba(250, 204, 21, 0.16);
+  border: 1px solid rgba(250, 204, 21, 0.5);
+  color: #fde047;
+  font-size: 0.73rem;
+  font-weight: 800;
 }

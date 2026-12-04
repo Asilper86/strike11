@@ -1187,4 +1187,86 @@ table.standings.compact-group th { padding: 7px 5px; }
   .matchup-team strong { font-size: 0.82rem; }
   .fixture-item { font-size: 0.75rem; padding: 8px; gap: 5px; }
   .fix-score { min-width: 44px; padding: 3px 6px; font-size: 0.78rem; }
+
+  .club-summary-head {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 9px;
+  }
+  .club-header-btns {
+    display: grid;
+    grid-template-columns: 1fr auto auto;
+    gap: 6px;
+    width: 100%;
+  }
+  .club-header-btns button { width: 100%; }
+
+  .press-tab-head,
+  .league-banner-row {
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+  .sticky-bar-inner {
+    gap: 8px;
+    padding: 8px 10px;
+  }
+  .selected-preview { min-width: 0; flex: 1; font-size: 0.78rem; }
+  .selected-preview-text { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+  .sticky-cta { flex-shrink: 0; padding: 10px 14px; font-size: 0.84rem; }
+
+  .upgrade-card,
+  .offer-row {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 8px;
+  }
+  .upgrade-card > button,
+  .offer-row > button { width: 100%; }
+  .matchup-row { gap: 6px; }
+  .vs-pill { padding: 4px 8px; font-size: 0.7rem; }
+}
+
+/* KIT PREVIEW & MANAGER STATS */
+.kit-tag-inline {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  margin-top: 3px;
+  padding: 2px 7px;
+  border-radius: 99px;
+  background: rgba(255, 255, 255, 0.06);
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  font-size: 0.66rem;
+  font-weight: 800;
+  color: #cbd5e1;
+}
+.kit-tag-inline.is-away {
+  border-color: rgba(250, 204, 21, 0.45);
+  color: #fde047;
+}
+.mini-kit-svg { display: block; flex-shrink: 0; }
+
+.manager-stats-card {
+  margin-bottom: 14px;
+  padding: 12px;
+  border-radius: 14px;
+  background: rgba(255, 255, 255, 0.04);
+  border: 1px solid var(--border);
+}
+.manager-stats-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 7px;
+  margin-top: 8px;
+}
+@media (min-width: 640px) {
+  .manager-stats-grid { grid-template-columns: repeat(6, minmax(0, 1fr)); }
+}
+.quick-swap-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+  margin-bottom: 10px;
 }

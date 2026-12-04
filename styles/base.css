@@ -181,6 +181,8 @@ body.in-match .topbar { display: none; }
   border-radius: var(--radius);
   padding: 16px;
   box-shadow: var(--shadow);
+  min-width: 0;
+  max-width: 100%;
 }
 
 /* BUTTON VARIANTS */
@@ -281,7 +283,7 @@ body.in-match .topbar { display: none; }
 }
 
 /* VIEWS */
-.view { display: none; animation: fadeIn 0.22s cubic-bezier(0.22, 1, 0.36, 1); }
+.view { display: none; animation: fadeIn 0.22s cubic-bezier(0.22, 1, 0.36, 1); min-width: 0; max-width: 100%; }
 .view.active { display: block; }
 @keyframes fadeIn {
   from { opacity: 0; transform: translateY(6px); }
@@ -411,6 +413,11 @@ body.in-match .topbar { display: none; }
 }
 .toast.show { opacity: 1; transform: translate(-50%, 0); }
 
+@media (max-width: 700px) {
+  .btn-label-sm { display: none; }
+  .icon-btn { width: 38px; min-height: 38px; padding: 0; }
+}
+
 @media (max-width: 480px) {
   .app-shell {
     padding:
@@ -420,11 +427,19 @@ body.in-match .topbar { display: none; }
       calc(10px + var(--safe-left));
     gap: 10px;
   }
-  .topbar { padding: 7px 10px; border-radius: 14px; }
-  .brand-ball { width: 34px; height: 34px; font-size: 18px; }
-  .brand h1 { font-size: 1.16rem; }
-  .brand span { font-size: 0.6rem; }
-  .btn-label-sm { display: none; }
-  .icon-btn { width: 38px; min-height: 38px; padding: 0; }
-  .glass-card { padding: 13px; border-radius: 16px; }
+  .topbar { padding: 7px 9px; border-radius: 14px; gap: 6px; }
+  .topbar-actions { gap: 4px; }
+  .brand { gap: 7px; }
+  .brand-ball { width: 32px; height: 32px; font-size: 13px; border-radius: 10px; }
+  .brand h1 { font-size: 1.12rem; }
+  .brand span { font-size: 0.56rem; }
+  .icon-btn, .icon-btn.icon-only { width: 35px; min-height: 35px; padding: 0; font-size: 0.92rem; border-radius: 10px; }
+  .glass-card { padding: 12px; border-radius: 16px; }
+  .section-header { flex-wrap: wrap; gap: 8px; }
+  .section-header h3 { font-size: 1.38rem; }
+}
+
+@media (max-width: 390px) {
+  .brand span { display: none; }
+  .icon-btn, .icon-btn.icon-only { width: 33px; min-height: 33px; font-size: 0.88rem; }
 }

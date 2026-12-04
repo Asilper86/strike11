@@ -1,6 +1,7 @@
 import { DIFFICULTY_PRESETS } from '../data/index.js';
 import { findDerbyInfo, WINTER_SNOW_CLUBS } from '../data/derbies.js';
 import { getClubSpecialists, getEquippedCosmetics } from '../data/extras.js';
+import { resolveMatchKits } from '../data/kits.js';
 import { audio, vibrate } from './AudioEngine.js';
 import { DeformableNet } from './DeformableNet.js';
 import { MatchRenderer } from './Renderer.js';
@@ -350,9 +351,10 @@ export class PenaltyEngine {
     forcedWind = null,
     ruleFlags = null
   }) {
+    const { homeKit, awayKit } = resolveMatchKits(homeTeam, awayTeam);
     this.mode = mode;
-    this.homeTeam = homeTeam;
-    this.awayTeam = awayTeam;
+    this.homeTeam = homeKit;
+    this.awayTeam = awayKit;
     this.userSide = userSide;
     this.competitionTheme = competitionTheme;
     this.matchLabel = matchLabel;
@@ -361,8 +363,8 @@ export class PenaltyEngine {
     this.ruleFlags = ruleFlags || {};
     this.cosmetics = getEquippedCosmetics();
 
-    const userTeam = userSide === 'home' ? homeTeam : awayTeam;
-    const rivalTeam = userSide === 'home' ? awayTeam : homeTeam;
+    const userTeam = userSide === 'home' ? homeKit : awayKit;
+    const rivalTeam = userSide === 'home' ? awayKit : homeKit;
     this.userSpecialists = getClubSpecialists(userTeam?.id || 'rma', specialistOrder);
     this.derbyInfo = findDerbyInfo(homeTeam?.id, awayTeam?.id);
     if (this.derbyInfo && !this.matchLabel.toUpperCase().includes(this.derbyInfo.name)) {
