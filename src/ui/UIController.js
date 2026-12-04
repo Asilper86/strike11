@@ -21,12 +21,18 @@ import {
 import {
   EURO_STAGE_LABELS,
   getTournamentStage,
-  getGroupStandings
+  getGroupStandings,
+  getBestRunnersUpIds,
+  getTeamEuropeanStatus,
+  findTeamMatchInCurrentStage,
+  resolveEuropeanStage,
+  createStandaloneEuropeanCup
 } from '../career/EuropeanEngine.js';
 import {
   createCareer,
   getClubEuropeanComp,
   getClubCareerObjective,
+  getNextEuropeanScheduleHint,
   getNextUserAction,
   completeUserLeagueMatch,
   completeUserEuropeanMatch,
@@ -50,6 +56,8 @@ import {
   readSlot,
   writeSlot,
   deleteSlot,
+  saveEuroCup,
+  loadEuroCup,
   syncCloudSaves,
   clearLocalSavesForAccountSwitch
 } from './Storage.js';
@@ -60,6 +68,7 @@ export class UIController {
   constructor() {
     this.state = {
       career: null,
+      euroCup: null,
       // Career setup
       setupCountry: 'es',
       setupTier: 1,
@@ -67,6 +76,12 @@ export class UIController {
       setupDiff: 'pro',
       setupTeamId: 'rma',
       setupSearch: '',
+      // Standalone Copa Europea setup
+      euroSetupComp: 'ucl',
+      euroSetupDiff: 'pro',
+      euroSetupLeague: 'laliga',
+      euroSetupTeamId: 'rma',
+      euroSetupSearch: '',
       // Career hub views
       hubTab: 'standings',
       hubCountryView: 'es',
@@ -101,6 +116,7 @@ export class UIController {
     this.bindEvents();
     cloudService.subscribe(() => this.updateCloudAccountUI());
     this.state.career = loadAutoCareer();
+    this.state.euroCup = loadEuroCup();
     this.updateCloudAccountUI();
     this.renderHome();
     this.initCloudSession();
@@ -223,6 +239,12 @@ export class UIController {
   renderAdaptiveStripHTML(userTeam, rivalTeam, difficultyId, opts = {}) {
     if (!userTeam || !rivalTeam) return '';
     const prof = computeAdaptiveMatchProfile(userTeam, rivalTeam, difficultyId, opts);
+    const gap = prof.rivalRating - prof.userRating;
+    const gapTag = gap >= 6
+      ? ` · ⚠️ Desventaja -${gap}★`
+      : gap <= -6
+        ? ` · 💪 Ventaja +${Math.abs(gap)}★`
+        : '';
     const buffNote = prof.activeBuffLabels && prof.activeBuffLabels.length
       ? `<div class="adaptive-buff-note">🔥 Activo: ${prof.activeBuffLabels.join(' · ')}</div>`
       : '';
@@ -235,7 +257,7 @@ export class UIController {
         <div class="adaptive-bar-fill" style="width:${prof.challengeScore}%;background:${prof.challengeColor};"></div>
       </div>
       <div class="adaptive-strip-meta">
-        Portero rival lee ${Math.round(prof.gkReadChance * 100)}% · Reacción exigida ${(prof.hintLeadTime * 1000).toFixed(0)} ms · Tu club ★${prof.userRating}
+        GK rival lee ${Math.round(prof.gkReadChance * 100)}% · Reacción ${(prof.hintLeadTime * 1000).toFixed(0)} ms · Tu club ★${prof.userRating}${gapTag}
       </div>${buffNote}`;
   }
 
@@ -259,6 +281,10 @@ export class UIController {
     $(viewId).classList.add('active');
     const inMatch = viewId === 'view-match';
     $('btn-nav-career').style.display = (this.state.career && viewId !== 'view-career-hub' && !inMatch) ? 'inline-flex' : 'none';
+    const cupNav = $('btn-nav-cup');
+    if (cupNav) {
+      cupNav.style.display = (this.state.euroCup && viewId !== 'view-euro-hub' && !inMatch) ? 'inline-flex' : 'none';
+    }
     if (!inMatch) window.scrollTo({ top: 0, behavior: 'instant' });
   }
 
@@ -741,12 +767,25 @@ export class UIController {
     }).join('');
   }
 
-  renderEuropeanTournamentHTML(tourney, highlightTeamId) {
+  renderEuropeanTournamentHTML(tourney, highlightTeamId, scheduleHint = null) {
     if (!tourney) return '';
     const comp = EUROPEAN_COMPETITIONS[tourney.compId];
     const stage = getTournamentStage(tourney);
     const stageTxt = EURO_STAGE_LABELS[stage] || 'Finalizada';
-    const userParticipating = tourney.teams.includes(highlightTeamId);
+    const status = getTeamEuropeanStatus(tourney, highlightTeamId);
+    const isSixGroups = tourney.groups.length === 6;
+    const bestRunners = isSixGroups ? getBestRunnersUpIds(tourney) : new Set();
+
+    let statusStripHtml = '';
+    if (status.participating) {
+      const stripCls = status.champion || status.alive ? 'obj-good' : 'obj-warn';
+      const scheduleLine = scheduleHint && status.alive
+        ? (scheduleHint.dueNow
+          ? `<div class="objective-strip obj-good">🔥 ¡Noche Europea AHORA! Pulsa el botón superior para disputar ${scheduleHint.stageLabel}</div>`
+          : `<div class="objective-strip">📅 Próxima noche UEFA (${scheduleHint.stageLabel}): tras la Jornada ${scheduleHint.triggerRound} de liga (faltan ${scheduleHint.roundsLeft} J)</div>`)
+        : '';
+      statusStripHtml = `<div class="euro-status-bar"><div class="objective-strip ${stripCls}">${status.label}</div>${scheduleLine}</div>`;
+    }
 
     const champBanner = tourney.champion
       ? `<div class="saved-banner" style="margin:0 0 14px;background:rgba(245,158,11,0.16);border-color:rgba(245,158,11,0.55);">
@@ -758,15 +797,31 @@ export class UIController {
                <small>${comp.name}</small>
              </div>
            </div>
-         </div>`
-      : `<div class="league-banner-row" style="margin-bottom:12px;">
-           <div class="league-banner-title">${comp.icon} ${comp.shortName}</div>
+         </div>
+         ${statusStripHtml}`
+      : `<div class="league-banner-row" style="margin-bottom:10px;">
+           <div class="league-banner-title">${comp.icon} ${comp.shortName} (${tourney.teams.length} clubes)</div>
            <span class="badge badge-${tourney.compId}">${stageTxt}</span>
          </div>
-         ${userParticipating ? `<div class="objective-strip obj-good" style="margin-bottom:12px;">${comp.icon} Tu club está compitiendo en esta edición de la ${comp.name}</div>` : ''}`;
+         ${statusStripHtml}`;
 
     const groupsHtml = tourney.groups.map(g => {
       const rows = getGroupStandings(g);
+      const fixturesHtml = g.rounds.map((rnd, rIdx) =>
+        rnd.map(m => {
+          const hm = TEAM_MAP[m.home];
+          const am = TEAM_MAP[m.away];
+          const isUserM = m.home === highlightTeamId || m.away === highlightTeamId;
+          return `
+            <div class="group-fix-row ${isUserM ? 'is-user' : ''}">
+              <span class="gf-j">J${rIdx + 1}</span>
+              <span class="gf-home">${hm ? hm.abbr : m.home}</span>
+              <span class="gf-sc">${m.played ? `${m.homeGoals}-${m.awayGoals}` : 'vs'}</span>
+              <span class="gf-away">${am ? am.abbr : m.away}</span>
+            </div>`;
+        }).join('')
+      ).join('');
+
       return `
         <div class="group-card">
           <h5>Grupo ${g.name}</h5>
@@ -774,17 +829,23 @@ export class UIController {
             <table class="standings compact-group">
               <thead><tr><th class="col-pos">#</th><th class="col-team">Club</th><th>PJ</th><th>DG</th><th class="col-pts-h">Pts</th></tr></thead>
               <tbody>
-                ${rows.map((r, idx) => `
+                ${rows.map((r, idx) => {
+                  const qualifies = isSixGroups
+                    ? (idx === 0 || (idx === 1 && bestRunners.has(r.id)))
+                    : idx < 2;
+                  return `
                   <tr class="${r.id === highlightTeamId ? 'user-row' : ''}">
-                    <td class="col-pos">${idx < 2 ? `<span class="zone-bar z-champions"></span>` : ''}${idx + 1}</td>
+                    <td class="col-pos">${qualifies ? `<span class="zone-bar z-champions"></span>` : ''}${idx + 1}</td>
                     <td class="col-team"><div class="team-cell-flex">${createShieldSVG(r.team, 18)}<span>${r.team.name}</span></div></td>
                     <td>${r.pj}</td>
                     <td>${r.dg > 0 ? '+' + r.dg : r.dg}</td>
                     <td class="col-pts"><span class="pts-chip">${r.pts}</span></td>
-                  </tr>`).join('')}
+                  </tr>`;
+                }).join('')}
               </tbody>
             </table>
           </div>
+          <div class="group-fixtures-mini">${fixturesHtml}</div>
         </div>`;
     }).join('');
 
@@ -809,10 +870,13 @@ export class UIController {
 
     const qfList = tourney.qf || [null, null, null, null];
     const sfList = tourney.sf || [null, null];
+    const groupRuleText = isSixGroups
+      ? 'Fase de Grupos (6 líderes + 2 mejores segundos pasan a Cuartos)'
+      : 'Fase de Grupos (Top 2 de cada grupo pasan a Cuartos)';
 
     return `
       ${champBanner}
-      <div class="field-label" style="margin-bottom:6px;">Fase de Grupos (Top 2 pasan a Cuartos)</div>
+      <div class="field-label" style="margin-bottom:6px;">${groupRuleText}</div>
       <div class="euro-groups-grid">${groupsHtml}</div>
       <div class="field-label" style="margin-bottom:4px;">Cuadro Eliminatorio (Muerte Súbita)</div>
       <div class="bracket-grid">
@@ -826,7 +890,166 @@ export class UIController {
     const c = this.state.career;
     if (!c) return;
     const tourney = c.europe[this.state.hubEuroView];
-    $('career-europe-content').innerHTML = this.renderEuropeanTournamentHTML(tourney, c.userTeamId);
+    const hint = getClubEuropeanComp(c, c.userTeamId) === this.state.hubEuroView
+      ? getNextEuropeanScheduleHint(c)
+      : null;
+    $('career-europe-content').innerHTML = this.renderEuropeanTournamentHTML(tourney, c.userTeamId, hint);
+  }
+
+  /* ==================== COPA EUROPEA INDEPENDIENTE ==================== */
+  renderEuroSetup() {
+    const st = this.state;
+    $('euro-setup-comp-seg').querySelectorAll('button').forEach(b => {
+      b.classList.toggle('active', b.dataset.comp === st.euroSetupComp);
+    });
+    $('euro-setup-diff-seg').querySelectorAll('button').forEach(b => {
+      b.classList.toggle('active', b.dataset.diff === st.euroSetupDiff);
+    });
+
+    this.renderAllLeagueTabs('euro-setup-league-tabs', st.euroSetupLeague, true, lg => {
+      st.euroSetupLeague = lg;
+      st.euroSetupSearch = '';
+      $('euro-search').value = '';
+      this.renderEuroSetup();
+    });
+
+    const q = st.euroSetupSearch.trim().toLowerCase();
+    const pool = q
+      ? Object.values(TEAM_MAP).filter(t => t.name.toLowerCase().includes(q) || t.abbr.toLowerCase().includes(q))
+      : CLUBS_BY_LEAGUE[st.euroSetupLeague] || [];
+
+    const grid = $('euro-team-grid');
+    grid.innerHTML = pool.map(t => `
+      <button class="team-card ${st.euroSetupTeamId === t.id ? 'selected' : ''}" data-id="${t.id}">
+        ${createShieldSVG(t, 30)}
+        <div class="team-card-info">
+          <div class="team-card-name">${t.name}</div>
+          <div class="team-card-meta"><span>${t.abbr}</span><span>★ ${t.rating}</span></div>
+        </div>
+      </button>`).join('');
+
+    grid.querySelectorAll('.team-card').forEach(btn => {
+      btn.onclick = () => {
+        audio.playClick(580);
+        st.euroSetupTeamId = btn.dataset.id;
+        this.renderEuroSetup();
+      };
+    });
+
+    const preview = $('euro-selected-preview');
+    const confirmBtn = $('btn-confirm-euro');
+    const comp = EUROPEAN_COMPETITIONS[st.euroSetupComp];
+    const team = TEAM_MAP[st.euroSetupTeamId];
+    if (team && comp) {
+      preview.innerHTML = `
+        ${createShieldSVG(team, 28)}
+        <div class="selected-preview-text">
+          <div style="font-weight:800;">${team.name} (★${team.rating})</div>
+          <div style="font-size:0.72rem;color:var(--muted);">${comp.icon} ${comp.shortName} · ${st.euroSetupComp === 'ucl' ? '24 clubes' : '16 clubes'}</div>
+        </div>`;
+      confirmBtn.disabled = false;
+    } else {
+      preview.textContent = 'Elige un club para el sorteo europeo';
+      confirmBtn.disabled = true;
+    }
+  }
+
+  renderEuroCupHub() {
+    const cup = this.state.euroCup;
+    if (!cup) {
+      this.renderEuroSetup();
+      this.showView('view-euro-setup');
+      return;
+    }
+    const tourney = cup.tournament;
+    const comp = EUROPEAN_COMPETITIONS[cup.compId];
+    const userTeam = TEAM_MAP[cup.userTeamId];
+    const stage = getTournamentStage(tourney);
+    const stageLabel = EURO_STAGE_LABELS[stage] || 'Finalizada';
+    const pending = findTeamMatchInCurrentStage(tourney, cup.userTeamId);
+    const status = getTeamEuropeanStatus(tourney, cup.userTeamId);
+
+    $('euro-cup-user-shield').innerHTML = createShieldSVG(userTeam, 42);
+    $('euro-cup-user-name').textContent = userTeam.name;
+    $('euro-cup-user-meta').textContent = `${comp.icon} ${comp.name} · ★${userTeam.rating}`;
+
+    const stEl = $('euro-cup-status-strip');
+    stEl.textContent = status.label || `${comp.icon} ${stageLabel}`;
+    stEl.className = `objective-strip ${status.champion || status.alive ? 'obj-good' : 'obj-warn'}`;
+
+    const card = $('euro-cup-match-card');
+    card.className = `next-match-card theme-${cup.compId}`;
+    $('euro-cup-comp-badge').textContent = `${comp.icon} ${comp.name}`;
+    $('euro-cup-comp-badge').style.color = comp.accent2;
+
+    const playBtn = $('btn-play-euro-cup-match');
+    const simBtn = $('btn-sim-euro-cup-rest');
+    const newBtn = $('btn-new-euro-cup-done');
+    const adaptiveEl = $('euro-cup-adaptive-strip');
+    const stadiumEl = $('euro-cup-match-stadium');
+
+    if (pending) {
+      const h = TEAM_MAP[pending.match.home];
+      const a = TEAM_MAP[pending.match.away];
+      const userSide = pending.match.home === cup.userTeamId ? 'home' : 'away';
+      const rival = userSide === 'home' ? a : h;
+      $('euro-cup-stage-badge').textContent = pending.groupName
+        ? `Grupo ${pending.groupName} · ${pending.stageLabel.replace('Fase de Grupos · ', '')}`
+        : pending.stageLabel;
+      $('euro-cup-next-matchup').innerHTML = `
+        <div class="matchup-team">
+          <div class="matchup-crest-ring">${createShieldSVG(h, 42)}</div>
+          <strong>${h.name}</strong>
+          <span>${h.id === cup.userTeamId ? 'Local (Tú)' : 'Local'} · ★${h.rating}</span>
+        </div>
+        <div class="vs-pill">VS</div>
+        <div class="matchup-team">
+          <div class="matchup-crest-ring">${createShieldSVG(a, 42)}</div>
+          <strong>${a.name}</strong>
+          <span>${a.id === cup.userTeamId ? 'Visitante (Tú)' : 'Visitante'} · ★${a.rating}</span>
+        </div>`;
+      stadiumEl.textContent = h.stadium ? `🏟️ ${h.stadium}${pending.isKnockout ? ' · Muerte súbita' : ''}` : '';
+      adaptiveEl.style.display = 'flex';
+      adaptiveEl.innerHTML = this.renderAdaptiveStripHTML(userTeam, rival, cup.difficulty, {
+        isKnockout: pending.isKnockout,
+        isAway: userSide === 'away',
+        competitionTheme: cup.compId
+      });
+      playBtn.style.display = 'inline-flex';
+      playBtn.textContent = `${comp.icon} Jugar ${pending.stageLabel}`;
+      simBtn.style.display = 'none';
+      newBtn.style.display = 'none';
+    } else if (stage !== 'finished') {
+      $('euro-cup-stage-badge').textContent = stageLabel;
+      $('euro-cup-next-matchup').innerHTML = `
+        <div class="matchup-team">
+          <div class="matchup-crest-ring">${createShieldSVG(userTeam, 42)}</div>
+          <strong>${userTeam.name}</strong>
+          <span>${status.label}</span>
+        </div>`;
+      stadiumEl.textContent = 'Puedes simular el resto del torneo para conocer al campeón.';
+      adaptiveEl.style.display = 'none';
+      playBtn.style.display = 'none';
+      simBtn.style.display = 'inline-flex';
+      newBtn.style.display = 'none';
+    } else {
+      const champ = TEAM_MAP[tourney.champion];
+      $('euro-cup-stage-badge').textContent = 'Finalizada';
+      $('euro-cup-next-matchup').innerHTML = `
+        <div class="matchup-team">
+          <div class="matchup-crest-ring">${createShieldSVG(champ, 44)}</div>
+          <strong>🏆 Campeón: ${champ.name}</strong>
+          <span>${champ.id === cup.userTeamId ? '¡Has levantado el trofeo europeo!' : status.label}</span>
+        </div>`;
+      stadiumEl.textContent = '';
+      adaptiveEl.style.display = 'none';
+      playBtn.style.display = 'none';
+      simBtn.style.display = 'none';
+      newBtn.style.display = 'inline-flex';
+    }
+
+    $('standalone-europe-content').innerHTML = this.renderEuropeanTournamentHTML(tourney, cup.userTeamId);
+    this.showView('view-euro-hub');
   }
 
   renderPressTab() {
@@ -1149,7 +1372,8 @@ export class UIController {
       const roundMatches = completeUserLeagueMatch(
         c, ctx.roundIndex, ctx.homeTeam.id, ctx.awayTeam.id, result.homeGoals, result.awayGoals
       );
-      processPostMatchCareerPulse(c, { userGoals: uGoals, rivalGoals: cGoals, rivalTeam, source: 'career_league' });
+      const nextAct = getNextUserAction(c);
+      processPostMatchCareerPulse(c, { userGoals: uGoals, rivalGoals: cGoals, rivalTeam, source: 'career_league', nextAction: nextAct });
       autoSaveCareer(c);
 
       $('end-subtitle').textContent = `${LEAGUES[c.userLeague].name} · Jornada ${ctx.roundIndex + 1} (${uGoals > cGoals ? '+3 pts' : uGoals === cGoals ? '+1 pt' : '0 pts'})`;
@@ -1182,7 +1406,8 @@ export class UIController {
       const stageResults = completeUserEuropeanMatch(
         c, ctx.compId, ctx.homeTeam.id, ctx.awayTeam.id, result.homeGoals, result.awayGoals
       );
-      processPostMatchCareerPulse(c, { userGoals: uGoals, rivalGoals: cGoals, rivalTeam, source: 'career_europe', compId: ctx.compId });
+      const nextAct = getNextUserAction(c);
+      processPostMatchCareerPulse(c, { userGoals: uGoals, rivalGoals: cGoals, rivalTeam, source: 'career_europe', compId: ctx.compId, nextAction: nextAct });
       autoSaveCareer(c);
 
       const wonTrophy = c.europe[ctx.compId].champion === c.userTeamId;
@@ -1207,7 +1432,8 @@ export class UIController {
       const c = this.state.career;
       const rivalTeam = ctx.userSide === 'home' ? ctx.awayTeam : ctx.homeTeam;
       const res = completeUserPlayoffMatch(c, ctx.homeTeam.id, ctx.awayTeam.id, result.homeGoals, result.awayGoals);
-      processPostMatchCareerPulse(c, { userGoals: uGoals, rivalGoals: cGoals, rivalTeam, source: 'career_playoff' });
+      const nextAct = getNextUserAction(c);
+      processPostMatchCareerPulse(c, { userGoals: uGoals, rivalGoals: cGoals, rivalTeam, source: 'career_playoff', nextAction: nextAct });
       autoSaveCareer(c);
 
       const won = res.winnerId === c.userTeamId;
@@ -1225,6 +1451,32 @@ export class UIController {
         this.renderCareerHub();
         if (c.stage === 'season_end') this.showSeasonSummaryModal();
         else if (c.pendingEvent) setTimeout(() => this.openPendingEventModal(), 220);
+      };
+    } else if (ctx.source === 'euro_cup') {
+      const cup = this.state.euroCup;
+      const comp = EUROPEAN_COMPETITIONS[cup.compId];
+      const stageResults = resolveEuropeanStage(cup.tournament, {
+        homeId: ctx.homeTeam.id,
+        awayId: ctx.awayTeam.id,
+        homeGoals: result.homeGoals,
+        awayGoals: result.awayGoals
+      });
+      saveEuroCup(cup);
+
+      const wonTrophy = cup.tournament.champion === cup.userTeamId;
+      if (wonTrophy) audio.playTrophyFanfare();
+
+      $('end-subtitle').textContent = wonTrophy
+        ? `🏆 ¡CAMPEÓN DE LA ${comp.name.toUpperCase()}!`
+        : `${comp.icon} ${comp.name} · ${ctx.stageLabel}`;
+      resList.style.display = 'block';
+      resList.innerHTML = `<div style="font-weight:800;margin-bottom:5px;color:var(--muted);">Resultados · ${ctx.stageLabel}</div>` +
+        stageResults.map(m => `<div class="mini-res-row"><span>${TEAM_MAP[m.home].name} vs ${TEAM_MAP[m.away].name}</span><strong>${m.homeGoals} - ${m.awayGoals}</strong></div>`).join('');
+
+      actions.innerHTML = `<button class="btn-ucl" id="btn-end-next">${wonTrophy ? 'Ver Trofeo y Cuadro 🏆' : 'Volver a la Copa Europea →'}</button>`;
+      $('btn-end-next').onclick = () => {
+        $('modal-match-end').classList.remove('open');
+        this.renderEuroCupHub();
       };
     } else {
       $('end-subtitle').textContent = 'Partido Rápido finalizado';
@@ -1339,6 +1591,8 @@ export class UIController {
         this.state.hubCountryView = userLg.countryId;
         this.state.hubTierView = userLg.tier;
         this.state.fixturesViewRound = Math.min(s.career.roundsPlayed[s.career.userLeague], s.career.schedules[s.career.userLeague].length - 1);
+        const loadedEuro = getClubEuropeanComp(s.career, s.career.userTeamId);
+        if (loadedEuro) this.state.hubEuroView = loadedEuro;
         this.renderCareerHub();
         this.showToast(`Ranura ${idx} cargada`);
       };
@@ -1373,6 +1627,7 @@ export class UIController {
     };
 
     $('btn-nav-career').onclick = () => this.renderCareerHub();
+    if ($('btn-nav-cup')) $('btn-nav-cup').onclick = () => this.renderEuroCupHub();
     $('btn-account').onclick = () => { audio.playClick(560); this.openAuthModal('login'); };
     $('btn-home-account').onclick = () => { audio.playClick(560); this.openAuthModal('login'); };
     $('btn-close-auth-guest').onclick = () => $('modal-auth').classList.remove('open');
@@ -1518,9 +1773,92 @@ export class UIController {
         this.state.career.roundsPlayed[this.state.career.userLeague],
         this.state.career.schedules[this.state.career.userLeague].length - 1
       );
+      const userEuro = getClubEuropeanComp(this.state.career, this.state.career.userTeamId);
+      if (userEuro) this.state.hubEuroView = userEuro;
       this.renderCareerHub();
     };
+    $('btn-open-euro-cup').onclick = () => {
+      audio.playClick(580);
+      if (this.state.euroCup && getTournamentStage(this.state.euroCup.tournament) !== 'finished') {
+        this.renderEuroCupHub();
+      } else {
+        this.renderEuroSetup();
+        this.showView('view-euro-setup');
+      }
+    };
+    $('btn-back-home-euro').onclick = () => this.renderHome();
+    $('btn-euro-hub-home').onclick = () => this.renderHome();
     $('btn-open-quick').onclick = () => { this.renderQuickSetup(); this.showView('view-quick-setup'); };
+
+    // Standalone Copa Europea setup & hub controls
+    $('euro-setup-comp-seg').querySelectorAll('button').forEach(b => {
+      b.onclick = () => {
+        audio.playClick(540);
+        this.state.euroSetupComp = b.dataset.comp;
+        this.renderEuroSetup();
+      };
+    });
+    $('euro-setup-diff-seg').querySelectorAll('button').forEach(b => {
+      b.onclick = () => {
+        audio.playClick(540);
+        this.state.euroSetupDiff = b.dataset.diff;
+        this.renderEuroSetup();
+      };
+    });
+    $('euro-search').oninput = e => {
+      this.state.euroSetupSearch = e.target.value;
+      this.renderEuroSetup();
+    };
+    $('btn-confirm-euro').onclick = () => {
+      const team = TEAM_MAP[this.state.euroSetupTeamId];
+      if (!team) return;
+      this.state.euroCup = createStandaloneEuropeanCup(
+        this.state.euroSetupComp,
+        team.id,
+        this.state.euroSetupDiff
+      );
+      saveEuroCup(this.state.euroCup);
+      audio.playPerfectLock();
+      this.renderEuroCupHub();
+      this.showToast(`⭐ Sorteo de ${EUROPEAN_COMPETITIONS[this.state.euroSetupComp].shortName} completado`);
+    };
+    $('btn-play-euro-cup-match').onclick = () => {
+      const cup = this.state.euroCup;
+      if (!cup) return;
+      const pending = findTeamMatchInCurrentStage(cup.tournament, cup.userTeamId);
+      if (!pending) return;
+      const userSide = pending.match.home === cup.userTeamId ? 'home' : 'away';
+      this.launchMatch({
+        source: 'euro_cup',
+        mode: pending.isKnockout ? 'knockout' : 'league',
+        homeTeam: TEAM_MAP[pending.match.home],
+        awayTeam: TEAM_MAP[pending.match.away],
+        userSide,
+        compId: cup.compId,
+        stageLabel: pending.stageLabel,
+        competitionTheme: cup.compId,
+        matchLabel: `${pending.compInfo.abbr} · ${pending.stageLabel}`,
+        difficulty: cup.difficulty
+      });
+    };
+    $('btn-sim-euro-cup-rest').onclick = () => {
+      const cup = this.state.euroCup;
+      if (!cup) return;
+      while (getTournamentStage(cup.tournament) !== 'finished') {
+        resolveEuropeanStage(cup.tournament, null);
+      }
+      saveEuroCup(cup);
+      this.renderEuroCupHub();
+      this.showToast(`🏆 Campeón: ${TEAM_MAP[cup.tournament.champion].name}`);
+    };
+    const resetEuroCup = () => {
+      this.renderEuroSetup();
+      this.showView('view-euro-setup');
+    };
+    $('btn-reset-euro-cup').onclick = () => {
+      this.showConfirm('Nueva Copa Europea', '¿Sortear una nueva edición europea? Se sustituirá el torneo actual.', resetEuroCup);
+    };
+    $('btn-new-euro-cup-done').onclick = resetEuroCup;
     $('btn-back-home-1').onclick = () => this.renderHome();
     $('btn-back-home-2').onclick = () => this.renderHome();
 
@@ -1764,6 +2102,7 @@ export class UIController {
         this.engine.stop();
         const src = this.state.activeMatchContext?.source;
         if (src === 'career_league' || src === 'career_europe' || src === 'career_playoff') this.renderCareerHub();
+        else if (src === 'euro_cup') this.renderEuroCupHub();
         else this.renderHome();
       });
     };

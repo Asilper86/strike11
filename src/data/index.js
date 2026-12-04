@@ -66,31 +66,36 @@ export const ALL_CLUBS = [
 export const TEAM_MAP = Object.fromEntries(ALL_CLUBS.map(club => [club.id, club]));
 
 /**
- * Clasificados iniciales 2026/27 a Competiciones Europeas (16 equipos por torneo)
- * En Temporada 2+, todos los clasificados se calculan dinámicamente desde la tabla de 1ª División de las 5 ligas.
+ * Clasificados iniciales 2026/27 a Competiciones Europeas:
+ * - Champions League: 24 clubes (6 grupos de 4 — 4 LaLiga, 4 Premier, 4 Serie A, 4 Bundesliga, 3 Ligue 1 + 5 Resto de Europa)
+ * - Europa League: 16 clubes (4 grupos de 4 — 2 de cada gran liga + 6 Resto de Europa)
+ * - Conference League: 16 clubes (4 grupos de 4 — clasificados 7º/6º + coeficiente + Resto de Europa)
+ * En Temporada 2+, todos los clasificados se calculan dinámicamente respetando al 100% las plazas de liga y campeones UEFA.
  */
 export const INITIAL_EUROPEAN_SEEDS_2026 = {
   ucl: [
-    'rma', 'bar', 'atm', 'vil',
-    'mci', 'ars', 'liv', 'avl',
-    'int', 'nap', 'rom',
-    'bay', 'bvb', 'rbl',
-    'psg', 'spo'
+    'rma', 'bar', 'atm', 'ath',
+    'mci', 'ars', 'liv', 'che',
+    'int', 'nap', 'mil', 'juv',
+    'bay', 'b04', 'bvb', 'rbl',
+    'psg', 'asm', 'om',
+    'spo', 'ben', 'por', 'psv', 'gal'
   ],
   uel: [
-    'bet', 'ath', 'rso',
-    'mun', 'che', 'new',
-    'mil', 'juv', 'ata',
-    'b04', 'vfb', 'sge',
-    'los', 'asm', 'por', 'psv'
+    'vil', 'bet',
+    'avl', 'mun',
+    'ata', 'rom',
+    'sge', 'vfb',
+    'los', 'ol',
+    'fen', 'fey', 'ajx', 'bru', 'sha', 'bod'
   ],
   uecl: [
-    'sev', 'cel',
-    'tot', 'bha', 'nfo',
-    'laz', 'fio', 'com',
+    'rso', 'sev',
+    'new', 'tot', 'bha',
+    'laz', 'fio',
     'scf', 'm05',
-    'om', 'ol', 'rcl',
-    'ben', 'gal', 'fey'
+    'nic', 'rcl',
+    'slp', 'cel2', 'oly', 'aek', 'sal'
   ]
 };
 

@@ -65,8 +65,9 @@ export function simulatePenaltyMatch(homeId, awayId, suddenDeath = false) {
   const hr = h ? h.rating : 76;
   const ar = a ? a.rating : 76;
 
-  const hp = Math.min(0.87, Math.max(0.60, 0.74 + (hr - ar) * 0.0045 + 0.015));
-  const ap = Math.min(0.86, Math.max(0.58, 0.73 + (ar - hr) * 0.0045));
+  // Diferencia de nivel real: clubes élite y favoritos mantienen un ritmo de puntos exigente
+  const hp = Math.min(0.92, Math.max(0.54, 0.75 + (hr - ar) * 0.0095 + 0.018));
+  const ap = Math.min(0.91, Math.max(0.52, 0.74 + (ar - hr) * 0.0095));
 
   let hg = 0;
   let ag = 0;

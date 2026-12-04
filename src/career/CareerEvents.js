@@ -59,41 +59,77 @@ export function getCareerMatchModifiers(career, isHome = true) {
   // Afición en casa: grada encendida presiona ligeramente al rival
   const homeFansDelta = isHome ? (pulse.fans - 65) / 100 : 0;
 
-  let sweetSpotBonus = clamp(moraleDelta * 0.045, -0.022, 0.024);
-  let meterCalmBonus = clamp(moraleDelta * 0.14, -0.06, 0.06);
+  let sweetSpotBonus = clamp(moraleDelta * 0.032, -0.02, 0.016);
+  let meterCalmBonus = clamp(moraleDelta * 0.10, -0.05, 0.045);
   let userGkReachBonus = 0;
   let hintLeadBonus = 0;
-  let rivalMissBonus = clamp(homeFansDelta * 0.04, -0.01, 0.025);
+  let rivalMissBonus = clamp(homeFansDelta * 0.026, -0.008, 0.016);
   let rivalGkReadPenalty = 0;
 
   const activeLabels = [];
   const stadiumEffects = {
-    tifoMosaic: false,
-    flares: false,
+    tifoMosaic: isHome && pulse.fans >= 86,
+    flares: isHome && pulse.fans >= 88,
     gkTribute: false,
-    bannerText: ''
+    laserShow: isHome && pulse.fans >= 84,
+    fireworks: isHome && career.streak >= 3,
+    tickerTape: isHome && pulse.fans >= 78,
+    mexicanWave: isHome && pulse.fans >= 74,
+    phoneLights: false,
+    scarfWall: isHome && pulse.fans >= 76,
+    goalPyro: isHome && (pulse.fans >= 75 || career.streak >= 2),
+    skyBanner: false,
+    bannerText: isHome && pulse.fans >= 86 ? 'LA GRADA RUGE CONTIGO' : ''
   };
 
   for (const buff of career.activeBuffs) {
     activeLabels.push(buff.label);
-    if (buff.sweetSpotBonus) sweetSpotBonus += buff.sweetSpotBonus;
-    if (buff.meterCalmBonus) meterCalmBonus += buff.meterCalmBonus;
-    if (buff.userGkReachBonus) userGkReachBonus += buff.userGkReachBonus;
-    if (buff.hintLeadBonus) hintLeadBonus += buff.hintLeadBonus;
-    if (buff.rivalMissBonus) rivalMissBonus += buff.rivalMissBonus;
-    if (buff.rivalGkReadPenalty) rivalGkReadPenalty += buff.rivalGkReadPenalty;
+    if (buff.sweetSpotBonus) sweetSpotBonus += buff.sweetSpotBonus * 0.72;
+    if (buff.meterCalmBonus) meterCalmBonus += buff.meterCalmBonus * 0.72;
+    if (buff.userGkReachBonus) userGkReachBonus += buff.userGkReachBonus * 0.72;
+    if (buff.hintLeadBonus) hintLeadBonus += buff.hintLeadBonus * 0.72;
+    if (buff.rivalMissBonus) rivalMissBonus += buff.rivalMissBonus * 0.72;
+    if (buff.rivalGkReadPenalty) rivalGkReadPenalty += buff.rivalGkReadPenalty * 0.72;
 
-    if (buff.id === 'fn_atmos' || buff.id === 'po_roar' || buff.id === 'cr_fans') {
+    if (buff.id === 'fn_atmos' || buff.id === 'po_roar' || buff.id === 'cr_fans' || buff.id === 'st_tickertape') {
       stadiumEffects.tifoMosaic = true;
       stadiumEffects.flares = buff.id === 'fn_atmos' || buff.id === 'po_roar';
+      stadiumEffects.tickerTape = true;
+      stadiumEffects.scarfWall = true;
       stadiumEffects.bannerText = buff.id === 'po_roar'
         ? 'CALDERA TOTAL EN LA GRADA'
         : buff.id === 'cr_fans'
           ? 'LA AFICIÓN EMPUJA AL EQUIPO'
-          : 'MOSAICO ÉPICO EN LA GRADA';
+          : buff.id === 'st_tickertape'
+            ? 'LLUVIA DE PAPELILLOS Y BUFANDAS'
+            : 'MOSAICO ÉPICO EN LA GRADA';
     }
-    if (buff.id === 'fn_gk' || buff.id === 'eu_gk' || buff.id === 'str_gk') {
+    if (buff.id === 'fn_gk' || buff.id === 'eu_gk' || buff.id === 'str_gk' || buff.id === 'gk_intro' || buff.id === 'tr_gk' || buff.id === 'st_socios_gk') {
       stadiumEffects.gkTribute = true;
+    }
+    if (buff.id === 'st_gala_laser' || buff.id === 'eu_fire' || buff.id === 'str_fire') {
+      stadiumEffects.laserShow = true;
+      stadiumEffects.fireworks = true;
+      stadiumEffects.goalPyro = true;
+      if (!stadiumEffects.bannerText) stadiumEffects.bannerText = 'NOCHE DE GALA Y LÁSERES';
+    }
+    if (buff.id === 'st_lights' || buff.id === 'po_calm' || buff.id === 'mg_calm') {
+      stadiumEffects.phoneLights = true;
+      stadiumEffects.mexicanWave = true;
+      if (!stadiumEffects.bannerText) stadiumEffects.bannerText = 'MAREA DE LINTERNAS EN LA GRADA';
+    }
+    if (buff.id === 'st_pyro' || buff.id === 'mg_feint') {
+      stadiumEffects.flares = true;
+      stadiumEffects.goalPyro = true;
+      stadiumEffects.skyBanner = true;
+      if (!stadiumEffects.bannerText) stadiumEffects.bannerText = 'INFIERNO EN EL ESTADIO';
+    }
+    if (buff.id === 'st_wave' || buff.id === 'st_socios_wave') {
+      stadiumEffects.mexicanWave = true;
+      stadiumEffects.tickerTape = true;
+      stadiumEffects.scarfWall = true;
+      stadiumEffects.skyBanner = true;
+      if (!stadiumEffects.bannerText) stadiumEffects.bannerText = 'ESTADIO LLENO · OLA GIGANTE';
     }
   }
 
@@ -101,12 +137,12 @@ export function getCareerMatchModifiers(career, isHome = true) {
     morale: pulse.morale,
     fans: pulse.fans,
     board: pulse.board,
-    sweetSpotBonus: clamp(sweetSpotBonus, -0.03, 0.05),
-    meterCalmBonus: clamp(meterCalmBonus, -0.09, 0.12),
-    userGkReachBonus: clamp(userGkReachBonus, -0.04, 0.07),
-    hintLeadBonus: clamp(hintLeadBonus, -0.05, 0.11),
-    rivalMissBonus: clamp(rivalMissBonus, -0.025, 0.05),
-    rivalGkReadPenalty: clamp(rivalGkReadPenalty, -0.05, 0.08),
+    sweetSpotBonus: clamp(sweetSpotBonus, -0.025, 0.032),
+    meterCalmBonus: clamp(meterCalmBonus, -0.07, 0.085),
+    userGkReachBonus: clamp(userGkReachBonus, -0.03, 0.048),
+    hintLeadBonus: clamp(hintLeadBonus, -0.04, 0.075),
+    rivalMissBonus: clamp(rivalMissBonus, -0.02, 0.032),
+    rivalGkReadPenalty: clamp(rivalGkReadPenalty, -0.04, 0.055),
     activeLabels,
     stadiumEffects
   };
@@ -120,7 +156,8 @@ export function processPostMatchCareerPulse(career, {
   rivalGoals,
   rivalTeam,
   source,
-  compId = null
+  compId = null,
+  nextAction = null
 }) {
   ensureCareerEventsState(career);
   const userTeam = TEAM_MAP[career.userTeamId];
@@ -196,13 +233,14 @@ export function processPostMatchCareerPulse(career, {
     });
   }
 
-  // Generar un nuevo evento contextual de prensa/carrera para el siguiente tramo
+  // Generar un nuevo evento contextual de prensa/estadio/carrera para el siguiente tramo
   if (career.stage !== 'season_end') {
     career.pendingEvent = generateContextualCareerEvent(career, {
       lastWon: won,
       lastDrew: drew,
       lastRival: rivalTeam,
       lastSource: source,
+      nextAction,
       voluntary: false
     });
   } else {
@@ -285,7 +323,7 @@ export function generateContextualCareerEvent(career, {
   const table = computeStandings(career.rosters[career.userLeague], career.schedules[career.userLeague]);
   const pos = Math.max(1, table.findIndex(r => r.id === career.userTeamId) + 1);
 
-  // Si no es voluntario, disparamos eventos en ~78% de las jornadas (siempre en momentos clave)
+  // Si no es voluntario, disparamos eventos en ~90% de las jornadas (siempre en momentos clave)
   const isHotMoment =
     voluntary ||
     career.stage === 'playoff_semi' ||
@@ -295,7 +333,7 @@ export function generateContextualCareerEvent(career, {
     (nextAction && nextAction.type === 'europe') ||
     (lastRival && lastRival.rating >= 85);
 
-  if (!isHotMoment && Math.random() > 0.72) return null;
+  if (!isHotMoment && Math.random() > 0.90) return null;
 
   const rivalId = nextAction
     ? (nextAction.userSide === 'home' ? nextAction.awayId : nextAction.homeId)
@@ -690,6 +728,132 @@ export function generateContextualCareerEvent(career, {
         buff: { id: 'sp_data', label: '📊 Big Data en Penaltis (Engaña al meta rival)', rivalGkReadPenalty: 0.055, matchesLeft: 1 },
         newsHeadline: `${userTeam.name} aplica análisis de datos para sorprender al portero rival`,
         newsBody: 'Estrategia moderna que confunde los patrones defensivos.'
+      }
+    ]
+  });
+
+  // 10. Evento de Estadio: Noche de Gala con Show de Láseres y Fuegos Artificiales
+  pool.push({
+    id: `stadium_gala_${career.matchesPlayedCount}`,
+    category: 'fans',
+    badge: '🎆 ESTADIO · ESPECTÁCULO NOCTURNO',
+    source: `${userTeam.stadium || 'Estadio Municipal'} · Dirección de Eventos`,
+    title: `Espectáculo de láseres y fuegos artificiales en ${userTeam.stadium || 'el estadio'}`,
+    desc: `El club propone iluminar el cielo nocturno antes de recibir a ${rivalTeam.name} con un show de luces y pirotecnia de gala. ¿Qué espectáculo apruebas?`,
+    choices: [
+      {
+        id: 'st_gala_l',
+        label: 'Activar Show de Láseres + Fuegos Artificiales en el techo',
+        hint: '+8 Afición · +4 Moral · 🎆 Láseres, fuegos y pirotecnia de gol en el estadio',
+        tone: 'fire',
+        effects: { morale: 4, fans: 8, board: 2 },
+        buff: { id: 'st_gala_laser', label: '🎆 Show Láser & Fuegos (+Zona Verde)', sweetSpotBonus: 0.025, matchesLeft: 1 },
+        newsHeadline: `${userTeam.stadium || 'El estadio'} vibrará con show de láseres y fuegos artificiales`,
+        newsBody: 'Las cámaras de televisión preparan planos aéreos de una noche mágica.'
+      },
+      {
+        id: 'st_gala_lights',
+        label: 'Apagón de gradas con marea de linternas móviles',
+        hint: '+7 Afición · +5 Moral · 🔦 Marea de linternas y ola en la grada',
+        tone: 'blue',
+        effects: { morale: 5, fans: 7, board: 1 },
+        buff: { id: 'st_lights', label: '🔦 Marea de Linternas (+Calma)', meterCalmBonus: 0.07, matchesLeft: 1 },
+        newsHeadline: `Miles de linternas iluminarán ${userTeam.stadium || 'la grada'} antes de la tanda`,
+        newsBody: 'Ambiente hipnótico y emocionante para arropar a los lanzadores.'
+      },
+      {
+        id: 'st_gala_pyro',
+        label: 'Pirotecnia de fondo + pancarta aérea sobre el estadio',
+        hint: '+9 Afición · 🔥 Bengalas, pirotecnia de gol y dron con pancarta',
+        tone: 'gold',
+        effects: { morale: 3, fans: 9, board: 0 },
+        buff: { id: 'st_pyro', label: '🔥 Infierno y Pancarta Aérea (Presión rival)', rivalMissBonus: 0.03, rivalGkReadPenalty: 0.04, matchesLeft: 1 },
+        newsHeadline: `Recibimiento volcánico en ${userTeam.stadium || 'el estadio'} con pirotecnia y pancarta aérea`,
+        newsBody: 'La afición convierte la tanda en una auténtica olla a presión.'
+      }
+    ]
+  });
+
+  // 11. Evento de Estadio: Recibimiento Histórico con Papelillos y Muro de Bufandas
+  pool.push({
+    id: `stadium_tickertape_${career.matchesPlayedCount}`,
+    category: 'fans',
+    badge: '🎊 ESTADIO · RECIBIMIENTO HISTÓRICO',
+    source: 'Grada de Animación · Fondo Norte',
+    title: `Lluvia de papelillos y muro de bufandas en la grada`,
+    desc: `Miles de seguidores han preparado rollos de papel y bufandas del ${userTeam.name} para recibir a los equipos en ${userTeam.stadium || 'el estadio'}.`,
+    choices: [
+      {
+        id: 'st_tt_full',
+        label: 'Desatar lluvia de papelillos, tifo y muro de bufandas',
+        hint: '+9 Afición · 🎊 Papelillos, mosaico y muro de bufandas en vivo',
+        tone: 'fire',
+        effects: { morale: 4, fans: 9, board: 1 },
+        buff: { id: 'st_tickertape', label: '🎊 Lluvia de Papelillos & Bufandas (Presión rival)', rivalMissBonus: 0.032, matchesLeft: 1 },
+        newsHeadline: `Espectacular lluvia de papelillos teñirá de fiesta ${userTeam.stadium || 'el estadio'}`,
+        newsBody: 'Las gradas lucirán como las grandes noches clásicas del fútbol.'
+      },
+      {
+        id: 'st_tt_wave',
+        label: 'Organizar una Ola Mexicana gigante + pancarta aérea',
+        hint: '+7 Afición · +4 Moral · 🌊 Ola en la grada y dron en directo',
+        tone: 'gold',
+        effects: { morale: 4, fans: 7, board: 3 },
+        buff: { id: 'st_wave', label: '🌊 Ola Gigante en el Estadio (+Calma)', meterCalmBonus: 0.065, matchesLeft: 1 },
+        newsHeadline: `Fiesta total en la grada de ${userTeam.name}: ola gigante anunciada`,
+        newsBody: 'Comunión absoluta entre el césped y los cuatro costados del estadio.'
+      },
+      {
+        id: 'st_tt_gk',
+        label: 'Foco gigante y ovación especial al guardameta',
+        hint: '+6 Afición · 🧤 Foco de estadio sobre tu portero (+Alcance GK)',
+        tone: 'blue',
+        effects: { morale: 4, fans: 6, board: 2 },
+        buff: { id: 'st_socios_gk', label: '🧤 Foco y Ovación al Portero (+Alcance GK)', userGkReachBonus: 0.048, matchesLeft: 1 },
+        newsHeadline: `Ovación cerrada de todo ${userTeam.stadium || 'el estadio'} para su portero`,
+        newsBody: 'El guardameta salta al campo con un impulso anímico enorme.'
+      }
+    ]
+  });
+
+  // 12. Evento de Estadio: Día del Socio y Lleno Absoluto
+  pool.push({
+    id: `stadium_socios_${career.matchesPlayedCount}`,
+    category: 'fans',
+    badge: '🏟️ ESTADIO · LLENO ABSOLUTO',
+    source: 'Taquillas del Club · Entradas Agotadas',
+    title: `¡No hay billetes en ${userTeam.stadium || 'el estadio'}!`,
+    desc: `Se han agotado las entradas para el choque de ${lg.shortName}. La directiva y las peñas te dejan elegir cómo encender el ambiente desde el minuto uno.`,
+    choices: [
+      {
+        id: 'st_soc_wave',
+        label: 'Abrir puertas temprano: ola, bufandas y confeti',
+        hint: '+8 Afición · +5 Directiva · 🌊 Ola, bufandas y papelillos',
+        tone: 'gold',
+        effects: { morale: 4, fans: 8, board: 5 },
+        buff: { id: 'st_socios_wave', label: '🏟️ Lleno Histórico (+Zona Verde)', sweetSpotBonus: 0.024, matchesLeft: 1 },
+        newsHeadline: `Lleno hasta la bandera en ${userTeam.stadium || 'el estadio'} para arropar a ${userTeam.name}`,
+        newsBody: 'Ambiente eléctrico con la mejor entrada de la temporada.'
+      },
+      {
+        id: 'st_soc_pyro',
+        label: 'Activar bengalas de luz y cañones de fuego en cada gol',
+        hint: '+9 Afición · 🔥 Bengalas y pirotecnia de gol activa',
+        tone: 'fire',
+        effects: { morale: 5, fans: 9, board: 0 },
+        buff: { id: 'st_pyro', label: '🔥 Caldera y Pirotecnia (Presión rival)', rivalGkReadPenalty: 0.045, matchesLeft: 1 },
+        newsHeadline: `Fuego y pasión: ${userTeam.stadium || 'el estadio'} se prepara para una caldera`,
+        newsBody: 'Cada penalti celebrado desatará columnas de fuego tras las vallas LED.'
+      },
+      {
+        id: 'st_soc_lights',
+        label: 'Marea de linternas y cántico a capela antes de tirar',
+        hint: '+6 Moral · +6 Afición · 🔦 Linternas y foco mental',
+        tone: 'blue',
+        effects: { morale: 6, fans: 6, board: 2 },
+        buff: { id: 'st_lights', label: '🔦 Cántico y Linternas (+Lectura GK)', hintLeadBonus: 0.065, matchesLeft: 1 },
+        newsHeadline: `Piel de gallina: cántico a capela con linternas en ${userTeam.stadium || 'el estadio'}`,
+        newsBody: 'Silencio respetuoso y concentración máxima en el punto fatídico.'
       }
     ]
   });

@@ -178,25 +178,25 @@ export const DIFFICULTY_PRESETS = {
   normal: {
     id: 'normal',
     label: 'Normal',
-    meterSpeeds: [1.34, 1.60, 1.86],
-    gkSkillBonus: -0.05,
-    cpuMissBonus: 0.03,
-    hintLeadTime: 0.72
+    meterSpeeds: [1.46, 1.74, 2.02],
+    gkSkillBonus: -0.02,
+    cpuMissBonus: 0.015,
+    hintLeadTime: 0.58
   },
   pro: {
     id: 'pro',
     label: 'Profesional',
-    meterSpeeds: [1.56, 1.86, 2.15],
-    gkSkillBonus: 0.04,
-    cpuMissBonus: 0,
-    hintLeadTime: 0.62
+    meterSpeeds: [1.74, 2.08, 2.40],
+    gkSkillBonus: 0.08,
+    cpuMissBonus: -0.01,
+    hintLeadTime: 0.48
   },
   legend: {
     id: 'legend',
     label: 'Leyenda',
-    meterSpeeds: [1.82, 2.15, 2.46],
-    gkSkillBonus: 0.13,
-    cpuMissBonus: -0.025,
-    hintLeadTime: 0.52
+    meterSpeeds: [2.04, 2.42, 2.78],
+    gkSkillBonus: 0.17,
+    cpuMissBonus: -0.032,
+    hintLeadTime: 0.39
   }
 };

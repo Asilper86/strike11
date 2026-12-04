@@ -47,9 +47,31 @@ export class PenaltyEngine {
     this.difficulty = DIFFICULTY_PRESETS.pro;
     this.profile = null;
     this.atmosphere = 'night'; // 'night' | 'twilight' | 'ucl_starlight' | 'drizzle'
-    this.stadiumEffects = { tifoMosaic: false, flares: false, gkTribute: false, bannerText: '' };
+    this.stadiumEffects = {
+      tifoMosaic: false,
+      flares: false,
+      gkTribute: false,
+      laserShow: false,
+      fireworks: false,
+      tickerTape: false,
+      mexicanWave: false,
+      phoneLights: false,
+      scarfWall: false,
+      goalPyro: false,
+      skyBanner: false,
+      bannerText: '',
+      skyBannerText: ''
+    };
     this.matchElapsed = 0;
     this.emberParticles = [];
+    this.fireworkParticles = [];
+    this.tickerParticles = [];
+    this.pyroTimer = 0;
+    this.waveActiveTimer = 0;
+    this.wavePhase = 0;
+    this.skyBannerPos = -0.35;
+    this.lastStadiumEventTurn = -1;
+    this.liveStadiumEventQueue = [];
 
     this.homeTeam = null;
     this.awayTeam = null;
@@ -231,15 +253,47 @@ export class PenaltyEngine {
     this.atmosphere = this.pickAtmosphere(competitionTheme, homeTeam);
 
     const se = careerMods?.stadiumEffects || {};
+    const isEuro = competitionTheme === 'ucl' || competitionTheme === 'uel' || competitionTheme === 'uecl';
     const isBigFinal = mode === 'knockout' && /final/i.test(matchLabel);
+    const isBigClash = (homeTeam?.rating >= 84 && awayTeam?.rating >= 84) || mode === 'knockout';
+    const roll = Math.random();
+
     this.stadiumEffects = {
-      tifoMosaic: Boolean(se.tifoMosaic || isBigFinal),
-      flares: Boolean(se.flares || isBigFinal),
+      tifoMosaic: Boolean(se.tifoMosaic || isBigFinal || (isBigClash && roll < 0.45)),
+      flares: Boolean(se.flares || isBigFinal || competitionTheme === 'uel' || (isBigClash && roll >= 0.45 && roll < 0.78)),
       gkTribute: Boolean(se.gkTribute),
-      bannerText: se.bannerText || (isBigFinal ? 'AMBIENTE DE GRAN FINAL' : '')
+      laserShow: Boolean(se.laserShow || competitionTheme === 'ucl' || isBigFinal || (isEuro && roll < 0.65) || roll < 0.25),
+      fireworks: Boolean(se.fireworks || competitionTheme === 'ucl' || isBigFinal || (isEuro && roll < 0.55)),
+      tickerTape: Boolean(se.tickerTape || isBigFinal || isBigClash || roll < 0.45),
+      mexicanWave: Boolean(se.mexicanWave || roll < 0.42),
+      phoneLights: Boolean(se.phoneLights || competitionTheme === 'ucl' || (isEuro && roll >= 0.5)),
+      scarfWall: Boolean(se.scarfWall || isEuro || isBigClash || roll >= 0.35),
+      goalPyro: Boolean(se.goalPyro || isEuro || isBigClash || roll < 0.55),
+      skyBanner: Boolean(se.skyBanner || isEuro || isBigFinal || roll < 0.48),
+      bannerText: se.bannerText || (
+        isBigFinal ? 'AMBIENTE DE GRAN FINAL'
+          : competitionTheme === 'ucl' ? 'NOCHE MÁGICA DE CHAMPIONS'
+            : competitionTheme === 'uel' ? 'CALDERA DE EUROPA LEAGUE'
+              : competitionTheme === 'uecl' ? 'NOCHE DE CONFERENCE LEAGUE'
+                : isBigClash ? 'PARTIDAZO EN EL ESTADIO' : ''
+      ),
+      skyBannerText: competitionTheme === 'ucl'
+        ? `★ NOCHE DE CHAMPIONS · ${homeTeam?.abbr || 'S11'} vs ${awayTeam?.abbr || 'RIV'} ★`
+        : isBigFinal
+          ? `🏆 GRAN FINAL · ¡VAMOS ${(userTeam?.name || '').toUpperCase()}!`
+          : `🔥 ¡A POR LA VICTORIA, ${(userTeam?.abbr || 'S11').toUpperCase()}! · STRIKE11`
     };
     this.matchElapsed = 0;
     this.emberParticles = [];
+    this.fireworkParticles = [];
+    this.tickerParticles = [];
+    this.pyroTimer = this.stadiumEffects.flares || this.stadiumEffects.goalPyro ? 1.5 : 0;
+    this.waveActiveTimer = this.stadiumEffects.mexicanWave ? 5.2 : 0;
+    this.wavePhase = 0;
+    this.skyBannerPos = -0.35;
+    this.lastStadiumEventTurn = -1;
+    this.liveStadiumEventQueue = ['wave', 'tickertape', 'lasers', 'lights', 'fireworks', 'scarves', 'skybanner', 'pyro']
+      .sort(() => Math.random() - 0.5);
 
     this.homeKicks = [];
     this.awayKicks = [];
@@ -247,11 +301,16 @@ export class PenaltyEngine {
     this.particles = [];
     this.slideMarks = [];
     this.banner.timer = 0;
-    this.telemetry = this.stadiumEffects.tifoMosaic
+    const introChip = this.stadiumEffects.tifoMosaic
       ? { text: `🏟️ ${this.stadiumEffects.bannerText || 'MOSAICO ÉPICO'}`, accent: '#ff4d1c', timer: 3.6 }
-      : this.stadiumEffects.gkTribute
-        ? { text: '🧤 OVACIÓN AL GUARDAMETA', accent: '#38bdf8', timer: 3.2 }
-        : { text: '', accent: '#38bdf8', timer: 0 };
+      : this.stadiumEffects.laserShow
+        ? { text: '⚡ SHOW DE LÁSERES EN EL ESTADIO', accent: '#60a5fa', timer: 3.4 }
+        : this.stadiumEffects.tickerTape
+          ? { text: '🎊 LLUVIA DE PAPELILLOS EN LA GRADA', accent: '#facc15', timer: 3.2 }
+          : this.stadiumEffects.gkTribute
+            ? { text: '🧤 OVACIÓN AL GUARDAMETA', accent: '#38bdf8', timer: 3.2 }
+            : { text: '🧣 AMBIENTE ELÉCTRICO EN EL ESTADIO', accent: '#f97316', timer: 2.8 };
+    this.telemetry = introChip;
     this.impactFlash = 0;
     this.slowMoTimer = 0;
     this.goalCelebTimer = 0;
@@ -261,7 +320,9 @@ export class PenaltyEngine {
 
     this.resize();
     this.setupNextTurn();
-    if (this.stadiumEffects.tifoMosaic) {
+    if (this.stadiumEffects.fireworks) this.spawnSkyFirework(3);
+    if (this.stadiumEffects.tickerTape) this.spawnTickerTape(36);
+    if (this.stadiumEffects.tifoMosaic || this.stadiumEffects.laserShow) {
       this.crowdExcitement = 1.35;
       audio.playCrowdGoal(false);
     }
@@ -385,8 +446,16 @@ export class PenaltyEngine {
 
     audio.playWhistle();
     if (this.matchPointInfo?.urgent) {
-      this.crowdExcitement = Math.max(this.crowdExcitement, 0.7);
+      this.crowdExcitement = Math.max(this.crowdExcitement, 0.95);
       setTimeout(() => { if (this.running) audio.playTensionPulse(); }, 280);
+      this.triggerLiveStadiumEvent('clutch');
+    } else if (this.turnIndex >= 2 && this.turnIndex % 2 === 0 && this.turnIndex !== this.lastStadiumEventTurn) {
+      this.lastStadiumEventTurn = this.turnIndex;
+      const nextEv = this.liveStadiumEventQueue.shift();
+      if (nextEv) {
+        this.liveStadiumEventQueue.push(nextEv);
+        this.triggerLiveStadiumEvent(nextEv);
+      }
     }
 
     if (this.isUserShooting()) {
@@ -442,7 +511,14 @@ export class PenaltyEngine {
       spinY = (Math.random() - 0.5) * 2 * p.cpuCurveMax;
     }
 
-    this.cpuShotTarget = { x: tx, y: ty, power, spinY, missOut, panenka: isPanenka };
+    // Incertidumbre de lectura para el portero del usuario (mayor ante delanteros élite o con portero de 2ª)
+    const noise = p.hintNoise ?? 0.25;
+    const hAngle = Math.random() * Math.PI * 2;
+    const hDist = (0.35 + Math.random() * 0.65) * noise;
+    const hintX = Math.max(-hw + 0.15, Math.min(hw - 0.15, tx + Math.cos(hAngle) * hDist));
+    const hintY = Math.max(0.24, Math.min(this.GOAL_H - 0.16, ty + Math.sin(hAngle) * hDist * 0.72));
+
+    this.cpuShotTarget = { x: tx, y: ty, hintX, hintY, power, spinY, missOut, panenka: isPanenka };
   }
 
   triggerKeeperDive(tx, ty, speedMult = 1.0) {
@@ -468,10 +544,13 @@ export class PenaltyEngine {
     if (!this.running || this.isUserShooting() || this.playerDived) return;
     if (!this.hintVisible && this.phase !== 'ball_flight') return;
     const t = this.cpuShotTarget;
+    const userNorm = this.profile?.userNorm ?? 0.5;
     let tx = 0;
-    let ty = Math.max(0.45, Math.min(2.05, t.y));
-    if (zone === 'left') tx = -2.55;
-    else if (zone === 'right') tx = 2.55;
+    // Sin auto-altura exacta: el botón rápido cubre altura media con un leve ajuste por reflejos de tu portero
+    const instinct = 0.18 + userNorm * 0.34;
+    let ty = Math.max(0.55, Math.min(1.92, 1.06 + (t.y - 1.06) * instinct));
+    if (zone === 'left') tx = -(2.25 + userNorm * 0.42);
+    else if (zone === 'right') tx = 2.25 + userNorm * 0.42;
     else tx = 0;
 
     this.playerDived = true;
@@ -536,15 +615,22 @@ export class PenaltyEngine {
     let targetY = 0.24 + this.chosenAimY * (this.GOAL_H + 0.34);
     const isSweetSpot = this.chosenPower >= p.sweetMin && this.chosenPower <= p.sweetMax;
 
-    if (this.chosenPower > p.sweetMax + 0.03) {
-      const excess = (this.chosenPower - (p.sweetMax + 0.03)) / Math.max(0.08, 1 - (p.sweetMax + 0.03));
-      targetY += 0.48 + excess * 1.42;
-      targetX += (Math.random() - 0.5) * 0.68 * excess;
+    // Dispersión técnica real del lanzador según la calidad (★) de tu club y la presión del rival
+    const spreadBase = p.userShotSpread ?? 0.2;
+    const spreadMult = isSweetSpot ? 0.32 : (this.chosenPower < 0.35 ? 1.25 : 1.0);
+    targetX += (Math.random() - 0.5) * 2 * spreadBase * spreadMult;
+    targetY += (Math.random() - 0.5) * 2 * spreadBase * 0.58 * spreadMult;
+
+    if (this.chosenPower > p.sweetMax + 0.025) {
+      const excess = (this.chosenPower - (p.sweetMax + 0.025)) / Math.max(0.08, 1 - (p.sweetMax + 0.025));
+      targetY += 0.54 + excess * (1.48 + (p.lowTierPenalty || 0) * 0.42);
+      targetX += (Math.random() - 0.5) * (0.78 + spreadBase * 0.6) * excess;
     } else if (this.chosenPower < 0.24) {
       targetY *= 0.62;
     }
 
-    const flightT = (0.74 - this.chosenPower * 0.27) * (isSweetSpot ? 0.94 : 1.0);
+    const speedMult = p.userShotSpeedMult ?? 1.0;
+    const flightT = ((0.74 - this.chosenPower * 0.27) * (isSweetSpot ? 0.94 : 1.0)) / speedMult;
     const g = 9.81;
     const spinY = -this.chosenAimX * (2.6 + this.chosenPower * 3.2);
     const magnusX = spinY * 0.42;
@@ -574,14 +660,14 @@ export class PenaltyEngine {
     this.cam.targetX = Math.max(-0.85, Math.min(0.85, targetX * 0.2));
     this.spawnTurf(0, 0, isSweetSpot ? 18 : 13);
 
-    // Decisión del portero IA completamente adaptada al nivel del club rival
-    const readsRight = Math.random() < p.gkReadChance;
+    // Decisión del portero IA adaptada al rival, al nivel de tu tirador y a la calidad del golpeo
+    const readBonus = (!isSweetSpot ? 0.08 : 0) + (Math.abs(targetX) < 1.35 ? 0.10 : 0);
+    const readsRight = Math.random() < Math.min(0.96, p.gkReadChance + readBonus);
     let dx, dy;
     if (readsRight) {
-      // Un tiro Sweet Spot dificulta ligeramente la precisión de lectura del portero
-      const err = p.gkErrorSpread * (isSweetSpot ? 1.18 : 1.0);
+      const err = p.gkErrorSpread * (isSweetSpot ? 1.15 : 0.82);
       dx = targetX + (Math.random() - 0.5) * err;
-      dy = Math.max(0.32, Math.min(2.28, targetY + (Math.random() - 0.5) * err * 0.7));
+      dy = Math.max(0.32, Math.min(2.28, targetY + (Math.random() - 0.5) * err * 0.65));
     } else {
       dx = (targetX >= 0 ? -1 : 1) * (1.25 + Math.random() * 1.95);
       dy = 0.45 + Math.random() * 1.3;
@@ -598,7 +684,8 @@ export class PenaltyEngine {
   launchCpuBall() {
     const t = this.cpuShotTarget;
     const isPanenka = Boolean(t.panenka);
-    const flightT = isPanenka ? 0.96 : (0.71 - t.power * 0.205);
+    const rivalBoost = 1 + (this.profile?.rivalNorm ?? 0.5) * 0.08 + (this.profile?.underdogGap ?? 0) * 0.04;
+    const flightT = isPanenka ? 0.94 : ((0.69 - t.power * 0.215) / rivalBoost);
     const g = 9.81;
     const magnusX = t.spinY * 0.42;
 
@@ -675,6 +762,110 @@ export class PenaltyEngine {
     }
   }
 
+  spawnSkyFirework(burstCount = 1) {
+    const uTeam = this.getUserTeam();
+    const palette = [uTeam?.primary || '#ff4d1c', uTeam?.secondary || '#ffffff', '#facc15', '#38bdf8', '#fb7185', '#4ade80'];
+    const isPortrait = this.height > this.width * 0.92;
+    const horizonY = this.height * (isPortrait ? 0.41 : 0.42);
+    for (let b = 0; b < burstCount; b++) {
+      const cx = this.width * (0.14 + Math.random() * 0.72);
+      const cy = Math.max(22, horizonY * (0.16 + Math.random() * 0.34));
+      const baseCol = palette[Math.floor(Math.random() * palette.length)];
+      const altCol = palette[(Math.floor(Math.random() * palette.length) + 2) % palette.length];
+      const sparks = 22;
+      for (let i = 0; i < sparks; i++) {
+        if (this.fireworkParticles.length >= 140) break;
+        const ang = (i / sparks) * Math.PI * 2 + (Math.random() - 0.5) * 0.2;
+        const spd = 34 + Math.random() * 76;
+        this.fireworkParticles.push({
+          x: cx,
+          y: cy,
+          vx: Math.cos(ang) * spd,
+          vy: Math.sin(ang) * spd - 12,
+          size: 1.8 + Math.random() * 2.1,
+          color: i % 3 === 0 ? '#ffffff' : i % 2 === 0 ? baseCol : altCol,
+          life: 0.75 + Math.random() * 0.65,
+          maxLife: 1.4
+        });
+      }
+    }
+  }
+
+  spawnTickerTape(count = 28) {
+    const home = this.homeTeam;
+    const uTeam = this.getUserTeam();
+    const cols = ['#ffffff', '#f8fafc', home?.primary || '#ff4d1c', uTeam?.secondary || '#facc15'];
+    const isPortrait = this.height > this.width * 0.92;
+    const horizonY = this.height * (isPortrait ? 0.41 : 0.42);
+    for (let i = 0; i < count; i++) {
+      if (this.tickerParticles.length >= 85) break;
+      this.tickerParticles.push({
+        x: this.width * (0.04 + Math.random() * 0.92),
+        y: Math.max(8, horizonY * (0.28 + Math.random() * 0.32)),
+        vx: (Math.random() - 0.5) * 28,
+        vy: 18 + Math.random() * 34,
+        rot: Math.random() * Math.PI * 2,
+        vrot: (Math.random() - 0.5) * 6,
+        w: 3 + Math.random() * 3.5,
+        h: 7 + Math.random() * 6,
+        color: cols[i % cols.length],
+        life: 2.2 + Math.random() * 1.8,
+        maxLife: 4.0
+      });
+    }
+  }
+
+  triggerLiveStadiumEvent(kind) {
+    const se = this.stadiumEffects;
+    if (kind === 'clutch') {
+      se.phoneLights = true;
+      se.flares = true;
+      se.skyBanner = true;
+      se.skyBannerText = '🔥 MOMENTO DECISIVO · TENSIÓN MÁXIMA EN EL ESTADIO 🔥';
+      this.skyBannerPos = -0.35;
+      this.pyroTimer = Math.max(this.pyroTimer, 1.4);
+      this.telemetry = { text: '🔦 MAREA DE LINTERNAS · MOMENTO CLAVE', accent: '#facc15', timer: 3.1 };
+      return;
+    }
+    if (kind === 'wave') {
+      se.mexicanWave = true;
+      this.waveActiveTimer = 4.8;
+      this.wavePhase = 0;
+      this.crowdExcitement = Math.max(this.crowdExcitement, 0.95);
+      this.telemetry = { text: '🌊 ¡OLA MEXICANA EN LA GRADA!', accent: '#38bdf8', timer: 3.0 };
+    } else if (kind === 'tickertape') {
+      se.tickerTape = true;
+      this.spawnTickerTape(34);
+      this.crowdExcitement = Math.max(this.crowdExcitement, 0.9);
+      this.telemetry = { text: '🎊 LLUVIA DE PAPELILLOS EN EL FONDO', accent: '#facc15', timer: 3.0 };
+    } else if (kind === 'lasers') {
+      se.laserShow = true;
+      this.telemetry = { text: '⚡ SHOW DE LÁSERES EN EL ESTADIO', accent: '#60a5fa', timer: 3.0 };
+    } else if (kind === 'lights') {
+      se.phoneLights = true;
+      this.telemetry = { text: '🔦 MAREA DE LINTERNAS EN LA GRADA', accent: '#fde047', timer: 3.0 };
+    } else if (kind === 'fireworks') {
+      se.fireworks = true;
+      this.spawnSkyFirework(2);
+      this.crowdExcitement = Math.max(this.crowdExcitement, 1.0);
+      this.telemetry = { text: '🎆 FUEGOS ARTIFICIALES EN EL CIELO', accent: '#fb7185', timer: 3.0 };
+    } else if (kind === 'scarves') {
+      se.scarfWall = true;
+      this.crowdExcitement = Math.max(this.crowdExcitement, 0.9);
+      this.telemetry = { text: '🧣 MURO DE BUFANDAS AL VIENTO', accent: '#ff4d1c', timer: 3.0 };
+    } else if (kind === 'skybanner') {
+      se.skyBanner = true;
+      this.skyBannerPos = -0.35;
+      this.telemetry = { text: '🚁 PANCARTA AÉREA SOBRE EL ESTADIO', accent: '#34d399', timer: 3.0 };
+    } else if (kind === 'pyro') {
+      se.flares = true;
+      se.goalPyro = true;
+      this.pyroTimer = 1.8;
+      this.crowdExcitement = Math.max(this.crowdExcitement, 1.05);
+      this.telemetry = { text: '🔥 PIROTECNIA Y BENGALAS EN LA GRADA', accent: '#f97316', timer: 3.0 };
+    }
+  }
+
   update(dt) {
     this.matchElapsed += dt;
     this.cam.x += (this.cam.targetX - this.cam.x) * Math.min(1, dt * 4.5);
@@ -689,6 +880,47 @@ export class PenaltyEngine {
     if (this.banner.timer > 0) this.banner.timer = Math.max(0, this.banner.timer - dt);
     if (this.telemetry.timer > 0) this.telemetry.timer = Math.max(0, this.telemetry.timer - dt);
     if (this.tapMarker.timer > 0) this.tapMarker.timer = Math.max(0, this.tapMarker.timer - dt);
+    if (this.pyroTimer > 0) this.pyroTimer = Math.max(0, this.pyroTimer - dt);
+
+    if (this.waveActiveTimer > 0) {
+      this.waveActiveTimer = Math.max(0, this.waveActiveTimer - dt);
+      this.wavePhase = (this.wavePhase + dt * 0.42) % 1;
+    } else if (this.stadiumEffects.mexicanWave && Math.random() < dt * 0.12) {
+      this.waveActiveTimer = 3.8;
+      this.wavePhase = 0;
+    }
+
+    if (this.stadiumEffects.skyBanner) {
+      this.skyBannerPos += dt * 0.09;
+      if (this.skyBannerPos > 1.35) this.skyBannerPos = -0.35;
+    }
+
+    // Fuegos artificiales ocasionales si el espectáculo está activo
+    if (this.stadiumEffects.fireworks && Math.random() < dt * 0.26) {
+      this.spawnSkyFirework(1);
+    }
+    for (let i = this.fireworkParticles.length - 1; i >= 0; i--) {
+      const fp = this.fireworkParticles[i];
+      fp.x += fp.vx * dt;
+      fp.y += fp.vy * dt;
+      fp.vy += 42 * dt;
+      fp.vx *= Math.pow(0.45, dt);
+      fp.life -= dt;
+      if (fp.life <= 0) this.fireworkParticles.splice(i, 1);
+    }
+
+    // Lluvia de papelillos / confeti de grada
+    if (this.stadiumEffects.tickerTape && this.tickerParticles.length < 36 && Math.random() < dt * 8) {
+      this.spawnTickerTape(2);
+    }
+    for (let i = this.tickerParticles.length - 1; i >= 0; i--) {
+      const tp = this.tickerParticles[i];
+      tp.x += (tp.vx + Math.sin(this.matchElapsed * 2.8 + i) * 18) * dt;
+      tp.y += tp.vy * dt;
+      tp.rot += tp.vrot * dt;
+      tp.life -= dt;
+      if (tp.life <= 0 || tp.y > this.height * 0.56) this.tickerParticles.splice(i, 1);
+    }
 
     // Chispas y brillos ascendentes de las bengalas de luz en grada (Mosaico Épico / Caldera)
     if (this.stadiumEffects.flares) {
@@ -745,8 +977,9 @@ export class PenaltyEngine {
     } else if (this.phase === 'cpu_prepare') {
       this.phaseTimer += dt;
       this.keeper.x += (Math.max(-0.55, Math.min(0.55, this.pointerX * 0.16)) - this.keeper.x) * dt * 4.5;
-      if (this.phaseTimer >= 0.5) {
-        this.hintVisible = true;
+      if (this.phaseTimer >= 0.48) {
+        const delayFrac = this.profile?.hintDelayFrac ?? 0.15;
+        this.hintVisible = delayFrac <= 0.02;
         this.phase = 'cpu_runup';
         this.phaseTimer = 0;
         this.kicker.state = 'runup';
@@ -758,6 +991,11 @@ export class PenaltyEngine {
     } else if (this.phase === 'cpu_runup') {
       this.phaseTimer += dt;
       const runDur = this.profile.hintLeadTime;
+      const delayFrac = this.profile?.hintDelayFrac ?? 0.15;
+      if (!this.hintVisible && this.phaseTimer >= runDur * delayFrac) {
+        this.hintVisible = true;
+        this.notifyHud();
+      }
       this.updateKickerRunup(this.phaseTimer / runDur, dt);
       if (this.phaseTimer >= runDur) this.launchCpuBall();
     } else if (this.phase === 'ball_flight') {
@@ -1016,6 +1254,15 @@ export class PenaltyEngine {
         this.kicker.reaction = 1;
         this.keeper.reaction = -1;
         this.spawnConfetti(kickerTeam);
+        if (this.stadiumEffects.goalPyro || isTopCorner || isPanenkaGoal) {
+          this.pyroTimer = 1.95;
+        }
+        if (this.stadiumEffects.fireworks || isTopCorner || isPanenkaGoal || this.matchPointInfo?.urgent) {
+          this.spawnSkyFirework(isTopCorner || this.matchPointInfo?.urgent ? 3 : 2);
+        }
+        if (this.stadiumEffects.tickerTape || isTopCorner) {
+          this.spawnTickerTape(24);
+        }
 
         const speedTxt = this.lastShotKmh > 0 ? `${this.lastShotKmh} km/h` : '';
         const headline = isPanenkaGoal ? '¡A LO PANENKA!' : isTopCorner ? '¡A LA ESCUADRA!' : '¡GOOOL!';

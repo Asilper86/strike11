@@ -36,6 +36,9 @@
       <button class="icon-btn icon-btn-accent" id="btn-nav-career" style="display:none;">
         <span>🏆</span><span class="btn-label-sm">Carrera</span>
       </button>
+      <button class="icon-btn" id="btn-nav-cup" style="display:none;">
+        <span>⭐</span><span class="btn-label-sm">Europa</span>
+      </button>
       <button class="icon-btn" id="btn-open-saves" aria-label="Guardados">
         <span>💾</span><span class="btn-label-sm">Guardados</span>
       </button>
@@ -89,6 +92,13 @@
           </span>
           <span class="cta-arrow" aria-hidden="true">→</span>
         </button>
+        <button class="btn-ucl hero-cta-sub" id="btn-open-euro-cup">
+          <span class="cta-icon">⭐</span>
+          <span class="cta-copy">
+            <strong>Copa Europea</strong>
+            <small>Champions · Europa · Conference</small>
+          </span>
+        </button>
         <button class="btn-secondary hero-cta-sub" id="btn-open-quick">
           <span class="cta-icon">⚡</span>
           <span class="cta-copy">
@@ -96,7 +106,7 @@
             <small>214 clubes · Muerte súbita</small>
           </span>
         </button>
-        <button class="btn-ghost hero-cta-sub" id="btn-home-saves">
+        <button class="btn-ghost hero-cta-sub hero-cta-wide" id="btn-home-saves">
           <span class="cta-icon">💾</span>
           <span class="cta-copy">
             <strong>Guardados / JSON</strong>
@@ -361,6 +371,95 @@
         <span class="mob-nav-ico">🏅</span><span>Palmarés</span>
       </button>
     </nav>
+  </section>
+
+  <!-- ==================== CONFIGURAR COPA EUROPEA ==================== -->
+  <section id="view-euro-setup" class="view has-sticky-footer">
+    <div class="glass-card">
+      <div class="section-header">
+        <div>
+          <span class="section-kicker">Torneo UEFA Directo 2026/27</span>
+          <h3>⭐ Copa Europea</h3>
+        </div>
+        <button class="btn-ghost btn-compact" id="btn-back-home-euro">← Volver</button>
+      </div>
+
+      <div class="setup-controls">
+        <div class="setup-options-row">
+          <div class="opt-group">
+            <div class="field-label">1. Competición UEFA</div>
+            <div class="hub-euro-bar" id="euro-setup-comp-seg" style="margin-bottom:0;">
+              <button type="button" class="euro-pill euro-ucl active" data-comp="ucl">⭐ Champions (24)</button>
+              <button type="button" class="euro-pill euro-uel" data-comp="uel">🔥 Europa (16)</button>
+              <button type="button" class="euro-pill euro-uecl" data-comp="uecl">🟢 Conference (16)</button>
+            </div>
+          </div>
+          <div class="opt-group">
+            <div class="field-label">Dificultad Base (Adaptativa)</div>
+            <div class="segmented segmented-full" id="euro-setup-diff-seg">
+              <button type="button" data-diff="normal">Normal</button>
+              <button type="button" class="active" data-diff="pro">Pro</button>
+              <button type="button" data-diff="legend">Leyenda</button>
+            </div>
+          </div>
+        </div>
+        <div class="setup-search-wrap">
+          <div class="field-label">2. Elige tu club (214 disponibles)</div>
+          <input type="search" id="euro-search" placeholder="Buscar club de Europa o ligas..." autocomplete="off">
+        </div>
+      </div>
+
+      <div class="league-tabs-scroll" id="euro-setup-league-tabs" style="margin-bottom:10px;"></div>
+      <div id="euro-team-grid" class="team-grid"></div>
+    </div>
+
+    <div class="sticky-action-bar">
+      <div class="sticky-bar-inner">
+        <div id="euro-selected-preview" class="selected-preview">Elige un club para el sorteo europeo</div>
+        <button class="btn-ucl sticky-cta" id="btn-confirm-euro" disabled>⭐ Sortear Grupos →</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- ==================== HUB COPA EUROPEA ==================== -->
+  <section id="view-euro-hub" class="view">
+    <div class="league-top">
+      <div class="next-match-card" id="euro-cup-match-card">
+        <div class="match-card-head">
+          <span id="euro-cup-comp-badge" class="match-comp-pill">UEFA Champions League</span>
+          <span id="euro-cup-stage-badge" class="match-round-pill">Grupos · J1</span>
+        </div>
+        <div class="matchup-row" id="euro-cup-next-matchup"></div>
+        <div class="match-stadium-line" id="euro-cup-match-stadium"></div>
+        <div class="adaptive-meter-strip" id="euro-cup-adaptive-strip" style="display:none;"></div>
+        <div class="match-card-cta">
+          <button class="btn-ucl" id="btn-play-euro-cup-match" style="width:100%;">⭐ Jugar Partido Europeo</button>
+          <button class="btn-secondary" id="btn-sim-euro-cup-rest" style="display:none;width:100%;">⏩ Simular Resto del Torneo</button>
+          <button class="btn-gold" id="btn-new-euro-cup-done" style="display:none;width:100%;">⭐ Nueva Copa Europea</button>
+        </div>
+      </div>
+
+      <div class="glass-card club-summary-card">
+        <div class="club-summary-head">
+          <div class="club-identity">
+            <div id="euro-cup-user-shield"></div>
+            <div class="club-identity-text">
+              <strong id="euro-cup-user-name">Club</strong>
+              <small id="euro-cup-user-meta">Copa Europea 2026/27</small>
+            </div>
+          </div>
+          <div class="club-header-btns">
+            <button class="btn-ghost btn-compact" id="btn-euro-hub-home">Inicio</button>
+            <button class="btn-danger btn-compact" id="btn-reset-euro-cup">Nueva</button>
+          </div>
+        </div>
+        <div class="objective-strip" id="euro-cup-status-strip">Fase de Grupos</div>
+      </div>
+    </div>
+
+    <div class="glass-card hub-main-card">
+      <div id="standalone-europe-content"></div>
+    </div>
   </section>
 
   <!-- ==================== PARTIDO RÁPIDO ==================== -->

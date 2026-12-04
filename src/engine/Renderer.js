@@ -36,6 +36,12 @@ export class MatchRenderer {
       speed: 0.9 + Math.random() * 0.7,
       len: 10 + Math.random() * 14
     }));
+    this.phoneSeeds = Array.from({ length: 74 }, () => ({
+      x: 0.03 + Math.random() * 0.94,
+      y: 0.12 + Math.random() * 0.74,
+      phase: Math.random() * Math.PI * 2,
+      warm: Math.random() < 0.7
+    }));
   }
 
   getTheme() {
@@ -167,7 +173,7 @@ export class MatchRenderer {
     ctx.fillStyle = hGlow;
     ctx.fillRect(0, 0, w, horizonY + 6);
 
-    // 2. Stars
+    // 2. Stars + Sky Fireworks + Aerial Drone Banner
     const starAlphaBase = theme.id === 'ucl' ? 0.95 : e.atmosphere === 'twilight' ? 0.25 : 0.5;
     for (let i = 0; i < this.stars.length; i++) {
       const st = this.stars[i];
@@ -176,6 +182,14 @@ export class MatchRenderer {
       ctx.beginPath();
       ctx.arc(st.x * w, st.y * h, st.r, 0, Math.PI * 2);
       ctx.fill();
+    }
+
+    const se = e.stadiumEffects || {};
+    if (e.fireworkParticles && e.fireworkParticles.length) {
+      this.drawSkyFireworks(ctx);
+    }
+    if (se.skyBanner) {
+      this.drawSkyBanner(ctx, w, h, horizonY, now, isPortrait);
     }
 
     // 3. Arched Stadium Roof & Architectural Trusses
@@ -257,6 +271,11 @@ export class MatchRenderer {
         ctx.fillRect(lx - 18 + b * 7.5, ly - 3.5, 5.2, 6);
       }
     });
+
+    // Volumetric Sweeping Laser Show from stadium roof
+    if (se.laserShow) {
+      this.drawLaserShow(ctx, w, roofY, horizonY, now, theme);
+    }
 
     // 5. Giant HD Digital Jumbotron Scoreboard (with real API crests + live kick dots)
     const jbW = Math.min(224, w * 0.48);
@@ -352,22 +371,31 @@ export class MatchRenderer {
     }
 
     // Animated crowd OR Choreographed Club Mosaic (Mosaico Épico / Caldera Total)
-    const se = e.stadiumEffects || {};
     if (se.tifoMosaic && e.getUserTeam()) {
       this.drawStadiumMosaic(ctx, w, h, standTop, horizonY, now, isPortrait);
     }
 
     const crowdT = now * 6.5;
+    const waveOn = e.waveActiveTimer > 0;
     for (let i = 0; i < e.crowdSeeds.length; i++) {
       const c = e.crowdSeeds[i];
       const cx = c.x * w;
-      const jump = e.crowdExcitement > 0
+      let waveBoost = 0;
+      if (waveOn) {
+        const dist = Math.min(Math.abs(c.x - e.wavePhase), 1 - Math.abs(c.x - e.wavePhase));
+        if (dist < 0.14) {
+          waveBoost = Math.cos((dist / 0.14) * Math.PI * 0.5) * 14.5;
+        }
+      }
+      const jump = (e.crowdExcitement > 0
         ? Math.abs(Math.sin(crowdT * 2.5 + c.phase)) * 11.5 * e.crowdExcitement
-        : Math.sin(crowdT * 0.45 + c.phase) * 1.1;
+        : Math.sin(crowdT * 0.45 + c.phase) * 1.1) + waveBoost;
       const cy = standTop + 8 + c.row * ((horizonY - standTop - 22) / 5) - jump;
 
       let col = c.color;
-      if (se.tifoMosaic && e.getUserTeam()) {
+      if (waveBoost > 6 && e.getUserTeam()) {
+        col = '#facc15';
+      } else if (se.tifoMosaic && e.getUserTeam()) {
         const uTeam = e.getUserTeam();
         col = i % 2 === 0 ? uTeam.primary : (uTeam.secondary || '#facc15');
       } else if (c.clubTint === 1 && e.homeTeam) {
@@ -380,6 +408,14 @@ export class MatchRenderer {
       ctx.beginPath();
       ctx.arc(cx, cy, isPortrait ? 2.2 : 2.65, 0, Math.PI * 2);
       ctx.fill();
+    }
+
+    // Raised club scarves wall + Smartphone lights sea
+    if (se.scarfWall && e.homeTeam) {
+      this.drawScarfWall(ctx, w, standTop, horizonY, now, isPortrait);
+    }
+    if (se.phoneLights) {
+      this.drawPhoneLights(ctx, w, standTop, horizonY, now);
     }
 
     // Waving supporter flags in the stands (extra intensity during Tifo Mosaic)
@@ -411,6 +447,12 @@ export class MatchRenderer {
     }
     if (se.flares && e.getUserTeam()) {
       this.drawStadiumFlares(ctx, w, standTop, horizonY, now, isPortrait);
+    }
+    if (e.tickerParticles && e.tickerParticles.length) {
+      this.drawTickerTape(ctx);
+    }
+    if (e.pyroTimer > 0) {
+      this.drawGoalPyro(ctx, w, horizonY, now, isPortrait);
     }
 
     // Camera flashes (more frequent on goals/saves)
@@ -694,6 +736,205 @@ export class MatchRenderer {
     ctx.restore();
   }
 
+  /**
+   * Fuegos artificiales en el cielo nocturno detrás de la cubierta del estadio
+   */
+  drawSkyFireworks(ctx) {
+    const fps = this.e.fireworkParticles || [];
+    ctx.save();
+    for (let i = 0; i < fps.length; i++) {
+      const fp = fps[i];
+      const alpha = Math.max(0, Math.min(1, fp.life / (fp.maxLife || 1.2)));
+      ctx.globalAlpha = alpha;
+      ctx.fillStyle = fp.color;
+      ctx.shadowColor = fp.color;
+      ctx.shadowBlur = 7;
+      ctx.beginPath();
+      ctx.arc(fp.x, fp.y, fp.size, 0, Math.PI * 2);
+      ctx.fill();
+    }
+    ctx.restore();
+  }
+
+  /**
+   * Show de haces láser de colores cruzando el estadio desde el techo
+   */
+  drawLaserShow(ctx, w, roofY, horizonY, now, theme) {
+    const uTeam = this.e.getUserTeam();
+    const colors = [
+      theme.accent || '#38bdf8',
+      uTeam?.primary || '#ff4d1c',
+      '#facc15',
+      theme.accent2 || '#60a5fa'
+    ];
+    const origins = [w * 0.14, w * 0.36, w * 0.64, w * 0.86];
+    ctx.save();
+    ctx.globalCompositeOperation = 'lighter';
+    for (let i = 0; i < origins.length; i++) {
+      const ox = origins[i];
+      const oy = roofY + 6;
+      const sweep = Math.sin(now * (1.35 + i * 0.28) + i * 1.6) * w * 0.32;
+      const tx = w * 0.5 + sweep;
+      const ty = horizonY + 16;
+      const grad = ctx.createLinearGradient(ox, oy, tx, ty);
+      grad.addColorStop(0, colors[i % colors.length]);
+      grad.addColorStop(1, 'rgba(0,0,0,0)');
+      ctx.globalAlpha = 0.22;
+      ctx.fillStyle = grad;
+      ctx.beginPath();
+      ctx.moveTo(ox - 2, oy);
+      ctx.lineTo(ox + 2, oy);
+      ctx.lineTo(tx + 24, ty);
+      ctx.lineTo(tx - 24, ty);
+      ctx.closePath();
+      ctx.fill();
+    }
+    ctx.restore();
+  }
+
+  /**
+   * Dron / pancarta aérea luminosa cruzando la parte superior del estadio
+   */
+  drawSkyBanner(ctx, w, h, horizonY, now, isPortrait) {
+    const e = this.e;
+    const text = e.stadiumEffects?.skyBannerText || '★ STRIKE11 LIVE ★';
+    const x = e.skyBannerPos * w;
+    const y = Math.max(16, horizonY * 0.22) + Math.sin(now * 2.4) * 3.5;
+
+    ctx.save();
+    ctx.font = `800 ${isPortrait ? 8 : 9.5}px system-ui`;
+    const tw = ctx.measureText(text).width;
+    const bw = tw + 18;
+    const bh = isPortrait ? 15 : 17;
+
+    // Cable + pequeño dron con luz roja/verde parpadeante delante de la pancarta
+    const droneX = x + bw + 14;
+    ctx.strokeStyle = 'rgba(226, 232, 240, 0.45)';
+    ctx.lineWidth = 1;
+    ctx.beginPath();
+    ctx.moveTo(x + bw, y + bh * 0.5);
+    ctx.lineTo(droneX - 5, y + bh * 0.5);
+    ctx.stroke();
+
+    ctx.fillStyle = '#e2e8f0';
+    ctx.fillRect(droneX - 5, y + bh * 0.5 - 2, 10, 4);
+    ctx.fillStyle = Math.sin(now * 14) > 0 ? '#ef4444' : '#22c55e';
+    ctx.beginPath();
+    ctx.arc(droneX, y + bh * 0.5, 2.2, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Pancarta iluminada
+    ctx.fillStyle = 'rgba(6, 10, 24, 0.84)';
+    ctx.strokeStyle = 'rgba(250, 204, 21, 0.65)';
+    ctx.lineWidth = 1.1;
+    ctx.beginPath();
+    ctx.roundRect(x, y, bw, bh, 4);
+    ctx.fill();
+    ctx.stroke();
+
+    ctx.fillStyle = '#fef08a';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillText(text, x + bw * 0.5, y + bh * 0.54);
+    ctx.restore();
+  }
+
+  /**
+   * Marea de linternas de teléfonos móviles titilando en toda la grada
+   */
+  drawPhoneLights(ctx, w, standTop, horizonY, now) {
+    const standH = horizonY - standTop - 18;
+    ctx.save();
+    for (let i = 0; i < this.phoneSeeds.length; i++) {
+      const ph = this.phoneSeeds[i];
+      const twinkle = 0.35 + 0.65 * Math.abs(Math.sin(now * 2.8 + ph.phase));
+      const px = ph.x * w;
+      const py = standTop + 6 + ph.y * standH;
+      const col = ph.warm ? `rgba(255, 248, 214, ${(twinkle * 0.85).toFixed(2)})` : `rgba(219, 234, 254, ${(twinkle * 0.85).toFixed(2)})`;
+      ctx.fillStyle = col;
+      ctx.beginPath();
+      ctx.arc(px, py, 1.8 + twinkle * 1.4, 0, Math.PI * 2);
+      ctx.fill();
+    }
+    ctx.restore();
+  }
+
+  /**
+   * Muro de bufandas ondeando sincronizadas en los laterales de la grada
+   */
+  drawScarfWall(ctx, w, standTop, horizonY, now, isPortrait) {
+    const team = this.e.getUserTeam() || this.e.homeTeam;
+    if (!team) return;
+    const count = isPortrait ? 14 : 22;
+    const baseY = standTop + (horizonY - standTop) * 0.30;
+    ctx.save();
+    for (let i = 0; i < count; i++) {
+      const frac = (i + 0.5) / count;
+      const sx = frac * w;
+      const sway = Math.sin(now * 4.2 + i * 0.55) * 4.5;
+      const sw = isPortrait ? 14 : 18;
+      const sh = 4.2;
+      ctx.fillStyle = i % 2 === 0 ? team.primary : (team.secondary || '#facc15');
+      ctx.globalAlpha = 0.82;
+      ctx.beginPath();
+      ctx.roundRect(sx - sw * 0.5, baseY + sway, sw, sh, 2);
+      ctx.fill();
+      ctx.fillStyle = i % 2 === 0 ? (team.secondary || '#ffffff') : team.primary;
+      ctx.fillRect(sx - 2, baseY + sway, 4, sh);
+    }
+    ctx.restore();
+  }
+
+  /**
+   * Lluvia de papelillos / serpentinas cayendo sobre la grada
+   */
+  drawTickerTape(ctx) {
+    const tps = this.e.tickerParticles || [];
+    ctx.save();
+    for (let i = 0; i < tps.length; i++) {
+      const tp = tps[i];
+      ctx.save();
+      ctx.globalAlpha = Math.max(0, Math.min(0.92, tp.life / (tp.maxLife || 3.0)));
+      ctx.translate(tp.x, tp.y);
+      ctx.rotate(tp.rot);
+      ctx.fillStyle = tp.color;
+      ctx.fillRect(-tp.w * 0.5, -tp.h * 0.5, tp.w, tp.h);
+      ctx.restore();
+    }
+    ctx.restore();
+  }
+
+  /**
+   * Columnas de pirotecnia / fuego celebrando tras las vallas LED
+   */
+  drawGoalPyro(ctx, w, horizonY, now, isPortrait) {
+    const e = this.e;
+    const intensity = Math.min(1, e.pyroTimer / 1.4);
+    const slots = [0.16, 0.30, 0.70, 0.84];
+    const baseY = horizonY - (isPortrait ? 15 : 19);
+    ctx.save();
+    ctx.globalCompositeOperation = 'lighter';
+    for (let i = 0; i < slots.length; i++) {
+      const px = w * slots[i];
+      const flick = 0.8 + 0.25 * Math.sin(now * 26 + i * 2.1);
+      const jetH = (isPortrait ? 44 : 62) * intensity * flick;
+      const jetW = (isPortrait ? 11 : 15) * flick;
+      const g = ctx.createLinearGradient(px, baseY, px, baseY - jetH);
+      g.addColorStop(0, 'rgba(255, 255, 255, 0.92)');
+      g.addColorStop(0.32, 'rgba(250, 204, 21, 0.82)');
+      g.addColorStop(0.7, 'rgba(255, 77, 28, 0.58)');
+      g.addColorStop(1, 'rgba(255, 77, 28, 0)');
+      ctx.fillStyle = g;
+      ctx.beginPath();
+      ctx.moveTo(px - jetW * 0.45, baseY);
+      ctx.quadraticCurveTo(px - jetW * 0.7, baseY - jetH * 0.55, px, baseY - jetH);
+      ctx.quadraticCurveTo(px + jetW * 0.7, baseY - jetH * 0.55, px + jetW * 0.45, baseY);
+      ctx.closePath();
+      ctx.fill();
+    }
+    ctx.restore();
+  }
+
   drawPitch(ctx, w, h, theme) {
     const e = this.e;
     const isPortrait = h > w * 0.92;
@@ -887,9 +1128,24 @@ export class MatchRenderer {
 
     const shW = (gk.diving ? 48 : 28) * s * Math.max(0.45, 1 - gk.y * 0.16);
     if (e.stadiumEffects?.gkTribute && !e.isUserShooting()) {
+      ctx.save();
+      const beam = ctx.createLinearGradient(sh.x, 0, sh.x, sh.y + 10);
+      beam.addColorStop(0, 'rgba(56, 189, 248, 0.04)');
+      beam.addColorStop(0.65, 'rgba(56, 189, 248, 0.16)');
+      beam.addColorStop(1, 'rgba(250, 204, 21, 0.24)');
+      ctx.fillStyle = beam;
+      ctx.beginPath();
+      ctx.moveTo(sh.x - 14, 0);
+      ctx.lineTo(sh.x + 14, 0);
+      ctx.lineTo(sh.x + shW * 1.9, sh.y + 8);
+      ctx.lineTo(sh.x - shW * 1.9, sh.y + 8);
+      ctx.closePath();
+      ctx.fill();
+      ctx.restore();
+
       const aura = ctx.createRadialGradient(sh.x, sh.y, 4, sh.x, sh.y, shW * 1.85);
-      aura.addColorStop(0, 'rgba(56, 189, 248, 0.48)');
-      aura.addColorStop(0.55, 'rgba(250, 204, 21, 0.22)');
+      aura.addColorStop(0, 'rgba(56, 189, 248, 0.52)');
+      aura.addColorStop(0.55, 'rgba(250, 204, 21, 0.24)');
       aura.addColorStop(1, 'rgba(56, 189, 248, 0)');
       ctx.fillStyle = aura;
       ctx.beginPath();
@@ -1194,18 +1450,31 @@ export class MatchRenderer {
   drawTargetHint(ctx) {
     const e = this.e;
     const t = e.cpuShotTarget;
-    const p = e.project(t.x, t.y, e.GOAL_Z);
+    const hx = t.hintX ?? t.x;
+    const hy = t.hintY ?? t.y;
+    const p = e.project(hx, hy, e.GOAL_Z);
     const scale = e.profile?.hintScale ?? 1.0;
+    const noise = e.profile?.hintNoise ?? 0.22;
     const pulse = 0.65 + 0.35 * Math.sin(performance.now() * 0.026);
-    const rad = (20 + pulse * 8.5) * scale;
+    const rad = (19 + pulse * 8.0) * scale;
 
     ctx.save();
+    if (noise > 0.30) {
+      const zoneRad = rad + noise * 28;
+      ctx.strokeStyle = 'rgba(250, 204, 21, 0.34)';
+      ctx.lineWidth = 2;
+      ctx.setLineDash([5, 5]);
+      ctx.beginPath();
+      ctx.arc(p.x, p.y, zoneRad, 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.setLineDash([]);
+    }
     ctx.strokeStyle = `rgba(250, 204, 21, ${(0.66 + pulse * 0.34).toFixed(2)})`;
-    ctx.lineWidth = 3.6;
+    ctx.lineWidth = 3.4;
     ctx.beginPath(); ctx.arc(p.x, p.y, rad, 0, Math.PI * 2); ctx.stroke();
 
     ctx.fillStyle = t.panenka ? 'rgba(56, 189, 248, 0.45)' : 'rgba(239, 68, 68, 0.44)';
-    ctx.beginPath(); ctx.arc(p.x, p.y, 10 * scale, 0, Math.PI * 2); ctx.fill();
+    ctx.beginPath(); ctx.arc(p.x, p.y, 9.5 * scale, 0, Math.PI * 2); ctx.fill();
 
     ctx.beginPath();
     ctx.moveTo(p.x - rad - 7, p.y); ctx.lineTo(p.x + rad + 7, p.y);

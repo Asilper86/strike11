@@ -3,6 +3,7 @@ import { cloudService } from './CloudService.js';
 
 const AUTO_KEY = 'strike11_career_auto_v6';
 const SLOT_PREFIX = 'strike11_career_slot_v6_';
+const EURO_CUP_KEY = 'strike11_euro_cup_v1';
 const LEGACY_AUTO_KEYS = ['once_metros_career_auto_v5', 'pf_pro_career_auto_v4'];
 const LEGACY_SLOT_PREFIXES = ['once_metros_career_slot_v5_', 'pf_pro_career_slot_v4_'];
 const OWNER_UID_KEY = 'strike11_local_owner_uid_v1';
@@ -102,6 +103,27 @@ export function deleteSlot(slotNum, { skipCloud = false } = {}) {
   setLocalSlotRaw(slotNum, null);
   if (!skipCloud && cloudService.isLoggedIn()) {
     cloudService.deleteSave(`slot_${slotNum}`).catch(() => {});
+  }
+}
+
+export function saveEuroCup(cup) {
+  try {
+    if (cup) localStorage.setItem(EURO_CUP_KEY, JSON.stringify(cup));
+    else localStorage.removeItem(EURO_CUP_KEY);
+  } catch (_) {}
+}
+
+export function loadEuroCup() {
+  try {
+    const raw = localStorage.getItem(EURO_CUP_KEY);
+    if (!raw) return null;
+    const parsed = JSON.parse(raw);
+    if (!parsed || parsed.type !== 'european_cup' || !TEAM_MAP[parsed.userTeamId] || !parsed.tournament) {
+      return null;
+    }
+    return parsed;
+  } catch (_) {
+    return null;
   }
 }
 
