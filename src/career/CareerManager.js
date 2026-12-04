@@ -28,12 +28,39 @@ import {
   ensureCareerEventsState,
   createIntroPressEvent
 } from './CareerEvents.js';
+import {
+  CUP_STAGES,
+  createNationalCup,
+  findTeamMatchInCupStage,
+  resolveNationalCupStage
+} from './NationalCupEngine.js';
+import { NATIONAL_CUPS } from '../data/derbies.js';
+import { ensureClubProgressionState } from './ClubProgression.js';
 
 /**
  * Hitos de progreso de liga en los que se disputan las 6 rondas europeas:
  * Grupos J1, J2, J3, Cuartos, Semifinales y Gran Final
  */
 export const EURO_MILESTONES = [0.16, 0.32, 0.48, 0.65, 0.82, 0.96];
+
+/**
+ * Hitos de progreso de liga en los que se disputan las 4 rondas de Copa Nacional:
+ * Octavos, Cuartos, Semifinales y Gran Final
+ */
+export const CUP_MILESTONES = [0.22, 0.45, 0.72, 0.90];
+
+export function ensureNationalCupState(career) {
+  if (!career) return;
+  const lg = LEAGUES[career.userLeague];
+  if (!lg) return;
+  if (!career.nationalCup) {
+    career.nationalCup = createNationalCup(lg.countryId, career.rosters, career.userTeamId);
+    career.cupStagesTriggered = 0;
+  }
+  if (typeof career.cupStagesTriggered !== 'number') {
+    career.cupStagesTriggered = career.nationalCup?.stageIndex || 0;
+  }
+}
 
 /**
  * Devuelve información clara de cuándo toca la próxima noche europea del usuario en la liga
@@ -86,8 +113,9 @@ export function createCareer({ leagueId, userTeamId, format = 'single', difficul
     europe[compId] = createEuropeanTournament(compId, INITIAL_EUROPEAN_SEEDS_2026[compId]);
   });
 
+  const userCountryId = LEAGUES[leagueId]?.countryId || 'es';
   const career = {
-    version: 4,
+    version: 5,
     seasonYear: 2026,
     format,
     difficulty,
@@ -98,11 +126,14 @@ export function createCareer({ leagueId, userTeamId, format = 'single', difficul
     roundsPlayed,
     europe,
     euroStagesTriggered: 0,
+    nationalCup: createNationalCup(userCountryId, rosters, userTeamId),
+    cupStagesTriggered: 0,
     stage: 'active', // 'active' | 'playoff_semi' | 'playoff_final' | 'season_end'
     playoffs: null, // mapa countryId -> { directPromo, seeds, semis, final, winner }
     seasonSummary: null,
     history: []
   };
+  ensureClubProgressionState(career);
   ensureCareerEventsState(career);
   career.pendingEvent = createIntroPressEvent(career);
   return career;
@@ -238,6 +269,36 @@ export function getNextUserAction(career) {
     return getNextUserAction(career);
   }
 
+  // 1b. Ronda de Copa Nacional (Octavos -> Cuartos -> Semis -> Final)
+  ensureNationalCupState(career);
+  if (career.nationalCup && career.nationalCup.stageIndex < career.cupStagesTriggered) {
+    career.cupStagesTriggered = career.nationalCup.stageIndex;
+  }
+  const nextCupIdx = career.cupStagesTriggered;
+  const cupDue =
+    career.nationalCup &&
+    nextCupIdx < CUP_STAGES.length &&
+    (progress >= CUP_MILESTONES[nextCupIdx] || playedLeagueRounds >= totalLeagueRounds);
+
+  if (cupDue) {
+    const cupMatch = findTeamMatchInCupStage(career.nationalCup, career.userTeamId);
+    if (cupMatch) {
+      return {
+        type: 'cup',
+        cupId: cupMatch.cupId,
+        countryId: cupMatch.countryId,
+        cupInfo: cupMatch.cupInfo,
+        stage: cupMatch.stage,
+        stageLabel: cupMatch.stageLabel,
+        homeId: cupMatch.match.home,
+        awayId: cupMatch.match.away,
+        userSide: cupMatch.match.home === career.userTeamId ? 'home' : 'away'
+      };
+    }
+    simulateNationalCupTo(career, nextCupIdx + 1);
+    return getNextUserAction(career);
+  }
+
   // 2. Partido de Liga doméstica (1ª o 2ª)
   if (playedLeagueRounds < totalLeagueRounds) {
     const round = career.schedules[career.userLeague][playedLeagueRounds];
@@ -299,6 +360,18 @@ function simulateAllEuropeanStagesTo(career, targetStageCount) {
   }
 }
 
+function simulateNationalCupTo(career, targetStageCount) {
+  ensureNationalCupState(career);
+  const cup = career.nationalCup;
+  if (!cup) return;
+  while (career.cupStagesTriggered < targetStageCount && career.cupStagesTriggered < CUP_STAGES.length) {
+    if (cup.stageIndex <= career.cupStagesTriggered) {
+      resolveNationalCupStage(cup, null);
+    }
+    career.cupStagesTriggered++;
+  }
+}
+
 function finishAllRegularRounds(career) {
   ALL_LEAGUE_ORDER.forEach(lgId => {
     while (career.roundsPlayed[lgId] < career.schedules[lgId].length) {
@@ -315,6 +388,7 @@ function finishAllRegularRounds(career) {
     }
   });
   simulateAllEuropeanStagesTo(career, EURO_STAGES.length);
+  simulateNationalCupTo(career, CUP_STAGES.length);
 }
 
 /**
@@ -420,6 +494,16 @@ export function completeUserEuropeanMatch(career, compId, homeId, awayId, homeGo
   career.euroStagesTriggered = Math.max(career.euroStagesTriggered + 1, targetStage);
   getNextUserAction(career);
   return userCompResults;
+}
+
+export function completeUserCupMatch(career, homeId, awayId, homeGoals, awayGoals) {
+  ensureNationalCupState(career);
+  const cup = career.nationalCup;
+  const results = cup ? resolveNationalCupStage(cup, { homeId, awayId, homeGoals, awayGoals }) : [];
+  const targetStage = cup ? cup.stageIndex : career.cupStagesTriggered + 1;
+  career.cupStagesTriggered = Math.max(career.cupStagesTriggered + 1, targetStage);
+  getNextUserAction(career);
+  return results;
 }
 
 export function completeUserPlayoffMatch(career, homeId, awayId, homeGoals, awayGoals) {
@@ -547,11 +631,19 @@ export function finalizeCareerSeason(career) {
       trophies.push(`Campeón ${EUROPEAN_COMPETITIONS[compId].shortName}`);
     }
   });
+  const cupChamp = career.nationalCup?.champion || null;
+  const cupInfo = NATIONAL_CUPS[userLg.countryId];
+  if (cupChamp === career.userTeamId && cupInfo) {
+    trophies.push(`Campeón ${cupInfo.shortName}`);
+  }
 
-  // Clasificados a Europa para la próxima temporada (respetando 100% plazas de 1ª + campeones UEFA)
+  // Clasificados a Europa para la próxima temporada (respetando 100% plazas de 1ª + campeones UEFA + Copa Nacional)
   const topStandingsOnly = {};
   TOP_LEAGUE_ORDER.forEach(lgId => { topStandingsOnly[lgId] = standingsMap[lgId]; });
-  const nextEuroSeeds = buildNextSeasonEuropeanSeeds(topStandingsOnly, { euroChampions });
+  const nextEuroSeeds = buildNextSeasonEuropeanSeeds(topStandingsOnly, {
+    euroChampions,
+    cupChampions: cupChamp ? [cupChamp] : []
+  });
 
   let nextEuroQual = null;
   for (const compId of EUROPE_ORDER) {
@@ -604,9 +696,17 @@ export function advanceCareerSeason(career) {
   });
 
   career.euroStagesTriggered = 0;
+  const nextCountryId = LEAGUES[career.userLeague]?.countryId || 'es';
+  career.nationalCup = createNationalCup(nextCountryId, career.rosters, career.userTeamId);
+  career.cupStagesTriggered = 0;
   career.playoffs = null;
   career.stage = 'active';
   career.seasonSummary = null;
+
+  // Prima de fin de temporada para invertir en mejoras del club
+  ensureClubProgressionState(career);
+  const seasonBonus = (sum.trophies?.length || 0) * 4.5 + (sum.userOutcome?.includes('Ascenso') ? 6.0 : 2.5);
+  career.clubBudget = Number((career.clubBudget + seasonBonus).toFixed(1));
 
   ensureCareerEventsState(career);
   career.activeBuffs = [];

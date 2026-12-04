@@ -39,6 +39,9 @@
       <button class="icon-btn" id="btn-nav-cup" style="display:none;">
         <span>⭐</span><span class="btn-label-sm">Europa</span>
       </button>
+      <button class="icon-btn" id="btn-open-achievements" aria-label="Logros y trofeos">
+        <span>🏅</span><span class="btn-label-sm">Logros</span>
+      </button>
       <button class="icon-btn" id="btn-open-saves" aria-label="Guardados">
         <span>💾</span><span class="btn-label-sm">Guardados</span>
       </button>
@@ -106,7 +109,14 @@
             <small>214 clubes · Muerte súbita</small>
           </span>
         </button>
-        <button class="btn-ghost hero-cta-sub hero-cta-wide" id="btn-home-saves">
+        <button class="btn-gold hero-cta-sub" id="btn-open-survival">
+          <span class="cta-icon">💀</span>
+          <span class="cta-copy">
+            <strong>Supervivencia</strong>
+            <small id="home-survival-sub">3 vidas · Racha infinita</small>
+          </span>
+        </button>
+        <button class="btn-ghost hero-cta-sub" id="btn-home-saves">
           <span class="cta-icon">💾</span>
           <span class="cta-copy">
             <strong>Guardados / JSON</strong>
@@ -247,6 +257,7 @@
             </div>
           </div>
           <div class="club-header-btns">
+            <button class="btn-gold btn-compact" id="btn-open-club-upgrades" title="Mejorar club y presupuesto">⚡ 0 M€</button>
             <button class="btn-ghost btn-compact" id="btn-hub-saves" title="Guardar partida">💾</button>
             <button class="btn-danger btn-compact" id="btn-reset-career" title="Nueva carrera">Nueva</button>
           </div>
@@ -284,11 +295,12 @@
         </div>
       </div>
 
-      <!-- Selector de Competición Europea -->
-      <div class="hub-euro-bar" id="hub-euro-filter" style="display:none;">
+      <!-- Selector de Competición Europea y Copa Nacional -->
+      <div class="hub-euro-bar hub-euro-bar-4" id="hub-euro-filter" style="display:none;">
         <button class="euro-pill euro-ucl active" data-comp="ucl">⭐ Champions</button>
         <button class="euro-pill euro-uel" data-comp="uel">🔥 Europa</button>
         <button class="euro-pill euro-uecl" data-comp="uecl">🟢 Conference</button>
+        <button class="euro-pill euro-cup" data-comp="national_cup" id="btn-hub-national-cup">👑 Copa</button>
       </div>
 
       <!-- TAB: CLASIFICACIÓN -->
@@ -462,6 +474,65 @@
     </div>
   </section>
 
+  <!-- ==================== MODO SUPERVIVENCIA ==================== -->
+  <section id="view-survival" class="view">
+    <div class="glass-card" id="survival-setup-card">
+      <div class="section-header">
+        <div>
+          <span class="section-kicker">Modo Arcade · 3 Vidas · Dificultad Creciente</span>
+          <h3>💀 Rey de los 11 Metros</h3>
+        </div>
+        <button class="btn-ghost btn-compact" id="btn-back-home-survival">← Volver</button>
+      </div>
+      <div class="objective-strip obj-good" id="survival-best-strip" style="margin-bottom:12px;">🏆 Tu mejor racha histórica: 0 victorias</div>
+      <div class="setup-controls">
+        <div class="setup-search-wrap">
+          <div class="field-label">Elige tu club para el desafío</div>
+          <input type="search" id="survival-search" placeholder="Buscar club..." autocomplete="off">
+        </div>
+      </div>
+      <div class="league-tabs-scroll" id="survival-league-tabs" style="margin-bottom:10px;"></div>
+      <div id="survival-team-grid" class="team-grid"></div>
+      <div style="margin-top:14px;display:flex;justify-content:flex-end;">
+        <button class="btn-gold" id="btn-start-survival-run">💀 Comenzar Supervivencia →</button>
+      </div>
+    </div>
+
+    <div class="league-top" id="survival-run-panel" style="display:none;">
+      <div class="next-match-card theme-playoff">
+        <div class="match-card-head">
+          <span class="match-comp-pill" style="color:#facc15;" id="survival-round-pill">💀 Ronda 1 · Supervivencia</span>
+          <span class="match-round-pill" id="survival-lives-pill">❤️❤️❤️</span>
+        </div>
+        <div class="matchup-row" id="survival-next-matchup"></div>
+        <div class="match-stadium-line" id="survival-match-stadium"></div>
+        <div class="adaptive-meter-strip" id="survival-adaptive-strip"></div>
+        <div class="match-card-cta">
+          <button class="btn-gold" id="btn-play-survival-match" style="width:100%;">⚔️ Saltar al Césped</button>
+          <button class="btn-danger" id="btn-restart-survival" style="display:none;width:100%;">🔄 Nueva Racha</button>
+        </div>
+      </div>
+      <div class="glass-card club-summary-card">
+        <div class="club-summary-head">
+          <div class="club-identity">
+            <div id="survival-user-shield"></div>
+            <div class="club-identity-text">
+              <strong id="survival-user-name">Club</strong>
+              <small id="survival-run-meta">Racha actual: 0</small>
+            </div>
+          </div>
+          <button class="btn-ghost btn-compact" id="btn-quit-survival">Salir</button>
+        </div>
+        <div class="club-stats-mini">
+          <div class="stat-pill"><strong id="surv-stat-streak">0</strong><span>Racha</span></div>
+          <div class="stat-pill"><strong id="surv-stat-best">0</strong><span>Récord</span></div>
+          <div class="stat-pill"><strong id="surv-stat-lives">3</strong><span>Vidas</span></div>
+          <div class="stat-pill"><strong id="surv-stat-diff">Pro</strong><span>Nivel</span></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
   <!-- ==================== PARTIDO RÁPIDO ==================== -->
   <section id="view-quick-setup" class="view has-sticky-footer">
     <div class="glass-card">
@@ -559,6 +630,11 @@
     <div class="match-controls-bar">
       <div class="turn-hint" id="match-hint">Prepárate...</div>
       <div class="match-btn-group">
+        <div class="shot-style-pad" id="shot-style-pad">
+          <button type="button" class="style-pill active" data-style="normal" title="Disparo potente (Tecla 1)">⚽ Potente</button>
+          <button type="button" class="style-pill" data-style="panenka" title="Toque picado al centro (Tecla 2)">🎩 Panenka</button>
+          <button type="button" class="style-pill" data-style="paradinha" title="Amago en carrera (Tecla 3)">🕺 Amago</button>
+        </div>
         <button class="btn-primary shoot-action-btn" id="btn-match-action">🎯 Fijar</button>
         <div class="dive-pad" id="dive-pad">
           <button class="dive-btn" id="btn-dive-left" disabled>⬅ Izq</button>
@@ -693,6 +769,32 @@
     <div class="modal-actions">
       <button class="btn-ghost" id="btn-season-close">Ver Tablas</button>
       <button class="btn-primary" id="btn-season-next">Avanzar a Siguiente Temporada →</button>
+    </div>
+  </div>
+</div>
+
+<!-- MODAL MEJORAS DEL CLUB (MODO CARRERA) -->
+<div class="modal-backdrop" id="modal-club-upgrades">
+  <div class="modal-box">
+    <div class="event-modal-badge">⚡ PROGRESIÓN DEL CLUB</div>
+    <h3 id="upgrades-modal-title">Inversiones y Mejoras</h3>
+    <p id="upgrades-modal-sub" style="margin-bottom:10px;">Invierte las primas de victorias y títulos para hacer crecer la valoración real (★) de tu club.</p>
+    <div class="upgrades-grid" id="upgrades-list"></div>
+    <div class="modal-actions">
+      <button class="btn-ghost" id="btn-close-upgrades">Cerrar</button>
+    </div>
+  </div>
+</div>
+
+<!-- MODAL VITRINA DE LOGROS -->
+<div class="modal-backdrop" id="modal-achievements">
+  <div class="modal-box">
+    <div class="event-modal-badge">🏅 VITRINA STRIKE11</div>
+    <h3>Logros Desbloqueados</h3>
+    <p id="ach-modal-sub" style="margin-bottom:10px;">0 / 13 logros conseguidos</p>
+    <div class="ach-grid" id="achievements-list"></div>
+    <div class="modal-actions">
+      <button class="btn-ghost" id="btn-close-achievements">Cerrar</button>
     </div>
   </div>
 </div>

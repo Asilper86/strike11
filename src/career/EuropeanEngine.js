@@ -326,7 +326,7 @@ export function getTeamEuropeanStatus(tourney, teamId) {
  * respetando al 100% las plazas de cada 1ª División (4+4+4+4+3 UCL, 2x5 UEL, 1x5 UECL)
  * más la clasificación automática de los campeones vigentes de UCL, UEL y UECL.
  */
-export function buildNextSeasonEuropeanSeeds(leagueStandingsMap, { euroChampions = null } = {}) {
+export function buildNextSeasonEuropeanSeeds(leagueStandingsMap, { euroChampions = null, cupChampions = null } = {}) {
   const ucl = [];
   const uel = [];
   const uecl = [];
@@ -365,8 +365,11 @@ export function buildNextSeasonEuropeanSeeds(leagueStandingsMap, { euroChampions
   }
 
   // 2. Europa League (16 clubes):
-  // - Campeón vigente de Conference League asciende a Europa League si no está ya en UCL
+  // - Campeón vigente de Conference League y Campeón de Copa Nacional entran en Europa League
   if (euroChampions?.uecl) pick(uel, euroChampions.uecl, 16);
+  if (Array.isArray(cupChampions)) {
+    cupChampions.forEach(id => pick(uel, id, 16));
+  }
 
   // - Plazas exactas de Europa League de las 5 Grandes Ligas (2 por liga = 10)
   LEAGUE_ORDER.forEach(lgId => {

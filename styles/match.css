@@ -255,3 +255,40 @@
   padding: 2px 0;
   font-weight: 700;
 }
+
+/* SHOT STYLE SELECTOR (POTENTE / PANENKA / PARADINHA) */
+.shot-style-pad {
+  display: none;
+  align-items: center;
+  gap: 4px;
+  background: rgba(255, 255, 255, 0.05);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  padding: 3px;
+}
+.shot-style-pad.visible {
+  display: inline-flex;
+}
+.style-pill {
+  padding: 6px 9px;
+  border-radius: 9px;
+  border: 1px solid transparent;
+  background: transparent;
+  color: var(--muted);
+  font-size: 0.74rem;
+  font-weight: 800;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: all 0.16s ease;
+}
+.style-pill:hover { color: #f8fafc; }
+.style-pill.active {
+  background: linear-gradient(135deg, #ff4d1c, #f97316);
+  color: #fff;
+  border-color: rgba(255, 210, 170, 0.5);
+  box-shadow: 0 3px 10px rgba(255, 77, 28, 0.35);
+}
+@media (max-width: 560px) {
+  .shot-style-pad { width: 100%; justify-content: space-between; }
+  .style-pill { flex: 1; padding: 6px 5px; font-size: 0.7rem; text-align: center; }
+}

@@ -1,4 +1,5 @@
 import { LEAGUES, EUROPEAN_COMPETITIONS, TEAM_MAP } from '../data/index.js';
+import { findDerbyInfo, NATIONAL_CUPS } from '../data/derbies.js';
 import { computeStandings } from './Simulation.js';
 
 const clamp = (v, min, max) => Math.max(min, Math.min(max, v));
@@ -59,27 +60,30 @@ export function getCareerMatchModifiers(career, isHome = true) {
   // Afición en casa: grada encendida presiona ligeramente al rival
   const homeFansDelta = isHome ? (pulse.fans - 65) / 100 : 0;
 
-  let sweetSpotBonus = clamp(moraleDelta * 0.032, -0.02, 0.016);
-  let meterCalmBonus = clamp(moraleDelta * 0.10, -0.05, 0.045);
-  let userGkReachBonus = 0;
-  let hintLeadBonus = 0;
+  const upg = career.clubUpgrades || {};
+  const stadiumLvl = upg.stadium || 0;
+
+  let sweetSpotBonus = clamp(moraleDelta * 0.032 + (upg.strikers || 0) * 0.003, -0.02, 0.022);
+  let meterCalmBonus = clamp(moraleDelta * 0.10 + (upg.mentality || 0) * 0.012, -0.05, 0.065);
+  let userGkReachBonus = (upg.keeper || 0) * 0.006;
+  let hintLeadBonus = (upg.mentality || 0) * 0.01;
   let rivalMissBonus = clamp(homeFansDelta * 0.026, -0.008, 0.016);
   let rivalGkReadPenalty = 0;
 
   const activeLabels = [];
   const stadiumEffects = {
-    tifoMosaic: isHome && pulse.fans >= 86,
-    flares: isHome && pulse.fans >= 88,
+    tifoMosaic: isHome && (pulse.fans >= 86 || stadiumLvl >= 3),
+    flares: isHome && (pulse.fans >= 88 || stadiumLvl >= 4),
     gkTribute: false,
-    laserShow: isHome && pulse.fans >= 84,
-    fireworks: isHome && career.streak >= 3,
-    tickerTape: isHome && pulse.fans >= 78,
-    mexicanWave: isHome && pulse.fans >= 74,
+    laserShow: isHome && (pulse.fans >= 84 || stadiumLvl >= 2),
+    fireworks: isHome && (career.streak >= 3 || stadiumLvl >= 3),
+    tickerTape: isHome && (pulse.fans >= 78 || stadiumLvl >= 1),
+    mexicanWave: isHome && (pulse.fans >= 74 || stadiumLvl >= 1),
     phoneLights: false,
-    scarfWall: isHome && pulse.fans >= 76,
-    goalPyro: isHome && (pulse.fans >= 75 || career.streak >= 2),
-    skyBanner: false,
-    bannerText: isHome && pulse.fans >= 86 ? 'LA GRADA RUGE CONTIGO' : ''
+    scarfWall: isHome && (pulse.fans >= 76 || stadiumLvl >= 2),
+    goalPyro: isHome && (pulse.fans >= 75 || career.streak >= 2 || stadiumLvl >= 2),
+    skyBanner: isHome && stadiumLvl >= 3,
+    bannerText: isHome && (pulse.fans >= 86 || stadiumLvl >= 3) ? 'LA GRADA RUGE CONTIGO' : ''
   };
 
   for (const buff of career.activeBuffs) {
@@ -201,13 +205,25 @@ export function processPostMatchCareerPulse(career, {
 
   // Titular automático del partido en prensa
   const scoreStr = `${userGoals}-${rivalGoals}`;
+  const userLg = LEAGUES[career.userLeague];
   const compTag = source === 'career_playoff'
     ? 'PLAYOFF'
-    : source === 'career_europe' && compId
-      ? EUROPEAN_COMPETITIONS[compId].abbr
-      : LEAGUES[career.userLeague].shortName;
+    : source === 'career_cup'
+      ? (NATIONAL_CUPS[userLg?.countryId]?.abbr || 'COPA')
+      : source === 'career_europe' && compId
+        ? EUROPEAN_COMPETITIONS[compId].abbr
+        : userLg.shortName;
 
-  if (won && bigRival) {
+  const derby = rivalTeam ? findDerbyInfo(career.userTeamId, rivalTeam.id) : null;
+  if (won && derby) {
+    pushCareerNews(career, {
+      tag: derby.name,
+      icon: '🔥',
+      headline: `¡${userTeam.name} conquista ${derby.name} (${scoreStr}) ante ${rivalTeam.name}!`,
+      body: `Triunfo inolvidable en la máxima rivalidad. La afición celebra por todo lo alto una victoria histórica.`,
+      impact: 'Euforia total en la ciudad'
+    });
+  } else if (won && bigRival) {
     pushCareerNews(career, {
       tag: compTag,
       icon: '🔥',

@@ -42,6 +42,13 @@ export class MatchRenderer {
       phase: Math.random() * Math.PI * 2,
       warm: Math.random() < 0.7
     }));
+    this.snowflakes = Array.from({ length: 64 }, () => ({
+      x: Math.random(),
+      y: Math.random(),
+      r: 1.2 + Math.random() * 2.2,
+      speed: 0.14 + Math.random() * 0.18,
+      sway: Math.random() * Math.PI * 2
+    }));
   }
 
   getTheme() {
@@ -103,6 +110,7 @@ export class MatchRenderer {
     }
 
     if (e.atmosphere === 'drizzle') this.drawRain(ctx, w, h);
+    else if (e.atmosphere === 'snow') this.drawSnow(ctx, w, h);
 
     if (e.hintVisible && !e.isUserShooting()) this.drawTargetHint(ctx);
     if (e.tapMarker.timer > 0) this.drawTapFeedback(ctx);
@@ -118,8 +126,10 @@ export class MatchRenderer {
     this.drawParticles(ctx);
     this.drawImpactFlash(ctx, w, h);
     this.drawBroadcastTag(ctx, w, h, theme);
+    this.drawWeatherChip(ctx, w, h);
     this.drawTelemetryChip(ctx, w, h);
     this.drawMatchPointPill(ctx, w, h);
+    this.drawCommentaryBar(ctx, w, h);
     this.drawBanner(ctx, w, h);
 
     // Broadcast cinematic vignette
@@ -148,6 +158,22 @@ export class MatchRenderer {
       ctx.moveTo(rx, ry);
       ctx.lineTo(rx - 3.5, ry + r.len);
       ctx.stroke();
+    }
+    ctx.restore();
+  }
+
+  drawSnow(ctx, w, h) {
+    const now = performance.now() * 0.001;
+    const windDrift = (this.e.windSpeed || 0) * 0.004;
+    ctx.save();
+    for (let i = 0; i < this.snowflakes.length; i++) {
+      const sf = this.snowflakes[i];
+      const sy = ((sf.y + now * sf.speed) % 1) * h;
+      const sx = (((sf.x + now * windDrift + Math.sin(now * 1.4 + sf.sway) * 0.015) % 1) + 1) % 1 * w;
+      ctx.fillStyle = 'rgba(241, 245, 249, 0.72)';
+      ctx.beginPath();
+      ctx.arc(sx, sy, sf.r, 0, Math.PI * 2);
+      ctx.fill();
     }
     ctx.restore();
   }
@@ -1406,11 +1432,12 @@ export class MatchRenderer {
     ctx.ellipse(sh.x, sh.y, r * 1.2 * shS, r * 0.4 * shS, 0, 0, Math.PI * 2);
     ctx.fill();
 
-    // 3D Lit Sphere
+    // 3D Lit Sphere (high-visibility winter orange ball in snow!)
+    const isSnowBall = e.atmosphere === 'snow';
     const grad = ctx.createRadialGradient(p.x - r * 0.34, p.y - r * 0.36, r * 0.08, p.x, p.y, r);
-    grad.addColorStop(0, '#ffffff');
-    grad.addColorStop(0.65, '#e2e8f0');
-    grad.addColorStop(1, '#334155');
+    grad.addColorStop(0, isSnowBall ? '#fde047' : '#ffffff');
+    grad.addColorStop(0.65, isSnowBall ? '#f97316' : '#e2e8f0');
+    grad.addColorStop(1, isSnowBall ? '#9a3412' : '#334155');
     ctx.fillStyle = grad;
     ctx.beginPath();
     ctx.arc(p.x, p.y, r, 0, Math.PI * 2);
@@ -1546,9 +1573,15 @@ export class MatchRenderer {
       ctx.fill();
     }
 
+    const stylePrefix = e.shotStyle === 'panenka'
+      ? '🎩 PANENKA · '
+      : e.shotStyle === 'paradinha'
+        ? '🕺 PARADINHA · '
+        : '';
+
     if (e.shootStep === 0) {
       ctx.fillStyle = '#f8fafc';
-      ctx.fillText('1/3 · DIRECCIÓN (Izq — Centro — Der)', barX, panelY + 22);
+      ctx.fillText(`${stylePrefix}1/3 · DIRECCIÓN (Izq — Centro — Der)`, barX, panelY + 22);
       const g = ctx.createLinearGradient(barX, 0, barX + barW, 0);
       g.addColorStop(0, '#ef4444');
       g.addColorStop(0.14, '#22c55e');
@@ -1672,6 +1705,71 @@ export class MatchRenderer {
     ctx.textAlign = 'left';
     ctx.textBaseline = 'middle';
     ctx.fillText(txt, bx + 19, by + 12);
+    ctx.restore();
+  }
+
+  drawWeatherChip(ctx, w, h) {
+    const e = this.e;
+    const parts = [];
+    if (e.windSpeed && Math.abs(e.windSpeed) >= 5) {
+      const dir = e.windSpeed > 0 ? '→' : '←';
+      parts.push(`💨 ${Math.abs(e.windSpeed)} km/h ${dir}`);
+    }
+    if (e.atmosphere === 'drizzle') parts.push('🌧️ Mojado');
+    else if (e.atmosphere === 'snow') parts.push('❄️ Nieve');
+    if (!parts.length) return;
+
+    const txt = parts.join(' · ');
+    ctx.save();
+    ctx.font = '800 9.5px system-ui';
+    const tw = ctx.measureText(txt).width;
+    const bx = 10;
+    const by = 37;
+    ctx.fillStyle = 'rgba(5, 10, 24, 0.78)';
+    ctx.strokeStyle = 'rgba(148, 163, 184, 0.35)';
+    ctx.lineWidth = 1;
+    ctx.beginPath();
+    ctx.roundRect(bx, by, tw + 16, 20, 7);
+    ctx.fill();
+    ctx.stroke();
+
+    ctx.fillStyle = '#bae6fd';
+    ctx.textAlign = 'left';
+    ctx.textBaseline = 'middle';
+    ctx.fillText(txt, bx + 8, by + 10.5);
+    ctx.restore();
+  }
+
+  drawCommentaryBar(ctx, w, h) {
+    const c = this.e.commentary;
+    if (!c || c.timer <= 0 || !c.text) return;
+    ctx.save();
+    const alpha = Math.min(1, c.timer * 1.8);
+    ctx.globalAlpha = alpha;
+    const isPortrait = h > w * 0.92;
+    ctx.font = `700 ${isPortrait ? 9.5 : 11}px system-ui`;
+    const maxW = w - 24;
+    let txt = c.text;
+    while (txt.length > 18 && ctx.measureText(txt).width > maxW - 22) {
+      txt = txt.slice(0, -4) + '…';
+    }
+    const bw = Math.min(maxW, ctx.measureText(txt).width + 24);
+    const bx = (w - bw) * 0.5;
+    // Colocar justo encima del panel de disparo si está activo, o abajo si no
+    const by = this.e.phase === 'user_shoot_aim' ? h - 110 : h - 34;
+
+    ctx.fillStyle = 'rgba(6, 10, 22, 0.84)';
+    ctx.strokeStyle = 'rgba(255, 77, 28, 0.55)';
+    ctx.lineWidth = 1.1;
+    ctx.beginPath();
+    ctx.roundRect(bx, by, bw, 22, 99);
+    ctx.fill();
+    ctx.stroke();
+
+    ctx.fillStyle = '#f8fafc';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillText(txt, w * 0.5, by + 11.5);
     ctx.restore();
   }
 

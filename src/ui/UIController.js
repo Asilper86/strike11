@@ -34,11 +34,36 @@ import {
   getClubCareerObjective,
   getNextEuropeanScheduleHint,
   getNextUserAction,
+  ensureNationalCupState,
   completeUserLeagueMatch,
   completeUserEuropeanMatch,
+  completeUserCupMatch,
   completeUserPlayoffMatch,
   advanceCareerSeason
 } from '../career/CareerManager.js';
+import {
+  NATIONAL_CUPS,
+  findDerbyInfo,
+  ACHIEVEMENTS_CATALOG
+} from '../data/derbies.js';
+import {
+  CUP_STAGE_LABELS,
+  getNationalCupStage,
+  getTeamNationalCupStatus
+} from '../career/NationalCupEngine.js';
+import {
+  CLUB_UPGRADE_CATALOG,
+  ensureClubProgressionState,
+  getUpgradeCost,
+  getClubRatingBonus,
+  getEffectiveClub,
+  purchaseClubUpgrade,
+  awardPostMatchBudget,
+  getUnlockedAchievements,
+  unlockAchievement,
+  getSurvivalBest,
+  updateSurvivalBest
+} from '../career/ClubProgression.js';
 import {
   ensureCareerEventsState,
   getCareerMatchModifiers,
@@ -97,6 +122,11 @@ export class UIController {
       quickTheme: 'auto',
       quickDiff: 'pro',
       quickMobileSide: 'p1',
+      // Survival mode ("Rey de los 11 Metros")
+      survivalLeague: 'laliga',
+      survivalTeamId: 'rma',
+      survivalSearch: '',
+      survivalRun: null,
       authMode: 'login',
       activeMatchContext: null
     };
@@ -310,6 +340,12 @@ export class UIController {
       .map(id => `<div class="hero-crest-chip" title="${TEAM_MAP[id].name}">${createShieldSVG(TEAM_MAP[id], 28)}</div>`)
       .join('');
 
+    const survSub = $('home-survival-sub');
+    if (survSub) {
+      const best = getSurvivalBest();
+      survSub.textContent = best > 0 ? `3 vidas · Récord: ${best}G` : '3 vidas · Racha infinita';
+    }
+
     const box = $('saved-career-box');
     const c = this.state.career;
     if (c) {
@@ -483,6 +519,8 @@ export class UIController {
     const c = this.state.career;
     if (!c) { this.renderHome(); return; }
     ensureCareerEventsState(c);
+    ensureClubProgressionState(c);
+    ensureNationalCupState(c);
 
     // Banner de evento pendiente (Rueda de prensa / Vestuario / Directiva / Afición)
     const evBanner = $('hub-event-banner');
@@ -500,14 +538,21 @@ export class UIController {
     const userTable = computeStandings(c.rosters[c.userLeague], c.schedules[c.userLeague]);
     const userIdx = userTable.findIndex(r => r.id === c.userTeamId);
     const userRow = userTable[userIdx];
-    const userTeam = TEAM_MAP[c.userTeamId];
+    const userTeam = getEffectiveClub(c, c.userTeamId);
     const lg = LEAGUES[c.userLeague];
     const zone = getLeagueZoneInfo(c.userLeague, userIdx + 1);
     const seasonLbl = formatSeasonLabel(c.seasonYear);
+    const ratingBonus = getClubRatingBonus(c);
 
     $('hub-user-shield').innerHTML = createShieldSVG(userTeam, 44);
-    $('hub-user-name').textContent = userTeam.name;
+    $('hub-user-name').textContent = ratingBonus > 0 ? `${userTeam.name} (★${userTeam.rating})` : userTeam.name;
     $('hub-user-zone').textContent = `${lg.flag} ${lg.shortName} ${seasonLbl} · ${userIdx + 1}º (${zone.label})`;
+
+    const upgBtn = $('btn-open-club-upgrades');
+    if (upgBtn) upgBtn.textContent = `⚡ ${c.clubBudget.toFixed(1)} M€`;
+    const cupTabBtn = $('btn-hub-national-cup');
+    const cupInfo = NATIONAL_CUPS[lg.countryId];
+    if (cupTabBtn && cupInfo) cupTabBtn.textContent = `${cupInfo.icon} ${cupInfo.shortName}`;
 
     const userEuroId = getClubEuropeanComp(c, c.userTeamId);
     if (userEuroId) {
@@ -562,18 +607,25 @@ export class UIController {
     const stadiumEl = $('hub-match-stadium');
     const adaptiveEl = $('hub-adaptive-strip');
 
-    const renderMatchup = (home, away) => `
+    const renderMatchup = (home, away) => {
+      const hEff = getEffectiveClub(c, home.id) || home;
+      const aEff = getEffectiveClub(c, away.id) || away;
+      const derby = findDerbyInfo(hEff.id, aEff.id);
+      const derbyHtml = derby ? `<div style="grid-column:1/-1;text-align:center;"><span class="derby-callout-chip">${derby.badge}</span></div>` : '';
+      return `
+      ${derbyHtml}
       <div class="matchup-team">
-        <div class="matchup-crest-ring">${createShieldSVG(home, 42)}</div>
-        <strong>${home.name}</strong>
-        <span>${home.id === c.userTeamId ? 'Local (Tú)' : 'Local'} · ★${home.rating}</span>
+        <div class="matchup-crest-ring">${createShieldSVG(hEff, 42)}</div>
+        <strong>${hEff.name}</strong>
+        <span>${hEff.id === c.userTeamId ? 'Local (Tú)' : 'Local'} · ★${hEff.rating}</span>
       </div>
       <div class="vs-pill">VS</div>
       <div class="matchup-team">
-        <div class="matchup-crest-ring">${createShieldSVG(away, 42)}</div>
-        <strong>${away.name}</strong>
-        <span>${away.id === c.userTeamId ? 'Visitante (Tú)' : 'Visitante'} · ★${away.rating}</span>
+        <div class="matchup-crest-ring">${createShieldSVG(aEff, 42)}</div>
+        <strong>${aEff.name}</strong>
+        <span>${aEff.id === c.userTeamId ? 'Visitante (Tú)' : 'Visitante'} · ★${aEff.rating}</span>
       </div>`;
+    };
 
     if (nextAction.type === 'season_end') {
       $('hub-comp-badge').textContent = `Fin de Temporada ${seasonLbl}`;
@@ -629,6 +681,25 @@ export class UIController {
       });
       playBtn.className = 'btn-ucl';
       playBtn.textContent = `${nextAction.compInfo.icon} Jugar ${nextAction.compInfo.abbr}`;
+      playBtn.style.display = 'inline-flex';
+      summaryBtn.style.display = 'none';
+    } else if (nextAction.type === 'cup') {
+      card.classList.add('theme-playoff');
+      const h = TEAM_MAP[nextAction.homeId];
+      const a = TEAM_MAP[nextAction.awayId];
+      const rival = nextAction.userSide === 'home' ? a : h;
+      $('hub-comp-badge').textContent = `${nextAction.cupInfo.icon} ${nextAction.cupInfo.name}`;
+      $('hub-comp-badge').style.color = '#facc15';
+      $('hub-round-badge').textContent = nextAction.stageLabel;
+      $('hub-next-matchup').innerHTML = renderMatchup(h, a);
+      stadiumEl.textContent = h.stadium ? `🏟️ ${h.stadium} · Eliminatoria a muerte súbita` : 'Eliminatoria a muerte súbita';
+      adaptiveEl.style.display = 'flex';
+      adaptiveEl.innerHTML = this.renderAdaptiveStripHTML(userTeam, rival, c.difficulty, {
+        isKnockout: true, isAway: nextAction.userSide === 'away', competitionTheme: c.userLeague,
+        careerMods: getCareerMatchModifiers(c, nextAction.userSide === 'home')
+      });
+      playBtn.className = 'btn-gold';
+      playBtn.textContent = `${nextAction.cupInfo.icon} Jugar ${nextAction.cupInfo.shortName}`;
       playBtn.style.display = 'inline-flex';
       summaryBtn.style.display = 'none';
     } else {
@@ -886,14 +957,284 @@ export class UIController {
       </div>`;
   }
 
+  renderNationalCupHTML(cup, highlightTeamId) {
+    if (!cup) return '';
+    const cupInfo = NATIONAL_CUPS[cup.countryId];
+    const stage = getNationalCupStage(cup);
+    const stageTxt = CUP_STAGE_LABELS[stage] || 'Finalizada';
+    const status = getTeamNationalCupStatus(cup, highlightTeamId);
+
+    const statusHtml = status.participating
+      ? `<div class="objective-strip ${status.champion || status.alive ? 'obj-good' : 'obj-warn'}" style="margin-bottom:12px;">${status.label}</div>`
+      : '';
+
+    const champBanner = cup.champion
+      ? `<div class="saved-banner" style="margin:0 0 14px;background:rgba(245,158,11,0.16);border-color:rgba(245,158,11,0.55);">
+           <div class="saved-info">
+             ${createShieldSVG(TEAM_MAP[cup.champion], 40)}
+             <div class="saved-meta-text">
+               <span class="saved-kicker" style="color:#fde047;">Campeón ${cupInfo.shortName}</span>
+               <strong>🏆 ${TEAM_MAP[cup.champion].name}</strong>
+               <small>${cupInfo.flag} ${cupInfo.name} · Clasificado a Europa League</small>
+             </div>
+           </div>
+         </div>${statusHtml}`
+      : `<div class="league-banner-row" style="margin-bottom:10px;">
+           <div class="league-banner-title">${cupInfo.icon} ${cupInfo.name} (1ª y 2ª Div.)</div>
+           <span class="badge badge-uel">${stageTxt}</span>
+         </div>${statusHtml}`;
+
+    const renderM = m => {
+      if (!m) return `<div class="bracket-match" style="color:var(--muted);text-align:center;padding:12px;">Por definir</div>`;
+      const h = TEAM_MAP[m.home], a = TEAM_MAP[m.away];
+      const isUser = m.home === highlightTeamId || m.away === highlightTeamId;
+      return `
+        <div class="bracket-match ${isUser ? 'user-fixture' : ''}">
+          <div class="bracket-row ${m.winner === m.home ? 'winner' : ''}">
+            <div class="bracket-row-team">${createShieldSVG(h, 17)}<span>${h.name}</span></div>
+            <strong>${m.played ? m.homeGoals : '-'}</strong>
+          </div>
+          <div class="bracket-row ${m.winner === m.away ? 'winner' : ''}">
+            <div class="bracket-row-team">${createShieldSVG(a, 17)}<span>${a.name}</span></div>
+            <strong>${m.played ? m.awayGoals : '-'}</strong>
+          </div>
+        </div>`;
+    };
+
+    const r16List = cup.r16 || Array(8).fill(null);
+    const qfList = cup.qf || [null, null, null, null];
+    const sfList = cup.sf || [null, null];
+
+    return `
+      ${champBanner}
+      <div class="field-label" style="margin-bottom:4px;">Cuadro a Partido Único · Muerte Súbita (Campeón → Europa League)</div>
+      <div class="bracket-grid bracket-grid-4">
+        <div class="bracket-col"><h5>Octavos</h5>${r16List.map(renderM).join('')}</div>
+        <div class="bracket-col"><h5>Cuartos</h5>${qfList.map(renderM).join('')}</div>
+        <div class="bracket-col"><h5>Semifinales</h5>${sfList.map(renderM).join('')}</div>
+        <div class="bracket-col"><h5>🏆 Gran Final</h5>${renderM(cup.final)}</div>
+      </div>`;
+  }
+
   renderCareerEuropeTab() {
     const c = this.state.career;
     if (!c) return;
+    if (this.state.hubEuroView === 'national_cup') {
+      ensureNationalCupState(c);
+      $('career-europe-content').innerHTML = this.renderNationalCupHTML(c.nationalCup, c.userTeamId);
+      return;
+    }
     const tourney = c.europe[this.state.hubEuroView];
     const hint = getClubEuropeanComp(c, c.userTeamId) === this.state.hubEuroView
       ? getNextEuropeanScheduleHint(c)
       : null;
     $('career-europe-content').innerHTML = this.renderEuropeanTournamentHTML(tourney, c.userTeamId, hint);
+  }
+
+  /* ==================== MEJORAS DEL CLUB & LOGROS ==================== */
+  grantAchievement(id) {
+    const unlocked = unlockAchievement(id);
+    if (unlocked) {
+      audio.playPerfectLock();
+      this.showToast(`🏅 Logro: ${unlocked.icon} ${unlocked.title}`);
+    }
+  }
+
+  evaluateMatchAchievements(ctx, result, uGoals, cGoals) {
+    const won = uGoals > cGoals;
+    const st = result.stats || {};
+    if (st.panenkaGoals > 0) this.grantAchievement('panenka_master');
+    if (st.paradinhaGoals > 0) this.grantAchievement('paradinha_pro');
+    if (st.topCorners > 0) this.grantAchievement('top_corner_sniper');
+    if (st.userSaves >= 3) this.grantAchievement('wall_keeper');
+    if (won) {
+      this.grantAchievement('first_win');
+      if (ctx.difficulty === 'legend') this.grantAchievement('legend_win');
+      if (result.derbyInfo) this.grantAchievement('derby_hero');
+      const userT = ctx.userSide === 'home' ? ctx.homeTeam : ctx.awayTeam;
+      const rivalT = ctx.userSide === 'home' ? ctx.awayTeam : ctx.homeTeam;
+      if (rivalT && userT && (rivalT.rating - userT.rating) >= 8) {
+        this.grantAchievement('giant_killer');
+      }
+    }
+  }
+
+  renderClubUpgradesModal() {
+    const c = this.state.career;
+    if (!c) return;
+    ensureClubProgressionState(c);
+    const eff = getEffectiveClub(c, c.userTeamId);
+    const bonus = getClubRatingBonus(c);
+
+    $('upgrades-modal-title').textContent = `${eff.name} · ★${eff.rating}${bonus > 0 ? ` (+${bonus})` : ''}`;
+    $('upgrades-modal-sub').innerHTML = `Presupuesto disponible: <strong style="color:#facc15;">${c.clubBudget.toFixed(1)} M€</strong> · Gana partidos, copas y rondas europeas para hacer crecer a tu club.`;
+
+    const list = $('upgrades-list');
+    list.innerHTML = CLUB_UPGRADE_CATALOG.map(def => {
+      const cur = c.clubUpgrades[def.id] || 0;
+      const maxed = cur >= def.maxLevel;
+      const cost = getUpgradeCost(def, cur);
+      const canBuy = !maxed && c.clubBudget >= cost;
+      const pips = Array.from({ length: def.maxLevel }, (_, i) =>
+        `<span class="upgrade-pip ${i < cur ? 'filled' : ''}"></span>`
+      ).join('');
+      return `
+        <div class="upgrade-card">
+          <div class="upgrade-info">
+            <strong>${def.icon} ${def.name} (Nv. ${cur}/${def.maxLevel})</strong>
+            <small>${def.desc}</small>
+            <div class="upgrade-pips">${pips}</div>
+          </div>
+          <button type="button" class="${maxed ? 'btn-ghost' : 'btn-gold'} btn-compact" data-upg="${def.id}" ${canBuy ? '' : 'disabled'}>
+            ${maxed ? '✓ Máx' : `${cost.toFixed(1)} M€`}
+          </button>
+        </div>`;
+    }).join('');
+
+    list.querySelectorAll('[data-upg]').forEach(btn => {
+      btn.onclick = () => {
+        const res = purchaseClubUpgrade(c, btn.dataset.upg);
+        if (!res.ok) {
+          this.showToast(res.reason);
+          return;
+        }
+        audio.playPerfectLock();
+        this.grantAchievement('club_upgrade');
+        autoSaveCareer(c);
+        this.renderClubUpgradesModal();
+        this.renderCareerHub();
+        this.showToast(`⚡ ${res.def.name} Nv.${res.newLevel} · Tu club sube a ★${res.newRating}`);
+      };
+    });
+  }
+
+  renderAchievementsModal() {
+    const unlocked = getUnlockedAchievements();
+    const count = Object.keys(unlocked).length;
+    $('ach-modal-sub').textContent = `${count} / ${ACHIEVEMENTS_CATALOG.length} logros conseguidos`;
+    $('achievements-list').innerHTML = ACHIEVEMENTS_CATALOG.map(a => {
+      const isOk = Boolean(unlocked[a.id]);
+      return `
+        <div class="ach-card ${isOk ? 'unlocked' : ''}">
+          <span class="ach-ico">${isOk ? a.icon : '🔒'}</span>
+          <div>
+            <strong>${a.title}</strong>
+            <small>${a.desc}</small>
+          </div>
+        </div>`;
+    }).join('');
+  }
+
+  /* ==================== MODO SUPERVIVENCIA ==================== */
+  pickNextSurvivalRival(userTeamId, streak) {
+    const pool = Object.values(TEAM_MAP).filter(t => t.id !== userTeamId);
+    let minR = 70, maxR = 76;
+    if (streak >= 6) { minR = 87; maxR = 92; }
+    else if (streak >= 4) { minR = 83; maxR = 88; }
+    else if (streak >= 2) { minR = 77; maxR = 83; }
+    const tier = pool.filter(t => t.rating >= minR && t.rating <= maxR);
+    const list = tier.length ? tier : pool;
+    return list[Math.floor(Math.random() * list.length)].id;
+  }
+
+  startSurvivalRun(teamId) {
+    const rivalId = this.pickNextSurvivalRival(teamId, 0);
+    this.state.survivalRun = {
+      userTeamId: teamId,
+      streak: 0,
+      lives: 3,
+      nextRivalId: rivalId,
+      difficulty: 'normal',
+      over: false
+    };
+    this.renderSurvivalView();
+  }
+
+  renderSurvivalView() {
+    const st = this.state;
+    const run = st.survivalRun;
+    const best = getSurvivalBest();
+    $('survival-best-strip').textContent = `🏆 Tu mejor racha histórica: ${best} ${best === 1 ? 'victoria' : 'victorias'}`;
+
+    if (!run) {
+      $('survival-setup-card').style.display = 'block';
+      $('survival-run-panel').style.display = 'none';
+
+      this.renderAllLeagueTabs('survival-league-tabs', st.survivalLeague, true, lg => {
+        st.survivalLeague = lg;
+        st.survivalSearch = '';
+        $('survival-search').value = '';
+        this.renderSurvivalView();
+      });
+
+      const q = st.survivalSearch.trim().toLowerCase();
+      const pool = q
+        ? Object.values(TEAM_MAP).filter(t => t.name.toLowerCase().includes(q) || t.abbr.toLowerCase().includes(q))
+        : CLUBS_BY_LEAGUE[st.survivalLeague] || [];
+
+      const grid = $('survival-team-grid');
+      grid.innerHTML = pool.map(t => `
+        <button class="team-card ${st.survivalTeamId === t.id ? 'selected' : ''}" data-id="${t.id}">
+          ${createShieldSVG(t, 28)}
+          <div class="team-card-info"><div class="team-card-name">${t.name}</div><div class="team-card-meta"><span>${t.abbr}</span><span>★ ${t.rating}</span></div></div>
+        </button>`).join('');
+      grid.querySelectorAll('.team-card').forEach(b => {
+        b.onclick = () => { audio.playClick(580); st.survivalTeamId = b.dataset.id; this.renderSurvivalView(); };
+      });
+    } else {
+      $('survival-setup-card').style.display = 'none';
+      $('survival-run-panel').style.display = 'grid';
+
+      const userTeam = TEAM_MAP[run.userTeamId];
+      const rival = TEAM_MAP[run.nextRivalId];
+      const hearts = '❤️'.repeat(run.lives) + '🖤'.repeat(Math.max(0, 3 - run.lives));
+      const diffLbl = run.difficulty === 'legend' ? 'Leyenda' : run.difficulty === 'pro' ? 'Pro' : 'Normal';
+
+      $('survival-user-shield').innerHTML = createShieldSVG(userTeam, 42);
+      $('survival-user-name').textContent = userTeam.name;
+      $('survival-run-meta').textContent = run.over ? '¡Racha terminada!' : `Siguiente rival: ★${rival.rating}`;
+      $('surv-stat-streak').textContent = run.streak;
+      $('surv-stat-best').textContent = best;
+      $('surv-stat-lives').textContent = run.lives;
+      $('surv-stat-diff').textContent = diffLbl;
+
+      $('survival-round-pill').textContent = run.over ? '💀 Fin de la Racha' : `💀 Ronda ${run.streak + 1} · Supervivencia`;
+      $('survival-lives-pill').textContent = hearts;
+
+      if (run.over) {
+        $('survival-next-matchup').innerHTML = `
+          <div class="matchup-team">
+            <div class="matchup-crest-ring">${createShieldSVG(userTeam, 44)}</div>
+            <strong>Racha final: ${run.streak} victorias</strong>
+            <span>Récord personal: ${best}</span>
+          </div>`;
+        $('survival-match-stadium').textContent = 'Te has quedado sin vidas. ¡Intenta batir tu récord!';
+        $('survival-adaptive-strip').style.display = 'none';
+        $('btn-play-survival-match').style.display = 'none';
+        $('btn-restart-survival').style.display = 'inline-flex';
+      } else {
+        $('survival-next-matchup').innerHTML = `
+          <div class="matchup-team">
+            <div class="matchup-crest-ring">${createShieldSVG(userTeam, 42)}</div>
+            <strong>${userTeam.name}</strong>
+            <span>Tú · ★${userTeam.rating}</span>
+          </div>
+          <div class="vs-pill">VS</div>
+          <div class="matchup-team">
+            <div class="matchup-crest-ring">${createShieldSVG(rival, 42)}</div>
+            <strong>${rival.name}</strong>
+            <span>Rival · ★${rival.rating}</span>
+          </div>`;
+        $('survival-match-stadium').textContent = rival.stadium ? `🏟️ ${rival.stadium} · Muerte súbita` : 'Muerte súbita';
+        $('survival-adaptive-strip').style.display = 'flex';
+        $('survival-adaptive-strip').innerHTML = this.renderAdaptiveStripHTML(userTeam, rival, run.difficulty, {
+          isKnockout: true, isAway: false, competitionTheme: run.streak >= 4 ? 'ucl' : 'laliga'
+        });
+        $('btn-play-survival-match').style.display = 'inline-flex';
+        $('btn-restart-survival').style.display = 'none';
+      }
+    }
+    this.showView('view-survival');
   }
 
   /* ==================== COPA EUROPEA INDEPENDIENTE ==================== */
@@ -1173,6 +1514,7 @@ export class UIController {
     const userMov = sum.countryMovements[uLg.countryId];
 
     if (sum.trophies.length || sum.userOutcome.includes('Ascenso')) audio.playTrophyFanfare();
+    if (sum.userOutcome.includes('Ascenso')) this.grantAchievement('promotion_hero');
 
     $('season-end-title').textContent = `Resumen Temporada ${lbl}`;
     const nextEuroTxt = sum.nextEuroQual
@@ -1313,6 +1655,13 @@ export class UIController {
 
     const actBtn = $('btn-match-action');
     const divePad = $('dive-pad');
+    const stylePad = $('shot-style-pad');
+    if (stylePad) {
+      stylePad.classList.toggle('visible', Boolean(hud.canSelectShotStyle));
+      stylePad.querySelectorAll('button').forEach(b => {
+        b.classList.toggle('active', b.dataset.style === hud.shotStyle);
+      });
+    }
     if (hud.isDefending) {
       actBtn.style.display = 'none';
       divePad.classList.add('visible');
@@ -1331,6 +1680,7 @@ export class UIController {
     const ctx = this.state.activeMatchContext;
     const uGoals = ctx.userSide === 'home' ? result.homeGoals : result.awayGoals;
     const cGoals = ctx.userSide === 'home' ? result.awayGoals : result.homeGoals;
+    this.evaluateMatchAchievements(ctx, result, uGoals, cGoals);
 
     $('end-title').textContent = uGoals > cGoals ? '¡Victoria!' : uGoals < cGoals ? 'Derrota' : 'Empate';
     $('end-score-box').innerHTML = `
@@ -1373,10 +1723,16 @@ export class UIController {
         c, ctx.roundIndex, ctx.homeTeam.id, ctx.awayTeam.id, result.homeGoals, result.awayGoals
       );
       const nextAct = getNextUserAction(c);
+      const earned = awardPostMatchBudget(c, {
+        won: uGoals > cGoals,
+        drew: uGoals === cGoals,
+        source: 'career_league',
+        isHome: ctx.userSide === 'home'
+      });
       processPostMatchCareerPulse(c, { userGoals: uGoals, rivalGoals: cGoals, rivalTeam, source: 'career_league', nextAction: nextAct });
       autoSaveCareer(c);
 
-      $('end-subtitle').textContent = `${LEAGUES[c.userLeague].name} · Jornada ${ctx.roundIndex + 1} (${uGoals > cGoals ? '+3 pts' : uGoals === cGoals ? '+1 pt' : '0 pts'})`;
+      $('end-subtitle').textContent = `${LEAGUES[c.userLeague].name} · J${ctx.roundIndex + 1} (${uGoals > cGoals ? '+3 pts' : uGoals === cGoals ? '+1 pt' : '0 pts'}) · 💰 +${earned.toFixed(1)} M€`;
       resList.style.display = 'block';
       resList.innerHTML = `<div style="font-weight:800;margin-bottom:5px;color:var(--muted);">Resultados Jornada ${ctx.roundIndex + 1}</div>` +
         roundMatches.map(m => `<div class="mini-res-row"><span>${TEAM_MAP[m.home].name} vs ${TEAM_MAP[m.away].name}</span><strong>${m.homeGoals} - ${m.awayGoals}</strong></div>`).join('');
@@ -1407,15 +1763,26 @@ export class UIController {
         c, ctx.compId, ctx.homeTeam.id, ctx.awayTeam.id, result.homeGoals, result.awayGoals
       );
       const nextAct = getNextUserAction(c);
+      const wonTrophy = c.europe[ctx.compId].champion === c.userTeamId;
+      const earned = awardPostMatchBudget(c, {
+        won: uGoals > cGoals,
+        drew: uGoals === cGoals,
+        source: 'career_europe',
+        compId: ctx.compId,
+        isHome: ctx.userSide === 'home',
+        wonTrophy
+      });
       processPostMatchCareerPulse(c, { userGoals: uGoals, rivalGoals: cGoals, rivalTeam, source: 'career_europe', compId: ctx.compId, nextAction: nextAct });
       autoSaveCareer(c);
 
-      const wonTrophy = c.europe[ctx.compId].champion === c.userTeamId;
-      if (wonTrophy) audio.playTrophyFanfare();
+      if (wonTrophy) {
+        audio.playTrophyFanfare();
+        this.grantAchievement('euro_champion');
+      }
 
       $('end-subtitle').textContent = wonTrophy
-        ? `🏆 ¡CAMPEÓN DE LA ${comp.name.toUpperCase()}!`
-        : `${comp.icon} ${comp.name} · ${ctx.stageLabel}`;
+        ? `🏆 ¡CAMPEÓN DE LA ${comp.name.toUpperCase()}! · 💰 +${earned.toFixed(1)} M€`
+        : `${comp.icon} ${comp.name} · ${ctx.stageLabel} · 💰 +${earned.toFixed(1)} M€`;
       resList.style.display = 'block';
       resList.innerHTML = `<div style="font-weight:800;margin-bottom:5px;color:var(--muted);">Resultados · ${ctx.stageLabel}</div>` +
         stageResults.map(m => `<div class="mini-res-row"><span>${TEAM_MAP[m.home].name} vs ${TEAM_MAP[m.away].name}</span><strong>${m.homeGoals} - ${m.awayGoals}</strong></div>`).join('');
@@ -1428,21 +1795,68 @@ export class UIController {
         if (c.stage === 'season_end') this.showSeasonSummaryModal();
         else if (c.pendingEvent) setTimeout(() => this.openPendingEventModal(), 220);
       };
+    } else if (ctx.source === 'career_cup') {
+      const c = this.state.career;
+      const cupInfo = NATIONAL_CUPS[ctx.countryId];
+      const rivalTeam = ctx.userSide === 'home' ? ctx.awayTeam : ctx.homeTeam;
+      const stageResults = completeUserCupMatch(c, ctx.homeTeam.id, ctx.awayTeam.id, result.homeGoals, result.awayGoals);
+      const wonTrophy = c.nationalCup?.champion === c.userTeamId;
+      const earned = awardPostMatchBudget(c, {
+        won: uGoals > cGoals,
+        drew: false,
+        source: 'career_cup',
+        isHome: ctx.userSide === 'home',
+        wonTrophy
+      });
+      const nextAct = getNextUserAction(c);
+      processPostMatchCareerPulse(c, { userGoals: uGoals, rivalGoals: cGoals, rivalTeam, source: 'career_cup', nextAction: nextAct });
+      autoSaveCareer(c);
+
+      if (wonTrophy) {
+        audio.playTrophyFanfare();
+        this.grantAchievement('cup_champion');
+      }
+
+      $('end-subtitle').textContent = wonTrophy
+        ? `🏆 ¡CAMPEÓN DE LA ${cupInfo.name.toUpperCase()}! (+Europa League · 💰 +${earned.toFixed(1)} M€)`
+        : `${cupInfo.icon} ${cupInfo.name} · ${ctx.stageLabel} · 💰 +${earned.toFixed(1)} M€`;
+      resList.style.display = 'block';
+      resList.innerHTML = `<div style="font-weight:800;margin-bottom:5px;color:var(--muted);">Resultados · ${ctx.stageLabel}</div>` +
+        stageResults.map(m => `<div class="mini-res-row"><span>${TEAM_MAP[m.home].name} vs ${TEAM_MAP[m.away].name}</span><strong>${m.homeGoals} - ${m.awayGoals}</strong></div>`).join('');
+
+      actions.innerHTML = `<button class="btn-gold" id="btn-end-next">${c.stage === 'season_end' ? 'Ver Resumen de Temporada 🏆' : c.pendingEvent ? '🎙️ Sala de Prensa →' : 'Continuar Carrera →'}</button>`;
+      $('btn-end-next').onclick = () => {
+        $('modal-match-end').classList.remove('open');
+        this.state.hubEuroView = 'national_cup';
+        this.renderCareerHub();
+        if (c.stage === 'season_end') this.showSeasonSummaryModal();
+        else if (c.pendingEvent) setTimeout(() => this.openPendingEventModal(), 220);
+      };
     } else if (ctx.source === 'career_playoff') {
       const c = this.state.career;
       const rivalTeam = ctx.userSide === 'home' ? ctx.awayTeam : ctx.homeTeam;
       const res = completeUserPlayoffMatch(c, ctx.homeTeam.id, ctx.awayTeam.id, result.homeGoals, result.awayGoals);
       const nextAct = getNextUserAction(c);
+      const won = res.winnerId === c.userTeamId;
+      const earned = awardPostMatchBudget(c, {
+        won,
+        drew: false,
+        source: 'career_playoff',
+        isHome: ctx.userSide === 'home',
+        wonTrophy: won && c.stage === 'season_end'
+      });
       processPostMatchCareerPulse(c, { userGoals: uGoals, rivalGoals: cGoals, rivalTeam, source: 'career_playoff', nextAction: nextAct });
       autoSaveCareer(c);
 
-      const won = res.winnerId === c.userTeamId;
-      if (won && c.stage === 'season_end') audio.playTrophyFanfare();
+      if (won && c.stage === 'season_end') {
+        audio.playTrophyFanfare();
+        this.grantAchievement('promotion_hero');
+      }
 
       $('end-subtitle').textContent = c.stage === 'playoff_final'
-        ? '🔥 ¡A la Gran Final del Playoff de Ascenso!'
+        ? `🔥 ¡A la Gran Final del Playoff! · 💰 +${earned.toFixed(1)} M€`
         : won
-          ? '🏆 ¡CAMPEÓN DEL PLAYOFF! ¡ASCIENDES A 1ª DIVISIÓN!'
+          ? `🏆 ¡CAMPEÓN DEL PLAYOFF! ¡ASCIENDES A 1ª! · 💰 +${earned.toFixed(1)} M€`
           : 'Eliminado en el Playoff de Ascenso.';
       resList.style.display = 'none';
       actions.innerHTML = `<button class="btn-gold" id="btn-end-next">${c.stage === 'playoff_final' ? 'Ir a la Gran Final 🔥' : 'Ver Resumen Final 🏆'}</button>`;
@@ -1464,7 +1878,10 @@ export class UIController {
       saveEuroCup(cup);
 
       const wonTrophy = cup.tournament.champion === cup.userTeamId;
-      if (wonTrophy) audio.playTrophyFanfare();
+      if (wonTrophy) {
+        audio.playTrophyFanfare();
+        this.grantAchievement('euro_champion');
+      }
 
       $('end-subtitle').textContent = wonTrophy
         ? `🏆 ¡CAMPEÓN DE LA ${comp.name.toUpperCase()}!`
@@ -1477,6 +1894,32 @@ export class UIController {
       $('btn-end-next').onclick = () => {
         $('modal-match-end').classList.remove('open');
         this.renderEuroCupHub();
+      };
+    } else if (ctx.source === 'survival') {
+      const run = this.state.survivalRun;
+      const won = uGoals > cGoals;
+      if (run) {
+        if (won) {
+          run.streak++;
+          updateSurvivalBest(run.streak);
+          if (run.streak >= 5) this.grantAchievement('survival_5');
+          run.difficulty = run.streak >= 5 ? 'legend' : run.streak >= 2 ? 'pro' : 'normal';
+          run.nextRivalId = this.pickNextSurvivalRival(run.userTeamId, run.streak);
+        } else {
+          run.lives = Math.max(0, run.lives - 1);
+          if (run.lives <= 0) run.over = true;
+        }
+      }
+      $('end-subtitle').textContent = won
+        ? `💀 ¡Sigues vivo! Racha actual: ${run?.streak || 0} victorias`
+        : run?.over
+          ? `💀 Fin de la racha (${run.streak} victorias). Sin vidas restantes.`
+          : `💔 Pierdes una vida · Quedan ${run?.lives || 0}`;
+      resList.style.display = 'none';
+      actions.innerHTML = `<button class="btn-gold" id="btn-end-next">${run?.over ? 'Ver Resumen Final' : 'Siguiente Rival 💀'}</button>`;
+      $('btn-end-next').onclick = () => {
+        $('modal-match-end').classList.remove('open');
+        this.renderSurvivalView();
       };
     } else {
       $('end-subtitle').textContent = 'Partido Rápido finalizado';
@@ -1628,6 +2071,18 @@ export class UIController {
 
     $('btn-nav-career').onclick = () => this.renderCareerHub();
     if ($('btn-nav-cup')) $('btn-nav-cup').onclick = () => this.renderEuroCupHub();
+    $('btn-open-achievements').onclick = () => {
+      audio.playClick(560);
+      this.renderAchievementsModal();
+      $('modal-achievements').classList.add('open');
+    };
+    $('btn-close-achievements').onclick = () => $('modal-achievements').classList.remove('open');
+    $('btn-open-club-upgrades').onclick = () => {
+      audio.playClick(560);
+      this.renderClubUpgradesModal();
+      $('modal-club-upgrades').classList.add('open');
+    };
+    $('btn-close-upgrades').onclick = () => $('modal-club-upgrades').classList.remove('open');
     $('btn-account').onclick = () => { audio.playClick(560); this.openAuthModal('login'); };
     $('btn-home-account').onclick = () => { audio.playClick(560); this.openAuthModal('login'); };
     $('btn-close-auth-guest').onclick = () => $('modal-auth').classList.remove('open');
@@ -1789,6 +2244,43 @@ export class UIController {
     $('btn-back-home-euro').onclick = () => this.renderHome();
     $('btn-euro-hub-home').onclick = () => this.renderHome();
     $('btn-open-quick').onclick = () => { this.renderQuickSetup(); this.showView('view-quick-setup'); };
+    $('btn-open-survival').onclick = () => {
+      audio.playClick(580);
+      this.renderSurvivalView();
+    };
+    $('btn-back-home-survival').onclick = () => this.renderHome();
+    $('survival-search').oninput = e => {
+      this.state.survivalSearch = e.target.value;
+      this.renderSurvivalView();
+    };
+    $('btn-start-survival-run').onclick = () => {
+      audio.playPerfectLock();
+      this.startSurvivalRun(this.state.survivalTeamId);
+    };
+    $('btn-play-survival-match').onclick = () => {
+      const run = this.state.survivalRun;
+      if (!run || run.over) return;
+      const home = TEAM_MAP[run.userTeamId];
+      const away = TEAM_MAP[run.nextRivalId];
+      this.launchMatch({
+        source: 'survival',
+        mode: 'knockout',
+        homeTeam: home,
+        awayTeam: away,
+        userSide: 'home',
+        competitionTheme: run.streak >= 4 ? 'ucl' : (LEAGUES[home.league] ? home.league : 'ucl'),
+        matchLabel: `Supervivencia · Ronda ${run.streak + 1}`,
+        difficulty: run.difficulty
+      });
+    };
+    $('btn-restart-survival').onclick = () => {
+      const teamId = this.state.survivalRun?.userTeamId || this.state.survivalTeamId;
+      this.startSurvivalRun(teamId);
+    };
+    $('btn-quit-survival').onclick = () => {
+      this.state.survivalRun = null;
+      this.renderHome();
+    };
 
     // Standalone Copa Europea setup & hub controls
     $('euro-setup-comp-seg').querySelectorAll('button').forEach(b => {
@@ -1980,12 +2472,13 @@ export class UIController {
       const c = this.state.career;
       if (!c) return;
       const act = getNextUserAction(c);
+      const getClub = id => getEffectiveClub(c, id) || TEAM_MAP[id];
       if (act.type === 'league') {
         this.launchMatch({
           source: 'career_league',
           mode: 'league',
-          homeTeam: TEAM_MAP[act.homeId],
-          awayTeam: TEAM_MAP[act.awayId],
+          homeTeam: getClub(act.homeId),
+          awayTeam: getClub(act.awayId),
           userSide: act.userSide,
           roundIndex: act.roundIndex,
           competitionTheme: act.leagueId,
@@ -1997,8 +2490,8 @@ export class UIController {
         this.launchMatch({
           source: 'career_europe',
           mode: act.isKnockout ? 'knockout' : 'league',
-          homeTeam: TEAM_MAP[act.homeId],
-          awayTeam: TEAM_MAP[act.awayId],
+          homeTeam: getClub(act.homeId),
+          awayTeam: getClub(act.awayId),
           userSide: act.userSide,
           compId: act.compId,
           stageLabel: act.stageLabel,
@@ -2007,12 +2500,26 @@ export class UIController {
           difficulty: c.difficulty,
           careerMods: getCareerMatchModifiers(c, act.userSide === 'home')
         });
+      } else if (act.type === 'cup') {
+        this.launchMatch({
+          source: 'career_cup',
+          mode: 'knockout',
+          homeTeam: getClub(act.homeId),
+          awayTeam: getClub(act.awayId),
+          userSide: act.userSide,
+          countryId: act.countryId,
+          stageLabel: act.stageLabel,
+          competitionTheme: c.userLeague,
+          matchLabel: `${act.cupInfo.abbr} · ${act.stageLabel}`,
+          difficulty: c.difficulty,
+          careerMods: getCareerMatchModifiers(c, act.userSide === 'home')
+        });
       } else if (act.type === 'playoff') {
         this.launchMatch({
           source: 'career_playoff',
           mode: 'knockout',
-          homeTeam: TEAM_MAP[act.homeId],
-          awayTeam: TEAM_MAP[act.awayId],
+          homeTeam: getClub(act.homeId),
+          awayTeam: getClub(act.awayId),
           userSide: act.userSide,
           competitionTheme: act.leagueId,
           matchLabel: `Playoff Ascenso · ${act.targetLeagueInfo.shortName}`,
@@ -2092,6 +2599,9 @@ export class UIController {
     };
 
     // Match screen controls
+    $('shot-style-pad').querySelectorAll('button').forEach(b => {
+      b.onclick = () => this.engine.setShotStyle(b.dataset.style);
+    });
     $('btn-match-action').onclick = () => this.engine.handleActionInput(false);
     $('btn-dive-left').onclick = () => this.engine.quickDive('left');
     $('btn-dive-center').onclick = () => this.engine.quickDive('center');
@@ -2101,8 +2611,9 @@ export class UIController {
       this.showConfirm('Abandonar partido', 'Si sales ahora, esta tanda no se guardará.', () => {
         this.engine.stop();
         const src = this.state.activeMatchContext?.source;
-        if (src === 'career_league' || src === 'career_europe' || src === 'career_playoff') this.renderCareerHub();
+        if (src === 'career_league' || src === 'career_europe' || src === 'career_playoff' || src === 'career_cup') this.renderCareerHub();
         else if (src === 'euro_cup') this.renderEuroCupHub();
+        else if (src === 'survival') this.renderSurvivalView();
         else this.renderHome();
       });
     };
