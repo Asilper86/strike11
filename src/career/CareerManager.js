@@ -7,13 +7,15 @@ import {
   EUROPE_ORDER,
   EUROPEAN_COMPETITIONS,
   CLUBS_BY_LEAGUE,
+  TEAM_MAP,
   INITIAL_EUROPEAN_SEEDS_2026
 } from '../data/index.js';
 import {
   formatSeasonLabel,
   generateSchedule,
   simulatePenaltyMatch,
-  computeStandings
+  computeStandings,
+  shuffleArray
 } from './Simulation.js';
 import {
   EURO_STAGES,
@@ -26,7 +28,8 @@ import {
 } from './EuropeanEngine.js';
 import {
   ensureCareerEventsState,
-  createIntroPressEvent
+  createIntroPressEvent,
+  pushCareerNews
 } from './CareerEvents.js';
 import {
   CUP_STAGES,
@@ -128,6 +131,10 @@ export function createCareer({ leagueId, userTeamId, format = 'single', difficul
     euroStagesTriggered: 0,
     nationalCup: createNationalCup(userCountryId, rosters, userTeamId),
     cupStagesTriggered: 0,
+    supercups: [],
+    seasonSupercupTrophies: [],
+    specialistOrder: [0, 1, 2, 3, 4],
+    boardUltimatum: false,
     stage: 'active', // 'active' | 'playoff_semi' | 'playoff_final' | 'season_end'
     playoffs: null, // mapa countryId -> { directPromo, seeds, semis, final, winner }
     seasonSummary: null,
@@ -204,6 +211,24 @@ export function getNextUserAction(career) {
   }
 
   const userLg = LEAGUES[career.userLeague];
+
+  // -1. Supercopas de pretemporada (Supercopa de Europa / Supercopa Nacional)
+  if (Array.isArray(career.supercups) && career.supercups.length) {
+    const pendingSc = career.supercups.find(s => !s.played);
+    if (pendingSc) {
+      return {
+        type: 'supercup',
+        supercupId: pendingSc.id,
+        title: pendingSc.title,
+        shortTitle: pendingSc.shortTitle,
+        icon: pendingSc.icon,
+        theme: pendingSc.theme,
+        homeId: pendingSc.home,
+        awayId: pendingSc.away,
+        userSide: pendingSc.home === career.userTeamId ? 'home' : 'away'
+      };
+    }
+  }
 
   // 0. Playoff de Ascenso en 2ª División
   if (career.stage === 'playoff_semi' || career.stage === 'playoff_final') {
@@ -506,6 +531,91 @@ export function completeUserCupMatch(career, homeId, awayId, homeGoals, awayGoal
   return results;
 }
 
+export function completeUserSupercupMatch(career, supercupId, homeGoals, awayGoals) {
+  if (!Array.isArray(career.supercups)) return { won: false };
+  const sc = career.supercups.find(s => s.id === supercupId);
+  if (!sc) return { won: false };
+  sc.homeGoals = homeGoals;
+  sc.awayGoals = awayGoals;
+  sc.played = true;
+  sc.winner = homeGoals > awayGoals ? sc.home : sc.away;
+  const won = sc.winner === career.userTeamId;
+  if (won) {
+    if (!Array.isArray(career.seasonSupercupTrophies)) career.seasonSupercupTrophies = [];
+    career.seasonSupercupTrophies.push(`Campeón ${sc.shortTitle}`);
+    pushCareerNews(career, {
+      tag: 'SUPERCOPA',
+      icon: sc.icon || '🏆',
+      headline: `¡${TEAM_MAP[career.userTeamId].name} levanta la ${sc.title}!`,
+      body: `Arranque de temporada de ensueño venciendo ${homeGoals}-${awayGoals} en la gran final de Supercopa.`,
+      impact: 'Trofeo oficial al palmarés'
+    });
+  }
+  getNextUserAction(career);
+  return { won, supercup: sc };
+}
+
+/**
+ * Evalúa el ultimátum de la directiva tras un partido de carrera.
+ * Si la confianza cae <= 24 se activa el ultimátum; si pierdes bajo ultimátum, te destituyen y recibes un club de rescate.
+ */
+export function evaluateBoardUltimatum(career, won) {
+  ensureCareerEventsState(career);
+  if (career.stage === 'season_end') return { fired: false, ultimatumActive: false };
+
+  if (career.boardUltimatum) {
+    if (won) {
+      career.boardUltimatum = false;
+      career.clubPulse.board = Math.min(100, career.clubPulse.board + 16);
+      pushCareerNews(career, {
+        tag: 'DIRECTIVA',
+        icon: '🤝',
+        headline: `${TEAM_MAP[career.userTeamId].name} salva el ultimátum y ratifica al míster`,
+        body: 'La victoria disipa las dudas en el palco presidencial y devuelve la calma al vestuario.',
+        impact: '+16 Directiva · Ultimátum superado'
+      });
+      return { fired: false, savedJob: true, ultimatumActive: false };
+    }
+    // Destitución y rescate por un club modesto del mismo país para continuar tu carrera de mánager
+    const oldTeam = TEAM_MAP[career.userTeamId];
+    const curLg = LEAGUES[career.userLeague];
+    const country = COUNTRIES[curLg.countryId];
+    const rescuePool = (career.rosters[country.tier2] || []).filter(id => id !== career.userTeamId);
+    const rescueId = rescuePool.length
+      ? rescuePool[Math.floor(Math.random() * rescuePool.length)]
+      : career.userTeamId;
+
+    career.boardUltimatum = false;
+    career.userTeamId = rescueId;
+    career.userLeague = country.tier2;
+    career.clubPulse = { morale: 68, fans: 66, board: 68 };
+    career.activeBuffs = [];
+    career.streak = 0;
+    pushCareerNews(career, {
+      tag: 'ÚLTIMA HORA',
+      icon: '🚨',
+      headline: `Destitución en ${oldTeam.name}: ${TEAM_MAP[rescueId].name} ficha al míster`,
+      body: `Tras perder el ultimátum de la directiva, el banquillo cambia de aires para liderar el nuevo reto en ${TEAM_MAP[rescueId].name}.`,
+      impact: 'Nuevo banquillo en tu carrera'
+    });
+    return { fired: true, oldTeamName: oldTeam.name, newTeam: TEAM_MAP[rescueId], ultimatumActive: false };
+  }
+
+  if (career.clubPulse.board <= 24) {
+    career.boardUltimatum = true;
+    pushCareerNews(career, {
+      tag: 'ULTIMÁTUM',
+      icon: '⚠️',
+      headline: `¡Ultimátum oficial en ${TEAM_MAP[career.userTeamId].name}!`,
+      body: 'La junta directiva exige ganar el próximo partido o habrá cambio inmediato en el banquillo.',
+      impact: 'Gana el próximo duelo para seguir'
+    });
+    return { fired: false, ultimatumTriggered: true, ultimatumActive: true };
+  }
+
+  return { fired: false, ultimatumActive: false };
+}
+
 export function completeUserPlayoffMatch(career, homeId, awayId, homeGoals, awayGoals) {
   const userLg = LEAGUES[career.userLeague];
   const po = career.playoffs[userLg.countryId];
@@ -636,6 +746,9 @@ export function finalizeCareerSeason(career) {
   if (cupChamp === career.userTeamId && cupInfo) {
     trophies.push(`Campeón ${cupInfo.shortName}`);
   }
+  if (Array.isArray(career.seasonSupercupTrophies) && career.seasonSupercupTrophies.length) {
+    trophies.push(...career.seasonSupercupTrophies);
+  }
 
   // Clasificados a Europa para la próxima temporada (respetando 100% plazas de 1ª + campeones UEFA + Copa Nacional)
   const topStandingsOnly = {};
@@ -644,6 +757,58 @@ export function finalizeCareerSeason(career) {
     euroChampions,
     cupChampions: cupChamp ? [cupChamp] : []
   });
+
+  // Generar 3 ofertas de banquillo (Mercado de Entrenadores) según reputación de la temporada
+  const curRating = TEAM_MAP[career.userTeamId]?.rating ?? 76;
+  const repBoost = trophies.length * 4 + (userOutcome.includes('Ascenso') ? 4 : 0) + (userPos <= 4 && userLg.tier === 1 ? 3 : 0);
+  const targetRating = Math.min(91, curRating + Math.max(1, repBoost));
+  const offerCandidates = [];
+  ALL_LEAGUE_ORDER.forEach(lgId => {
+    (nextRosters[lgId] || []).forEach(id => {
+      if (id === career.userTeamId) return;
+      const t = TEAM_MAP[id];
+      if (!t) return;
+      if (t.rating >= Math.max(71, curRating - 2) && t.rating <= targetRating + 3) {
+        offerCandidates.push({ clubId: id, leagueId: lgId, rating: t.rating });
+      }
+    });
+  });
+  const pickedOffers = [];
+  const shuffledOffers = shuffleArray(offerCandidates);
+  // 1 oferta ambiciosa (rating superior), 1 de otro país, 1 alternativa
+  const upgradeCand = shuffledOffers.find(o => o.rating > curRating && LEAGUES[o.leagueId].tier === 1);
+  if (upgradeCand) pickedOffers.push(upgradeCand);
+  const foreignCand = shuffledOffers.find(o =>
+    !pickedOffers.some(p => p.clubId === o.clubId) &&
+    LEAGUES[o.leagueId].countryId !== userLg.countryId &&
+    LEAGUES[o.leagueId].tier === 1
+  );
+  if (foreignCand) pickedOffers.push(foreignCand);
+  for (const o of shuffledOffers) {
+    if (pickedOffers.length >= 3) break;
+    if (!pickedOffers.some(p => p.clubId === o.clubId)) pickedOffers.push(o);
+  }
+  const managerOffers = pickedOffers.map(o => {
+    const t = TEAM_MAP[o.clubId];
+    const lg = LEAGUES[o.leagueId];
+    const inEuro = EUROPE_ORDER.find(cid => nextEuroSeeds[cid].includes(o.clubId));
+    return {
+      clubId: o.clubId,
+      leagueId: o.leagueId,
+      budget: Number((t.rating >= 85 ? 14.0 : t.rating >= 79 ? 9.0 : 6.0).toFixed(1)),
+      reason: inEuro
+        ? `Proyecto con ${EUROPEAN_COMPETITIONS[inEuro].shortName} en ${lg.shortName}`
+        : lg.tier === 1
+          ? `Reto en 1ª División (${lg.shortName})`
+          : `Proyecto de ascenso en ${lg.shortName}`
+    };
+  });
+
+  // Subcampeón de liga de 1ª del país del usuario (por si hace doblete Liga+Copa -> Supercopa Nacional)
+  const userCountryObj = COUNTRIES[userLg.countryId];
+  const t1CountryTable = standingsMap[userCountryObj.tier1] || [];
+  const countryTier1Champ = t1CountryTable[0]?.id || null;
+  const countryTier1Runner = t1CountryTable[1]?.id || null;
 
   let nextEuroQual = null;
   for (const compId of EUROPE_ORDER) {
@@ -662,6 +827,7 @@ export function finalizeCareerSeason(career) {
     userOutcome,
     leagueChampions,
     euroChampions,
+    cupChampion: cupChamp,
     trophies,
     nextEuroQual
   };
@@ -672,18 +838,32 @@ export function finalizeCareerSeason(career) {
     nextRosters,
     nextUserLeague,
     countryMovements,
-    nextEuroSeeds
+    nextEuroSeeds,
+    managerOffers,
+    countryTier1Champ,
+    countryTier1Runner
   };
   career.stage = 'season_end';
 }
 
-export function advanceCareerSeason(career) {
+export function advanceCareerSeason(career, { acceptedOffer = null } = {}) {
   const sum = career.seasonSummary;
   if (!sum) return;
 
   career.seasonYear++;
   career.rosters = sum.nextRosters;
-  career.userLeague = sum.nextUserLeague;
+
+  const switchedClub = Boolean(acceptedOffer && TEAM_MAP[acceptedOffer.clubId]);
+  if (switchedClub) {
+    career.userTeamId = acceptedOffer.clubId;
+    career.userLeague = acceptedOffer.leagueId;
+    career.clubBudget = acceptedOffer.budget || 8.0;
+    career.clubUpgrades = { strikers: 0, keeper: 0, mentality: 0, stadium: 0 };
+    career.specialistOrder = [0, 1, 2, 3, 4];
+  } else {
+    career.userLeague = sum.nextUserLeague;
+  }
+
   const doubleRound = career.format === 'double';
 
   ALL_LEAGUE_ORDER.forEach(lgId => {
@@ -701,17 +881,66 @@ export function advanceCareerSeason(career) {
   career.cupStagesTriggered = 0;
   career.playoffs = null;
   career.stage = 'active';
+  career.boardUltimatum = false;
+  career.seasonSupercupTrophies = [];
+
+  // Configurar Supercopas oficiales de pretemporada si el club del usuario ganó título
+  const supercups = [];
+  const uId = career.userTeamId;
+  if (sum.euroChampions?.ucl && sum.euroChampions?.uel && (uId === sum.euroChampions.ucl || uId === sum.euroChampions.uel)) {
+    const opp = uId === sum.euroChampions.ucl ? sum.euroChampions.uel : sum.euroChampions.ucl;
+    if (opp && opp !== uId) {
+      supercups.push({
+        id: `supercup_euro_${career.seasonYear}`,
+        title: 'Supercopa de Europa UEFA',
+        shortTitle: 'Supercopa de Europa',
+        icon: '⭐',
+        theme: 'ucl',
+        home: sum.euroChampions.ucl,
+        away: sum.euroChampions.uel,
+        played: false,
+        homeGoals: null,
+        awayGoals: null,
+        winner: null
+      });
+    }
+  }
+  if (!switchedClub && (uId === sum.countryTier1Champ || uId === sum.cupChampion)) {
+    const opp = sum.countryTier1Champ === sum.cupChampion
+      ? sum.countryTier1Runner
+      : (uId === sum.countryTier1Champ ? sum.cupChampion : sum.countryTier1Champ);
+    if (opp && opp !== uId) {
+      const cObj = COUNTRIES[nextCountryId];
+      supercups.push({
+        id: `supercup_nat_${career.seasonYear}`,
+        title: `Supercopa de ${cObj.name}`,
+        shortTitle: `Supercopa ${cObj.name}`,
+        icon: '👑',
+        theme: cObj.tier1,
+        home: uId,
+        away: opp,
+        played: false,
+        homeGoals: null,
+        awayGoals: null,
+        winner: null
+      });
+    }
+  }
+  career.supercups = supercups;
   career.seasonSummary = null;
 
-  // Prima de fin de temporada para invertir en mejoras del club
+  // Prima de fin de temporada para invertir en mejoras del club (si sigues en tu club)
   ensureClubProgressionState(career);
-  const seasonBonus = (sum.trophies?.length || 0) * 4.5 + (sum.userOutcome?.includes('Ascenso') ? 6.0 : 2.5);
-  career.clubBudget = Number((career.clubBudget + seasonBonus).toFixed(1));
+  if (!switchedClub) {
+    const seasonBonus = (sum.trophies?.length || 0) * 4.5 + (sum.userOutcome?.includes('Ascenso') ? 6.0 : 2.5);
+    career.clubBudget = Number((career.clubBudget + seasonBonus).toFixed(1));
+  }
 
   ensureCareerEventsState(career);
   career.activeBuffs = [];
   career.streak = 0;
-  career.clubPulse.morale = Math.min(90, Math.max(62, Math.round((career.clubPulse.morale + 74) / 2)));
+  career.clubPulse.morale = switchedClub ? 76 : Math.min(90, Math.max(62, Math.round((career.clubPulse.morale + 74) / 2)));
+  career.clubPulse.board = switchedClub ? 76 : Math.max(60, career.clubPulse.board);
   career.pendingEvent = createIntroPressEvent(career);
 }
 

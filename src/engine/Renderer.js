@@ -1,4 +1,5 @@
 import { LEAGUES, EUROPEAN_COMPETITIONS } from '../data/index.js';
+import { GLOVE_SKINS } from '../data/extras.js';
 import { badgeService } from '../ui/BadgeService.js';
 
 const HAIR_TONES = ['#1e293b', '#451a03', '#713f12', '#0f172a', '#78350f', '#334155', '#a16207', '#1c1917'];
@@ -112,16 +113,17 @@ export class MatchRenderer {
     if (e.atmosphere === 'drizzle') this.drawRain(ctx, w, h);
     else if (e.atmosphere === 'snow') this.drawSnow(ctx, w, h);
 
-    if (e.hintVisible && !e.isUserShooting()) this.drawTargetHint(ctx);
-    if (e.tapMarker.timer > 0) this.drawTapFeedback(ctx);
+    if (!e.replayMode && e.hintVisible && !e.isUserShooting()) this.drawTargetHint(ctx);
+    if (!e.replayMode && e.tapMarker.timer > 0) this.drawTapFeedback(ctx);
     if (
+      !e.replayMode &&
       !e.isUserShooting() &&
       e.hasHoverPointer &&
       (e.phase === 'cpu_prepare' || e.phase === 'cpu_runup')
     ) {
       this.drawGloveReticle(ctx);
     }
-    if (e.phase === 'user_shoot_aim') this.drawShootMeters(ctx, w, h, theme);
+    if (!e.replayMode && e.phase === 'user_shoot_aim') this.drawShootMeters(ctx, w, h, theme);
 
     this.drawParticles(ctx);
     this.drawImpactFlash(ctx, w, h);
@@ -130,7 +132,8 @@ export class MatchRenderer {
     this.drawTelemetryChip(ctx, w, h);
     this.drawMatchPointPill(ctx, w, h);
     this.drawCommentaryBar(ctx, w, h);
-    this.drawBanner(ctx, w, h);
+    if (e.replayMode) this.drawReplayOverlay(ctx, w, h);
+    else this.drawBanner(ctx, w, h);
 
     // Broadcast cinematic vignette
     const vig = ctx.createRadialGradient(
@@ -1239,15 +1242,19 @@ export class MatchRenderer {
     this.drawLimb(ctx, -17 * s, -20 * s, (lHandX - 17 * s) * 0.52, (lHandY - 12 * s) * 0.52, lHandX, lHandY, 8.6 * s, 7.4 * s, def.gk, def.gk);
     this.drawLimb(ctx, 17 * s, -20 * s, (rHandX + 17 * s) * 0.52, (rHandY - 12 * s) * 0.52, rHandX, rHandY, 8.6 * s, 7.4 * s, def.gk, def.gk);
 
-    // Pro goalkeeper gloves with wrist strap + grip palm
+    // Pro goalkeeper gloves with equipped cosmetic skin when user is defending
+    const isUserDef = !e.isUserShooting();
+    const gloveSkin = isUserDef
+      ? (GLOVE_SKINS.find(g => g.id === e.cosmetics?.gloves) || GLOVE_SKINS[0])
+      : GLOVE_SKINS[0];
     [[lHandX, lHandY], [rHandX, rHandY]].forEach(([gx, gy]) => {
       ctx.fillStyle = '#0f172a';
       ctx.beginPath(); ctx.arc(gx, gy + 4 * s, 5.2 * s, 0, Math.PI * 2); ctx.fill();
-      ctx.fillStyle = '#ffffff';
-      ctx.strokeStyle = '#0ea5e9';
+      ctx.fillStyle = gloveSkin.primary;
+      ctx.strokeStyle = gloveSkin.accent;
       ctx.lineWidth = 2.2;
       ctx.beginPath(); ctx.arc(gx, gy, 8.2 * s, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
-      ctx.fillStyle = '#38bdf8';
+      ctx.fillStyle = gloveSkin.palm;
       ctx.beginPath(); ctx.arc(gx, gy, 3.6 * s, 0, Math.PI * 2); ctx.fill();
     });
 
@@ -1374,7 +1381,8 @@ export class MatchRenderer {
     ctx.restore();
 
     const shirtNums = ['9', '10', '7', '11', '8', '19', '6', '4'];
-    const numTxt = shirtNums[takerIdx % shirtNums.length];
+    const activeSpec = e.isUserShooting() ? e.getCurrentSpecialist() : null;
+    const numTxt = activeSpec ? activeSpec.number : shirtNums[takerIdx % shirtNums.length];
     const lightPrimary = ['#ffffff', '#facc15', '#fde100', '#7dd3fc', '#fff200', '#fbee23'].includes(team.primary);
     ctx.font = `900 ${Math.max(10, Math.round(15.5 * s))}px system-ui`;
     ctx.textAlign = 'center';
@@ -1432,12 +1440,23 @@ export class MatchRenderer {
     ctx.ellipse(sh.x, sh.y, r * 1.2 * shS, r * 0.4 * shS, 0, 0, Math.PI * 2);
     ctx.fill();
 
-    // 3D Lit Sphere (high-visibility winter orange ball in snow!)
+    // 3D Lit Sphere (equipped custom ball skin OR high-visibility winter orange ball in snow!)
     const isSnowBall = e.atmosphere === 'snow';
+    const ballSkin = e.cosmetics?.ball || 'official';
     const grad = ctx.createRadialGradient(p.x - r * 0.34, p.y - r * 0.36, r * 0.08, p.x, p.y, r);
-    grad.addColorStop(0, isSnowBall ? '#fde047' : '#ffffff');
-    grad.addColorStop(0.65, isSnowBall ? '#f97316' : '#e2e8f0');
-    grad.addColorStop(1, isSnowBall ? '#9a3412' : '#334155');
+    if (isSnowBall) {
+      grad.addColorStop(0, '#fde047'); grad.addColorStop(0.65, '#f97316'); grad.addColorStop(1, '#9a3412');
+    } else if (ballSkin === 'gold') {
+      grad.addColorStop(0, '#fef9c3'); grad.addColorStop(0.55, '#facc15'); grad.addColorStop(1, '#854d0e');
+    } else if (ballSkin === 'ember') {
+      grad.addColorStop(0, '#fed7aa'); grad.addColorStop(0.55, '#ea580c'); grad.addColorStop(1, '#18181b');
+    } else if (ballSkin === 'neon') {
+      grad.addColorStop(0, '#ecfeff'); grad.addColorStop(0.55, '#22d3ee'); grad.addColorStop(1, '#0f172a');
+    } else if (ballSkin === 'retro70') {
+      grad.addColorStop(0, '#fef3c7'); grad.addColorStop(0.65, '#d6b384'); grad.addColorStop(1, '#451a03');
+    } else {
+      grad.addColorStop(0, '#ffffff'); grad.addColorStop(0.65, '#e2e8f0'); grad.addColorStop(1, '#334155');
+    }
     ctx.fillStyle = grad;
     ctx.beginPath();
     ctx.arc(p.x, p.y, r, 0, Math.PI * 2);
@@ -1571,6 +1590,16 @@ export class MatchRenderer {
       ctx.beginPath();
       ctx.arc(panelX + panelW - 42 + st * 13, panelY + 17, 4, 0, Math.PI * 2);
       ctx.fill();
+    }
+
+    const spec = e.getCurrentSpecialist();
+    if (spec) {
+      ctx.save();
+      ctx.font = '800 9.5px system-ui';
+      ctx.fillStyle = '#fde047';
+      ctx.textAlign = 'right';
+      ctx.fillText(`#${spec.number} ${spec.name} · ${spec.trait.icon} ${spec.trait.label}`, panelX + panelW - 56, panelY + 21);
+      ctx.restore();
     }
 
     const stylePrefix = e.shotStyle === 'panenka'
@@ -1770,6 +1799,35 @@ export class MatchRenderer {
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
     ctx.fillText(txt, w * 0.5, by + 11.5);
+    ctx.restore();
+  }
+
+  drawReplayOverlay(ctx, w, h) {
+    ctx.save();
+    // Marco cinematográfico broadcast en cámara lenta
+    ctx.strokeStyle = 'rgba(255, 77, 28, 0.55)';
+    ctx.lineWidth = 4;
+    ctx.strokeRect(2, 2, w - 4, h - 4);
+
+    const pulse = 0.65 + 0.35 * Math.sin(performance.now() * 0.01);
+    const label = '📹 REPETICIÓN · CÁMARA LENTA';
+    ctx.font = '900 11px system-ui';
+    const tw = ctx.measureText(label).width;
+    const bw = tw + 26;
+    const bx = (w - bw) * 0.5;
+    const by = 48;
+    ctx.fillStyle = 'rgba(8, 10, 20, 0.9)';
+    ctx.strokeStyle = `rgba(255, 77, 28, ${pulse.toFixed(2)})`;
+    ctx.lineWidth = 1.6;
+    ctx.beginPath();
+    ctx.roundRect(bx, by, bw, 24, 99);
+    ctx.fill();
+    ctx.stroke();
+
+    ctx.fillStyle = '#fde047';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillText(label, w * 0.5, by + 12.5);
     ctx.restore();
   }
 

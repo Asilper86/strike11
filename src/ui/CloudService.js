@@ -361,6 +361,54 @@ class CloudService {
       return false;
     }
   }
+
+  /* ==================== GLOBAL SURVIVAL LEADERBOARD (OPTIONAL SUPABASE TABLE) ==================== */
+  async fetchGlobalLeaderboard() {
+    try {
+      const res = await fetch(`${SUPABASE_URL}/rest/v1/survival_leaderboard?select=display_name,team_id,streak,updated_at&order=streak.desc&limit=15`, {
+        headers: { apikey: SUPABASE_KEY }
+      });
+      if (!res.ok) return [];
+      const rows = await res.json();
+      if (!Array.isArray(rows)) return [];
+      return rows.map(r => ({
+        name: r.display_name || 'Mánager',
+        teamId: r.team_id || 'rma',
+        streak: Number(r.streak || 0),
+        cloud: true
+      }));
+    } catch (_) {
+      return [];
+    }
+  }
+
+  async submitLeaderboardScore(teamId, streak) {
+    if (!streak || streak <= 0 || !this.isLoggedIn()) return false;
+    const ok = await this.ensureValidToken();
+    if (!ok) return false;
+    const user = this.getUser();
+    try {
+      const res = await fetch(`${SUPABASE_URL}/rest/v1/survival_leaderboard?on_conflict=user_id`, {
+        method: 'POST',
+        headers: {
+          apikey: SUPABASE_KEY,
+          Authorization: `Bearer ${this.session.access_token}`,
+          'Content-Type': 'application/json',
+          Prefer: 'resolution=merge-duplicates,return=minimal'
+        },
+        body: JSON.stringify({
+          user_id: user.id,
+          display_name: user.displayName,
+          team_id: teamId,
+          streak,
+          updated_at: new Date().toISOString()
+        })
+      });
+      return res.ok;
+    } catch (_) {
+      return false;
+    }
+  }
 }
 
 export const cloudService = new CloudService();

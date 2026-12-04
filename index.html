@@ -116,7 +116,14 @@
             <small id="home-survival-sub">3 vidas · Racha infinita</small>
           </span>
         </button>
-        <button class="btn-ghost hero-cta-sub" id="btn-home-saves">
+        <button class="btn-secondary hero-cta-sub" id="btn-open-challenges">
+          <span class="cta-icon">🌍</span>
+          <span class="cta-copy">
+            <strong>Reto Diario &amp; Leyendas</strong>
+            <small id="home-daily-sub">Reto de hoy + 6 Escenarios</small>
+          </span>
+        </button>
+        <button class="btn-ghost hero-cta-sub hero-cta-wide" id="btn-home-saves">
           <span class="cta-icon">💾</span>
           <span class="cta-copy">
             <strong>Guardados / JSON</strong>
@@ -222,6 +229,14 @@
 
   <!-- ==================== HUB DE CARRERA ==================== -->
   <section id="view-career-hub" class="view has-mobile-nav">
+    <!-- Banner de Ultimátum de Directiva -->
+    <div id="hub-ultimatum-banner" class="event-alert-banner ultimatum-banner" style="display:none;">
+      <div class="event-alert-left">
+        <span class="event-alert-kicker" style="color:#fca5a5;">⚠️ ULTIMÁTUM DE LA DIRECTIVA</span>
+        <strong>Gana el próximo partido o serás destituido del banquillo</strong>
+      </div>
+    </div>
+
     <!-- Banner de Evento de Prensa / Vestuario / Directiva pendiente -->
     <div id="hub-event-banner" class="event-alert-banner" style="display:none;">
       <div class="event-alert-left">
@@ -496,6 +511,10 @@
       <div style="margin-top:14px;display:flex;justify-content:flex-end;">
         <button class="btn-gold" id="btn-start-survival-run">💀 Comenzar Supervivencia →</button>
       </div>
+      <div class="survival-board-card">
+        <div class="field-label" style="margin-bottom:6px;">🌍 Ranking Top Rachas · Rey de los 11 Metros</div>
+        <div id="survival-leaderboard-list" class="leaderboard-list"></div>
+      </div>
     </div>
 
     <div class="league-top" id="survival-run-panel" style="display:none;">
@@ -530,6 +549,31 @@
           <div class="stat-pill"><strong id="surv-stat-diff">Pro</strong><span>Nivel</span></div>
         </div>
       </div>
+    </div>
+  </section>
+
+  <!-- ==================== RETO DIARIO Y MOMENTOS DE LEYENDA ==================== -->
+  <section id="view-challenges" class="view">
+    <div class="glass-card" style="margin-bottom:14px;">
+      <div class="section-header">
+        <div>
+          <span class="section-kicker" id="daily-date-kicker">Reto Oficial del Día</span>
+          <h3>🌍 Reto Diario STRIKE11</h3>
+        </div>
+        <button class="btn-ghost btn-compact" id="btn-back-home-challenges">← Volver</button>
+      </div>
+      <div id="daily-challenge-card"></div>
+    </div>
+
+    <div class="glass-card">
+      <div class="section-header" style="margin-bottom:10px;">
+        <div>
+          <span class="section-kicker">6 Desafíos a Mitad de Tanda</span>
+          <h3>⚡ Momentos de Leyenda</h3>
+        </div>
+        <span class="badge badge-ucl" id="legends-progress-badge">0 / 6</span>
+      </div>
+      <div class="legends-grid" id="legends-grid"></div>
     </div>
   </section>
 
@@ -641,6 +685,7 @@
           <button class="dive-btn" id="btn-dive-center" disabled>⬆ Centro</button>
           <button class="dive-btn" id="btn-dive-right" disabled>➡ Der</button>
         </div>
+        <button class="icon-btn" id="btn-match-replay" style="display:none;" title="Repetición en cámara lenta">📹</button>
         <button class="icon-btn" id="btn-match-sound" aria-label="Sonido">🔊</button>
         <button class="btn-ghost" id="btn-exit-match" style="padding:10px 12px;">Salir</button>
       </div>
@@ -766,6 +811,7 @@
     <h3 id="season-end-title">Fin de Temporada</h3>
     <p id="season-end-desc"></p>
     <div id="season-end-details"></div>
+    <div id="season-offers-slot"></div>
     <div class="modal-actions">
       <button class="btn-ghost" id="btn-season-close">Ver Tablas</button>
       <button class="btn-primary" id="btn-season-next">Avanzar a Siguiente Temporada →</button>
@@ -773,26 +819,49 @@
   </div>
 </div>
 
-<!-- MODAL MEJORAS DEL CLUB (MODO CARRERA) -->
+<!-- MODAL MEJORAS DEL CLUB Y 5 ESPECIALISTAS (MODO CARRERA) -->
 <div class="modal-backdrop" id="modal-club-upgrades">
   <div class="modal-box">
-    <div class="event-modal-badge">⚡ PROGRESIÓN DEL CLUB</div>
-    <h3 id="upgrades-modal-title">Inversiones y Mejoras</h3>
-    <p id="upgrades-modal-sub" style="margin-bottom:10px;">Invierte las primas de victorias y títulos para hacer crecer la valoración real (★) de tu club.</p>
-    <div class="upgrades-grid" id="upgrades-list"></div>
+    <div class="event-modal-badge">⚡ GESTIÓN DEL CLUB</div>
+    <h3 id="upgrades-modal-title">Inversiones y Plantilla</h3>
+    <div class="segmented segmented-full" id="club-modal-tabs" style="margin-bottom:10px;">
+      <button type="button" class="active" data-ctab="upgrades">⚡ Mejoras</button>
+      <button type="button" data-ctab="specialists">👥 5 Lanzadores</button>
+    </div>
+    <div id="club-tab-upgrades">
+      <p id="upgrades-modal-sub" style="margin-bottom:10px;">Invierte las primas de victorias y títulos para hacer crecer la valoración real (★) de tu club.</p>
+      <div class="upgrades-grid" id="upgrades-list"></div>
+    </div>
+    <div id="club-tab-specialists" style="display:none;">
+      <p style="margin-bottom:10px;">Ordena tus 5 especialistas de penaltis. Cada uno activa su rasgo único en su lanzamiento.</p>
+      <div class="upgrades-grid" id="specialists-list"></div>
+    </div>
     <div class="modal-actions">
       <button class="btn-ghost" id="btn-close-upgrades">Cerrar</button>
     </div>
   </div>
 </div>
 
-<!-- MODAL VITRINA DE LOGROS -->
+<!-- MODAL VITRINA DE LOGROS Y COSMÉTICOS -->
 <div class="modal-backdrop" id="modal-achievements">
   <div class="modal-box">
     <div class="event-modal-badge">🏅 VITRINA STRIKE11</div>
-    <h3>Logros Desbloqueados</h3>
-    <p id="ach-modal-sub" style="margin-bottom:10px;">0 / 13 logros conseguidos</p>
-    <div class="ach-grid" id="achievements-list"></div>
+    <h3>Logros y Equipación</h3>
+    <div class="segmented segmented-full" id="ach-modal-tabs" style="margin-bottom:10px;">
+      <button type="button" class="active" data-atab="achievements">🏅 Logros</button>
+      <button type="button" data-atab="cosmetics">🎨 Balones y Guantes</button>
+    </div>
+    <div id="ach-tab-achievements">
+      <p id="ach-modal-sub" style="margin-bottom:10px;">0 / 13 logros conseguidos</p>
+      <div class="ach-grid" id="achievements-list"></div>
+    </div>
+    <div id="ach-tab-cosmetics" style="display:none;">
+      <p style="margin-bottom:8px;">Desbloquea balones y guantes exclusivos logrando hitos en el juego.</p>
+      <div class="field-label" style="text-align:left;margin:6px 0 4px;">⚽ Balones</div>
+      <div class="ach-grid" id="ball-skins-list" style="margin-bottom:10px;"></div>
+      <div class="field-label" style="text-align:left;margin:6px 0 4px;">🧤 Guantes de Portero</div>
+      <div class="ach-grid" id="glove-skins-list"></div>
+    </div>
     <div class="modal-actions">
       <button class="btn-ghost" id="btn-close-achievements">Cerrar</button>
     </div>
