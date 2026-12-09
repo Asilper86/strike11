@@ -140,6 +140,7 @@ export function createCareer({ leagueId, userTeamId, format = 'single', difficul
     stage: 'active', // 'active' | 'playoff_semi' | 'playoff_final' | 'season_end'
     playoffs: null, // mapa countryId -> { directPromo, seeds, semis, final, winner }
     seasonSummary: null,
+    trophyCabinet: [],
     history: []
   };
   ensureClubProgressionState(career);

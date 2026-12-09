@@ -14,9 +14,9 @@
   <link rel="manifest" href="./manifest.json">
   <link rel="stylesheet" href="./styles/tokens.css?v=437">
   <link rel="stylesheet" href="./styles/base.css?v=437">
-  <link rel="stylesheet" href="./styles/views.css?v=437">
+  <link rel="stylesheet" href="./styles/views.css?v=441">
   <link rel="stylesheet" href="./styles/match.css?v=437">
-  <link rel="stylesheet" href="./styles/themes.css?v=439">
+  <link rel="stylesheet" href="./styles/themes.css?v=441">
 </head>
 <body>
 <div class="ember-ambient-bg" aria-hidden="true"></div>
@@ -44,9 +44,6 @@
       </button>
       <button class="icon-btn" id="btn-nav-intl" style="display:none;">
         <span>🌍</span><span class="btn-label-sm">Mundial</span>
-      </button>
-      <button class="icon-btn icon-btn-trophy" id="btn-open-trophy-room" aria-label="Vitrina del entrenador y premios Balón de Oro" title="Vitrina de Trofeos">
-        <span>🏛️</span><span class="btn-label-sm">Vitrina</span>
       </button>
       <button class="icon-btn" id="btn-open-achievements" aria-label="Logros y trofeos">
         <span>🏅</span><span class="btn-label-sm">Logros</span>
@@ -150,14 +147,6 @@
           <span class="cta-copy">
             <strong>Guardados / JSON</strong>
             <small>Ranuras, Nube y Exportar</small>
-          </span>
-          <span class="cta-chevron" aria-hidden="true">›</span>
-        </button>
-        <button class="btn-secondary hero-cta-wide hero-cta-cabinet" id="btn-home-trophy-room">
-          <span class="cta-icon">🏛️</span>
-          <span class="cta-copy">
-            <strong>Vitrina del Entrenador</strong>
-            <small id="home-cabinet-sub">Tus Trofeos 2D · Premios Balón de Oro · Mejor Entrenador y Club</small>
           </span>
           <span class="cta-chevron" aria-hidden="true">›</span>
         </button>
@@ -304,6 +293,7 @@
           </div>
           <div class="club-header-btns">
             <button class="btn-gold btn-compact" id="btn-open-club-upgrades" title="Mejorar club y presupuesto">⚡ 0 M€</button>
+            <button class="btn-secondary btn-compact icon-btn-trophy" id="btn-hub-trophy-room" title="Vitrina de trofeos y premios Balón de Oro">🏛️</button>
             <button class="btn-ghost btn-compact" id="btn-hub-saves" title="Guardar partida">💾</button>
             <button class="btn-danger btn-compact" id="btn-reset-career" title="Nueva carrera">Nueva</button>
           </div>
@@ -330,6 +320,7 @@
           <button data-tab="fixtures">📅 Jornadas</button>
           <button data-tab="europe">⭐ Europa</button>
           <button data-tab="press">🎙️ Prensa</button>
+          <button data-tab="cabinet">🏛️ Vitrina</button>
           <button data-tab="history">🏅 Palmarés</button>
         </div>
       </div>
@@ -408,6 +399,41 @@
         <div id="press-feed-list" class="press-feed-list"></div>
       </div>
 
+      <!-- TAB: VITRINA DEL ENTRENADOR (PROPIA DE ESTA PARTIDA) -->
+      <div id="tab-cabinet" style="display:none;">
+        <div id="tr-hero-summary" class="tr-hero-summary"></div>
+
+        <div class="tr-section-head">
+          <div>
+            <span class="section-kicker">Gala Anual de Premios</span>
+            <h4>🥇 Premios Balón de Oro · Entrenador y Club</h4>
+          </div>
+        </div>
+        <div id="tr-awards-grid" class="tr-awards-grid"></div>
+
+        <div class="tr-section-head" style="margin-top:16px;">
+          <div>
+            <span class="section-kicker">Palmarés de esta Carrera</span>
+            <h4>🏆 Estantería de Títulos Oficiales</h4>
+          </div>
+          <div class="segmented" id="tr-filter-seg">
+            <button type="button" class="active" data-tr-filter="won">Ganados</button>
+            <button type="button" data-tr-filter="all">Todos (16)</button>
+          </div>
+        </div>
+        <div id="tr-shelf-grid" class="tr-shelf-grid"></div>
+
+        <div id="tr-gala-history-wrap" style="margin-top:16px;display:none;">
+          <div class="tr-section-head">
+            <div>
+              <span class="section-kicker">Archivo de esta Carrera</span>
+              <h4>✨ Historial de Galas Balón de Oro</h4>
+            </div>
+          </div>
+          <div id="tr-gala-history" class="tr-gala-history"></div>
+        </div>
+      </div>
+
       <!-- TAB: PALMARÉS -->
       <div id="tab-history" style="display:none;">
         <div id="history-content"></div>
@@ -428,55 +454,13 @@
       <button class="mob-nav-btn" data-tab="press" id="mob-nav-press">
         <span class="mob-nav-ico">🎙️</span><span>Prensa</span>
       </button>
+      <button class="mob-nav-btn" data-tab="cabinet">
+        <span class="mob-nav-ico">🏛️</span><span>Vitrina</span>
+      </button>
       <button class="mob-nav-btn" data-tab="history">
         <span class="mob-nav-ico">🏅</span><span>Palmarés</span>
       </button>
     </nav>
-  </section>
-
-  <!-- ==================== VITRINA DEL ENTRENADOR (TROFEOS 2D Y GALA BALÓN DE ORO) ==================== -->
-  <section id="view-trophy-room" class="view">
-    <div class="glass-card trophy-room-card">
-      <div class="section-header">
-        <div>
-          <span class="section-kicker">Museo Oficial STRIKE11</span>
-          <h3>🏛️ Vitrina del Entrenador</h3>
-        </div>
-        <button class="btn-ghost btn-compact" id="btn-back-trophy-room">← Volver</button>
-      </div>
-
-      <div id="tr-hero-summary" class="tr-hero-summary"></div>
-
-      <div class="tr-section-head">
-        <div>
-          <span class="section-kicker">Gala Anual de Premios</span>
-          <h4>🥇 Premios Balón de Oro · Entrenador y Club</h4>
-        </div>
-      </div>
-      <div id="tr-awards-grid" class="tr-awards-grid"></div>
-
-      <div class="tr-section-head" style="margin-top:16px;">
-        <div>
-          <span class="section-kicker">Palmarés Oficial</span>
-          <h4>🏆 Estantería de Títulos Oficiales</h4>
-        </div>
-        <div class="segmented" id="tr-filter-seg">
-          <button type="button" class="active" data-tr-filter="won">Ganados</button>
-          <button type="button" data-tr-filter="all">Todos (18)</button>
-        </div>
-      </div>
-      <div id="tr-shelf-grid" class="tr-shelf-grid"></div>
-
-      <div id="tr-gala-history-wrap" style="margin-top:16px;display:none;">
-        <div class="tr-section-head">
-          <div>
-            <span class="section-kicker">Archivo Histórico</span>
-            <h4>✨ Historial de Galas Balón de Oro</h4>
-          </div>
-        </div>
-        <div id="tr-gala-history" class="tr-gala-history"></div>
-      </div>
-    </div>
   </section>
 
   <!-- ==================== CONFIGURAR COPA EUROPEA ==================== -->
@@ -1189,7 +1173,7 @@
       "./src/data/badges.js": "./src/data/badges.js?v=430",
       "./src/data/extras.js": "./src/data/extras.js?v=430",
       "./src/data/kits.js": "./src/data/kits.js?v=430",
-      "./src/career/CareerManager.js": "./src/career/CareerManager.js?v=439",
+      "./src/career/CareerManager.js": "./src/career/CareerManager.js?v=441",
       "./src/career/CareerExtras.js": "./src/career/CareerExtras.js?v=434",
       "./src/career/ClubProgression.js": "./src/career/ClubProgression.js?v=434",
       "./src/career/EuropeanEngine.js": "./src/career/EuropeanEngine.js?v=434",
@@ -1204,7 +1188,7 @@
       "./src/ui/ShareCardService.js": "./src/ui/ShareCardService.js?v=437",
       "./src/ui/Storage.js": "./src/ui/Storage.js?v=440",
       "./src/ui/CloudService.js": "./src/ui/CloudService.js?v=436",
-      "./src/ui/UIController.js": "./src/ui/UIController.js?v=440"
+      "./src/ui/UIController.js": "./src/ui/UIController.js?v=441"
     }
   }
 </script>

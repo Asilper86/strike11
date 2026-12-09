@@ -1210,7 +1210,7 @@ table.standings.compact-group th { padding: 7px 5px; }
 
   .mobile-bottom-nav {
     display: grid;
-    grid-template-columns: repeat(5, 1fr);
+    grid-template-columns: repeat(6, 1fr);
     position: fixed;
     left: 0;
     right: 0;
@@ -1220,21 +1220,21 @@ table.standings.compact-group th { padding: 7px 5px; }
     backdrop-filter: blur(20px);
     -webkit-backdrop-filter: blur(20px);
     border-top: 1px solid rgba(255, 255, 255, 0.14);
-    padding: 6px 8px calc(6px + var(--safe-bottom));
-    gap: 4px;
+    padding: 6px 4px calc(6px + var(--safe-bottom));
+    gap: 2px;
     box-shadow: 0 -10px 30px rgba(0, 0, 0, 0.55);
   }
   .mob-nav-btn {
     background: transparent;
-    border-radius: 12px;
-    min-height: 50px;
-    padding: 4px 2px;
+    border-radius: 10px;
+    min-height: 48px;
+    padding: 4px 1px;
     display: flex;
     flex-direction: column;
     align-items: center;
     justify-content: center;
     gap: 2px;
-    font-size: 0.69rem;
+    font-size: 0.62rem;
     font-weight: 800;
     color: var(--muted);
   }
