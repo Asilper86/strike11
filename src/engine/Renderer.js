@@ -342,10 +342,11 @@ export class MatchRenderer {
     }
 
     // 5. Giant HD Digital Jumbotron Scoreboard (with real API crests + live kick dots)
-    const jbW = Math.min(224, w * 0.48);
-    const jbH = isPortrait ? 34 : 42;
+    const jbW = Math.min(224, w * (isPortrait ? 0.56 : 0.48));
+    const jbH = isPortrait ? 32 : 42;
     const jbX = (w - jbW) * 0.5;
-    const jbY = Math.max(5, roofY - 5);
+    const jbY = Math.max(isPortrait ? 32 : 6, roofY - 5);
+    this._lastJbBottom = jbY + jbH;
 
     ctx.save();
     if (!e.isLightGraphics?.()) {
@@ -2118,7 +2119,7 @@ export class MatchRenderer {
     const padX = isNarrow ? 7 : 10;
     ctx.font = `800 ${isNarrow ? 8.8 : 10}px system-ui`;
     let txt = this.e.matchLabel.toUpperCase();
-    const maxTxtW = isNarrow ? w * 0.40 : w * 0.46;
+    const maxTxtW = isNarrow ? w * 0.35 : w * 0.44;
     while (txt.length > 8 && ctx.measureText(txt).width > maxTxtW) {
       txt = txt.slice(0, -3) + '…';
     }
@@ -2249,7 +2250,7 @@ export class MatchRenderer {
     ctx.globalAlpha = alpha;
     ctx.font = `900 ${isNarrow ? 9 : 10.5}px system-ui`;
     let txt = tel.text;
-    const maxW = isNarrow ? w * 0.46 : w * 0.5;
+    const maxW = isNarrow ? w * 0.38 : w * 0.46;
     while (txt.length > 8 && ctx.measureText(txt).width > maxW - 18) {
       txt = txt.slice(0, -3) + '…';
     }
@@ -2281,9 +2282,9 @@ export class MatchRenderer {
     ctx.globalAlpha = pulse;
     ctx.font = '900 10.5px system-ui';
     const tw = ctx.measureText(mp.label).width;
-    const bw = tw + 24;
+    const bw = Math.min(w - 20, tw + 22);
     const bx = (w - bw) * 0.5;
-    const by = h > w * 0.92 ? 44 : 52;
+    const by = Math.max((this._lastJbBottom || 52) + 5, h > w * 0.92 ? 68 : 54);
     ctx.fillStyle = 'rgba(5, 10, 24, 0.88)';
     ctx.strokeStyle = mp.color;
     ctx.lineWidth = 1.6;

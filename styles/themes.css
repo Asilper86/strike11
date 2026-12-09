@@ -1831,21 +1831,36 @@ html.colorblind-mode .form-dot.f-l { background: #D55E00; color: #fff; }
     gap: 7px !important;
   }
   .club-summary-head {
-    flex-direction: row !important;
-    align-items: center !important;
-    flex-wrap: wrap !important;
-    gap: 6px !important;
+    flex-direction: column !important;
+    align-items: stretch !important;
+    gap: 7px !important;
+  }
+  .club-identity {
+    min-width: 0 !important;
+    width: 100% !important;
+  }
+  .club-identity-text {
+    min-width: 0 !important;
+    flex: 1 !important;
+  }
+  .club-identity-text strong {
+    display: block;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
   }
   .club-header-btns {
-    display: flex !important;
-    width: auto !important;
-    gap: 4px !important;
+    display: grid !important;
+    grid-template-columns: 1fr auto auto auto !important;
+    width: 100% !important;
+    gap: 5px !important;
   }
   .club-header-btns button {
-    width: auto !important;
-    min-height: 32px !important;
-    padding: 4px 8px !important;
+    width: 100% !important;
+    min-height: 34px !important;
+    padding: 5px 8px !important;
     font-size: 0.72rem !important;
+    white-space: nowrap !important;
   }
   .objective-strip {
     padding: 6px 9px !important;
@@ -1966,7 +1981,8 @@ html.colorblind-mode .form-dot.f-l { background: #D55E00; color: #fff; }
     grid-template-columns: 1fr 1fr !important;
     gap: 7px !important;
   }
-  #end-actions > button:first-child {
+  #end-actions > button:first-child,
+  #end-actions > button:last-child:nth-child(2) {
     grid-column: 1 / -1;
   }
 }
@@ -2616,10 +2632,10 @@ html.colorblind-mode .form-dot.f-l { background: #D55E00; color: #fff; }
   flex: 1;
   display: flex;
   flex-direction: column;
-  min-height: 248px;
+  min-height: 310px;
 }
 .pro-bracket.pb-cols-7 .pb-slots {
-  min-height: 360px;
+  min-height: 380px;
 }
 
 .pb-pair {
@@ -2833,6 +2849,7 @@ html.colorblind-mode .form-dot.f-l { background: #D55E00; color: #fff; }
 .pb-final-slots {
   justify-content: center;
   align-items: center;
+  padding: 64px 0 38px;
 }
 .pb-final-stage {
   position: relative;
@@ -2848,7 +2865,7 @@ html.colorblind-mode .form-dot.f-l { background: #D55E00; color: #fff; }
 }
 .pb-trophy-glow {
   position: absolute;
-  bottom: calc(100% + 10px);
+  bottom: calc(100% + 8px);
   left: 50%;
   transform: translateX(-50%);
   display: flex;
@@ -2856,6 +2873,10 @@ html.colorblind-mode .form-dot.f-l { background: #D55E00; color: #fff; }
   justify-content: center;
   pointer-events: none;
   filter: drop-shadow(0 6px 18px rgba(250, 204, 21, 0.35));
+}
+.pb-trophy-glow svg {
+  height: 58px;
+  width: auto;
 }
 .pb-champ-pill {
   position: absolute;
@@ -2954,19 +2975,16 @@ html.colorblind-mode .form-dot.f-l { background: #D55E00; color: #fff; }
   height: 100%;
 }
 .celebration-tap-hint {
-  position: absolute;
-  left: 50%;
-  bottom: 8px;
-  transform: translateX(-50%);
+  margin: 7px auto 0;
   padding: 4px 12px;
   border-radius: 999px;
-  background: rgba(5, 8, 18, 0.72);
-  border: 1px solid rgba(255, 255, 255, 0.14);
-  color: #e2e8f0;
-  font-size: 0.68rem;
+  background: rgba(255, 255, 255, 0.05);
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  color: #cbd5e1;
+  font-size: 0.7rem;
   font-weight: 700;
-  white-space: nowrap;
-  pointer-events: none;
+  text-align: center;
+  display: inline-block;
 }
 .celebration-actions {
   margin-top: 12px !important;
@@ -3026,6 +3044,7 @@ html.colorblind-mode .form-dot.f-l { background: #D55E00; color: #fff; }
   z-index: 2;
   max-width: 470px !important;
   width: min(94vw, 470px);
+  max-height: 92dvh;
   text-align: center;
   padding: 20px 20px 18px !important;
   background:
@@ -3036,7 +3055,8 @@ html.colorblind-mode .form-dot.f-l { background: #D55E00; color: #fff; }
     0 24px 70px rgba(0, 0, 0, 0.78),
     0 0 42px var(--ceremony-glow),
     inset 0 1px 0 rgba(255, 255, 255, 0.16) !important;
-  overflow: hidden;
+  overflow-x: hidden;
+  overflow-y: auto;
 }
 
 .ceremony-spotlight {
@@ -3268,6 +3288,228 @@ html.colorblind-mode .form-dot.f-l { background: #D55E00; color: #fff; }
   .ceremony-rays { width: 190px; height: 190px; }
   .ceremony-podium { padding: 8px 10px; gap: 9px; }
   .ceremony-podium-crest { width: 44px; height: 44px; }
+}
+
+/* ==========================================================================
+   BLINDAJE TOTAL RESPONSIVE MÓVIL (CERO SOLAPAMIENTOS NI DESBORDES)
+   ========================================================================== */
+@media (max-width: 820px) {
+  #view-career-hub {
+    padding-bottom: calc(84px + var(--safe-bottom)) !important;
+  }
+  .topbar {
+    overflow: hidden;
+  }
+  .topbar-actions {
+    min-width: 0;
+    flex: 1 1 auto;
+    justify-content: flex-end;
+  }
+}
+
+@media (max-width: 640px) {
+  /* Evitar overflow horizontal global en cualquier tarjeta o lista */
+  .view,
+  .glass-card,
+  .hub-main-card,
+  .history-grid,
+  .tr-gala-history {
+    min-width: 0;
+    max-width: 100%;
+  }
+  .history-grid,
+  .tr-gala-history {
+    grid-template-columns: 1fr !important;
+  }
+
+  /* Barra inferior móvil de 6 pestañas: texto nítido que nunca se pisa */
+  .mobile-bottom-nav {
+    padding: 5px 3px calc(5px + var(--safe-bottom)) !important;
+    gap: 2px !important;
+  }
+  .mob-nav-btn {
+    min-width: 0 !important;
+    min-height: 46px !important;
+    padding: 3px 1px !important;
+    font-size: 0.58rem !important;
+    letter-spacing: -0.2px;
+    gap: 2px !important;
+  }
+  .mob-nav-btn span:last-child {
+    max-width: 100%;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .mob-nav-ico { font-size: 1.04rem !important; }
+
+  /* Vitrina del Entrenador en móvil: tarjetas horizontales compactas sin pisar badges */
+  .tr-hero-summary {
+    padding: 11px !important;
+    gap: 10px !important;
+    margin-bottom: 12px !important;
+  }
+  .tr-manager-identity { width: 100%; }
+  .tr-manager-badge { width: 44px; height: 44px; }
+  .tr-manager-copy strong { font-size: 1.16rem; }
+  .tr-manager-copy small { font-size: 0.72rem; }
+  .tr-kpi { padding: 6px 4px; }
+  .tr-kpi strong { font-size: 1.15rem; }
+  .tr-kpi span { font-size: 0.56rem; }
+
+  .tr-award-card {
+    display: grid !important;
+    grid-template-columns: 74px minmax(0, 1fr);
+    grid-template-rows: auto auto auto;
+    column-gap: 10px;
+    row-gap: 2px;
+    text-align: left !important;
+    align-items: center;
+    padding: 10px 10px 10px 8px !important;
+  }
+  .tr-award-card .tr-svg-stage {
+    grid-row: 1 / 4;
+    grid-column: 1;
+    min-height: 74px !important;
+    margin: 0 !important;
+  }
+  .tr-award-card .tr-svg-stage svg {
+    max-height: 76px;
+    width: auto;
+  }
+  .tr-award-card .tr-card-title {
+    grid-column: 2;
+    padding-right: 54px;
+    font-size: 0.98rem;
+  }
+  .tr-award-card .tr-card-sub {
+    grid-column: 2;
+    font-size: 0.7rem;
+  }
+  .tr-award-card .tr-inspect-hint {
+    grid-column: 2;
+    margin-top: 2px;
+  }
+
+  .tr-shelf-card {
+    padding: 24px 8px 10px !important;
+  }
+  .tr-shelf-card .tr-svg-stage {
+    min-height: 78px !important;
+    margin-bottom: 4px;
+  }
+  .tr-shelf-card .tr-svg-stage svg {
+    max-height: 78px;
+    width: auto;
+  }
+  .tr-card-title { font-size: 0.92rem; }
+
+  /* Cuadro eliminatorio simétrico en móvil: cero pisado del trofeo con la cabecera */
+  .pb-nav-bar {
+    display: grid !important;
+    grid-template-columns: 1fr 1.25fr 1fr;
+    gap: 5px;
+    margin-bottom: 8px;
+  }
+  .pb-nav-btn {
+    padding: 6px 4px;
+    font-size: 0.68rem;
+    white-space: nowrap;
+  }
+  .pb-final-slots {
+    padding: 56px 0 34px !important;
+  }
+  .pb-trophy-glow svg {
+    height: 48px !important;
+    width: auto !important;
+  }
+
+  /* Pestañas de Gestión del Club (4 botones) en grid 2x2 limpio */
+  #club-modal-tabs {
+    display: grid !important;
+    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+    gap: 4px !important;
+  }
+  #club-modal-tabs button {
+    min-height: 36px !important;
+    font-size: 0.73rem !important;
+    padding: 5px 4px !important;
+  }
+
+  /* Ceremonia de Entrega de Trofeos 100% cómoda y sin cortes en pantallas cortas */
+  .trophy-ceremony-box {
+    padding: 13px 12px calc(13px + var(--safe-bottom)) !important;
+    max-height: 92dvh !important;
+    overflow-y: auto !important;
+  }
+  .ceremony-headline { font-size: 1.78rem !important; }
+  .ceremony-trophy-stage { height: 146px !important; margin: 4px auto !important; }
+  .ceremony-trophy-wrap svg { max-height: 138px !important; width: auto !important; }
+  .ceremony-rays { width: 156px !important; height: 156px !important; }
+  .ceremony-trophy-title { font-size: 1.18rem !important; }
+  .ceremony-subtitle { font-size: 0.72rem !important; margin: 2px 0 8px !important; }
+  .ceremony-actions {
+    display: grid !important;
+    grid-template-columns: 1fr 1fr !important;
+    gap: 6px !important;
+    margin-top: 10px !important;
+  }
+  .ceremony-actions button { width: 100% !important; min-height: 40px !important; font-size: 0.78rem !important; }
+  .ceremony-actions #btn-ceremony-next { grid-column: 1 / -1; }
+  .ceremony-actions #btn-ceremony-celebrate:has(+ #btn-ceremony-share[style*="none"]) {
+    grid-column: 1 / -1;
+  }
+
+  /* Escena de Celebración con Jugadores en móvil: pista debajo del canvas para no pisar el podio */
+  .celebration-stage-box {
+    max-height: 93dvh !important;
+    overflow-y: auto !important;
+    padding: 10px 10px calc(12px + var(--safe-bottom)) !important;
+  }
+  .celebration-head { margin-bottom: 7px; }
+  .celebration-head h3 { font-size: 1.05rem !important; }
+  .celebration-canvas-wrap {
+    aspect-ratio: 16 / 10;
+    min-height: 215px;
+    overflow: visible;
+    border: none;
+    background: transparent;
+  }
+  #celebration-canvas {
+    border-radius: 12px;
+    border: 1px solid rgba(250, 204, 21, 0.35);
+    background: #040814;
+  }
+  .celebration-tap-hint {
+    position: static !important;
+    transform: none !important;
+    display: block;
+    margin: 6px auto 0;
+    text-align: center;
+    white-space: normal !important;
+    font-size: 0.66rem !important;
+    background: rgba(255, 255, 255, 0.04);
+  }
+  .celebration-actions {
+    display: grid !important;
+    grid-template-columns: 1fr 1fr !important;
+    gap: 6px !important;
+    margin-top: 10px !important;
+  }
+  .celebration-actions #btn-celeb-lift { grid-column: 1 / -1; }
+  .celebration-actions button { width: 100% !important; min-height: 40px !important; font-size: 0.78rem !important; }
+
+  /* Resumen de Temporada en móvil */
+  .season-trophies-showcase { gap: 7px; }
+  .season-trophy-chip { min-width: 82px; padding: 6px 7px; }
+  .season-trophy-chip svg { max-height: 52px; width: auto; }
+  .season-gala-item svg { max-height: 40px; width: auto; flex-shrink: 0; }
+
+  /* Estadísticas de mánager en Palmarés: 3x2 limpio */
+  .manager-stats-grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
+    gap: 6px !important;
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {
