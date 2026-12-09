@@ -4,7 +4,7 @@
  * - Cache-First para escudos oficiales de ESPN ya cargados
  * - Nunca intercepta peticiones a Supabase
  */
-const CACHE_NAME = 'strike11-pwa-v4.3.8';
+const CACHE_NAME = 'strike11-pwa-v4.3.9';
 const BADGE_CACHE = 'strike11-badges-v1';
 
 const CORE_ASSETS = [

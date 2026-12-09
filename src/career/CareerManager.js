@@ -40,6 +40,7 @@ import {
 import { NATIONAL_CUPS } from '../data/derbies.js';
 import { ensureClubProgressionState } from './ClubProgression.js';
 import { ensureCareerExtrasState, generateSeasonMissions } from './CareerExtras.js';
+import { getClubSpecialists } from '../data/extras.js';
 
 /**
  * Hitos de progreso de liga en los que se disputan las 6 rondas europeas:
@@ -820,8 +821,120 @@ export function finalizeCareerSeason(career) {
     }
   }
 
+  // ===== GALA ANUAL BALÓN DE ORO (Jugador, Mejor Entrenador y Mejor Club del Año) =====
+  const seasonLbl = formatSeasonLabel(career.seasonYear);
+  const seasonAwards = computeSeasonBallonDorAwards(career, {
+    standingsMap,
+    leagueChampions,
+    euroChampions,
+    cupChamp,
+    userPos,
+    userPts: userRow.pts,
+    userOutcome,
+    trophies,
+    userLg
+  });
+
+  // Guardar todos los títulos y premios en el historial persistente del entrenador (career.trophyCabinet)
+  if (!Array.isArray(career.trophyCabinet)) career.trophyCabinet = [];
+  const pushCabinetItem = (entry) => {
+    const id = `${entry.category}|${entry.trophyKey}|${entry.season}|${entry.teamId || ''}`;
+    if (!career.trophyCabinet.some(x => x.id === id)) {
+      career.trophyCabinet.unshift({ id, ...entry });
+    }
+  };
+  const uTeamObj = TEAM_MAP[career.userTeamId];
+  if (leagueChampions[career.userLeague] === career.userTeamId) {
+    pushCabinetItem({
+      category: 'trophy',
+      trophyKey: userLg.tier === 1 ? userLg.id : 'promotion',
+      title: userLg.name,
+      season: seasonLbl,
+      teamId: career.userTeamId,
+      teamName: uTeamObj?.name || ''
+    });
+  }
+  if (userLg.tier === 2 && userOutcome.includes('Ascenso') && leagueChampions[career.userLeague] !== career.userTeamId) {
+    const targetLg = LEAGUES[userLg.partner];
+    pushCabinetItem({
+      category: 'trophy',
+      trophyKey: 'promotion',
+      title: `Ascenso a ${targetLg?.name || '1ª División'}`,
+      season: seasonLbl,
+      teamId: career.userTeamId,
+      teamName: uTeamObj?.name || ''
+    });
+  }
+  EUROPE_ORDER.forEach(compId => {
+    if (euroChampions[compId] === career.userTeamId) {
+      pushCabinetItem({
+        category: 'trophy',
+        trophyKey: compId,
+        title: EUROPEAN_COMPETITIONS[compId].name,
+        season: seasonLbl,
+        teamId: career.userTeamId,
+        teamName: uTeamObj?.name || ''
+      });
+    }
+  });
+  if (cupChamp === career.userTeamId && cupInfo) {
+    pushCabinetItem({
+      category: 'trophy',
+      trophyKey: cupInfo.id,
+      title: cupInfo.name,
+      season: seasonLbl,
+      teamId: career.userTeamId,
+      teamName: uTeamObj?.name || ''
+    });
+  }
+  if (Array.isArray(career.seasonSupercupTrophies)) {
+    career.seasonSupercupTrophies.forEach(scTitle => {
+      pushCabinetItem({
+        category: 'trophy',
+        trophyKey: scTitle.toLowerCase().includes('europa') ? 'supercup_euro' : 'supercup',
+        title: scTitle.replace(/^Campeón\s+/i, ''),
+        season: seasonLbl,
+        teamId: career.userTeamId,
+        teamName: uTeamObj?.name || ''
+      });
+    });
+  }
+  if (seasonAwards.ballonDor.isUser) {
+    pushCabinetItem({
+      category: 'award',
+      trophyKey: 'ballon_dor',
+      title: 'Balón de Oro',
+      recipient: seasonAwards.ballonDor.playerName,
+      season: seasonLbl,
+      teamId: career.userTeamId,
+      teamName: uTeamObj?.name || ''
+    });
+  }
+  if (seasonAwards.bestCoach.isUser) {
+    pushCabinetItem({
+      category: 'award',
+      trophyKey: 'best_coach',
+      title: 'Mejor Entrenador del Año',
+      recipient: 'Tú (Mánager)',
+      season: seasonLbl,
+      teamId: career.userTeamId,
+      teamName: uTeamObj?.name || ''
+    });
+  }
+  if (seasonAwards.bestClub.isUser) {
+    pushCabinetItem({
+      category: 'award',
+      trophyKey: 'best_club',
+      title: 'Mejor Club del Año',
+      recipient: uTeamObj?.name || '',
+      season: seasonLbl,
+      teamId: career.userTeamId,
+      teamName: uTeamObj?.name || ''
+    });
+  }
+
   const record = {
-    season: formatSeasonLabel(career.seasonYear),
+    season: seasonLbl,
     userTeamId: career.userTeamId,
     userLeague: career.userLeague,
     userPos,
@@ -831,6 +944,7 @@ export function finalizeCareerSeason(career) {
     euroChampions,
     cupChampion: cupChamp,
     trophies,
+    seasonAwards,
     nextEuroQual
   };
 
@@ -952,6 +1066,139 @@ export function advanceCareerSeason(career, { acceptedOffer = null } = {}) {
   career.clubPulse.morale = switchedClub ? 76 : Math.min(90, Math.max(62, Math.round((career.clubPulse.morale + 74) / 2)));
   career.clubPulse.board = switchedClub ? 76 : Math.max(60, career.clubPulse.board);
   career.pendingEvent = createIntroPressEvent(career);
+}
+
+/**
+ * Calcula los 3 Premios Oficiales de la Gala Balón de Oro al final de la temporada:
+ * - Balón de Oro (Mejor Jugador / Estrella)
+ * - Mejor Entrenador del Año (Coach of the Year)
+ * - Mejor Club del Año (Club of the Year)
+ */
+function computeSeasonBallonDorAwards(career, {
+  standingsMap,
+  leagueChampions,
+  euroChampions,
+  cupChamp,
+  userPos,
+  userPts,
+  userOutcome,
+  trophies,
+  userLg
+}) {
+  const uId = career.userTeamId;
+  const clubScores = new Map();
+
+  const addClubScore = (id, pts, reason) => {
+    if (!id || !TEAM_MAP[id]) return;
+    const prev = clubScores.get(id) || { id, score: 0, reasons: [] };
+    prev.score += pts;
+    if (reason && !prev.reasons.includes(reason)) prev.reasons.push(reason);
+    clubScores.set(id, prev);
+  };
+
+  // Puntuación base para campeones europeos y de las 5 grandes ligas
+  if (euroChampions.ucl) addClubScore(euroChampions.ucl, 44, 'Campeón Champions League');
+  if (euroChampions.uel) addClubScore(euroChampions.uel, 28, 'Campeón Europa League');
+  if (euroChampions.uecl) addClubScore(euroChampions.uecl, 20, 'Campeón Conference League');
+  TOP_LEAGUE_ORDER.forEach(lgId => {
+    const chId = leagueChampions[lgId];
+    if (chId) addClubScore(chId, 30, `Campeón ${LEAGUES[lgId].shortName}`);
+  });
+  if (cupChamp) {
+    const cupInfo = NATIONAL_CUPS[userLg.countryId];
+    addClubScore(cupChamp, 22, `Campeón ${cupInfo?.shortName || 'Copa Nacional'}`);
+  }
+  if (Array.isArray(career.seasonSupercupTrophies) && career.seasonSupercupTrophies.length) {
+    addClubScore(uId, career.seasonSupercupTrophies.length * 12, 'Campeón de Supercopa');
+  }
+
+  // Méritos especiales del club/entrenador del usuario (ascensos, podio, rendimiento heroico)
+  const uTeam = TEAM_MAP[uId];
+  const uRating = uTeam?.rating || 78;
+  const promoted = userLg.tier === 2 && userOutcome.includes('Ascenso');
+  if (promoted) {
+    const promoBonus = leagueChampions[career.userLeague] === uId ? 36 : 28;
+    addClubScore(uId, promoBonus, userOutcome);
+  } else if (userLg.tier === 1 && userPos <= 4) {
+    addClubScore(uId, (5 - userPos) * 5, `${userPos}º en ${userLg.shortName}`);
+  }
+
+  // Factor de mérito del entrenador (hazaña con club modesto + títulos)
+  const coachScores = new Map();
+  clubScores.forEach((v, id) => {
+    const t = TEAM_MAP[id];
+    const underdogBonus = id === uId ? Math.max(0, 88 - uRating) * 1.15 : Math.max(0, 86 - (t?.rating || 82)) * 0.4;
+    const trophyCountBonus = id === uId ? trophies.length * 8 : 0;
+    coachScores.set(id, {
+      id,
+      score: v.score + underdogBonus + trophyCountBonus,
+      reasons: v.reasons
+    });
+  });
+  if (!coachScores.has(uId)) {
+    coachScores.set(uId, { id: uId, score: Math.max(6, userPts * 0.35), reasons: [`${userPos}º en ${userLg.shortName}`] });
+  }
+
+  // Ordenar candidatos
+  const sortedClubs = [...clubScores.values()].sort((a, b) => b.score - a.score);
+  const sortedCoaches = [...coachScores.values()].sort((a, b) => b.score - a.score);
+
+  const bestClubEntry = sortedClubs[0] || { id: uId, reasons: ['Gran temporada'] };
+  const bestCoachEntry = sortedCoaches[0] || { id: uId, reasons: ['Gran temporada'] };
+
+  // Candidato al Balón de Oro (estrella del club ganador de Champions o del Mejor Club del Año, con bonus a especialistas del usuario)
+  const bdoPool = sortedClubs.slice(0, 4).map(c => {
+    let bdoScore = c.score + (TEAM_MAP[c.id]?.rating || 80) * 0.35;
+    if (c.id === euroChampions.ucl) bdoScore += 14;
+    if (c.id === uId && career.specialistStats) {
+      const topGoals = Math.max(0, ...Object.values(career.specialistStats).map(s => s?.goals || 0));
+      bdoScore += Math.min(18, topGoals * 1.4);
+    }
+    return { ...c, bdoScore };
+  }).sort((a, b) => b.bdoScore - a.bdoScore);
+
+  const bdoClubEntry = bdoPool[0] || bestClubEntry;
+  const bdoClub = TEAM_MAP[bdoClubEntry.id] || uTeam;
+  let bdoPlayerName = '';
+  if (bdoClubEntry.id === uId) {
+    const specs = getClubSpecialists(bdoClub, career);
+    const bestSpec = [...specs].sort((a, b) => (b.stats?.goals || 0) - (a.stats?.goals || 0))[0];
+    bdoPlayerName = bestSpec?.name || `Estrella de ${bdoClub.name}`;
+  } else {
+    const rivalSpecs = getClubSpecialists(bdoClub, null);
+    bdoPlayerName = rivalSpecs[0]?.name || `Estrella de ${bdoClub.name}`;
+  }
+
+  const rivalCoachNames = [
+    'C. Ancelotti', 'P. Guardiola', 'L. Enrique', 'X. Alonso', 'S. Inzaghi',
+    'M. Arteta', 'H. Flick', 'A. Slot', 'D. Simeone', 'U. Emery'
+  ];
+  const coachClub = TEAM_MAP[bestCoachEntry.id] || uTeam;
+  const clubWinner = TEAM_MAP[bestClubEntry.id] || uTeam;
+  const rivalCoach = rivalCoachNames[(career.seasonYear + (coachClub?.id?.charCodeAt(0) || 0)) % rivalCoachNames.length];
+
+  return {
+    ballonDor: {
+      playerName: bdoPlayerName,
+      clubId: bdoClub.id,
+      clubName: bdoClub.name,
+      isUser: bdoClub.id === uId,
+      reason: bdoClubEntry.reasons.slice(0, 2).join(' · ') || 'Temporada legendaria'
+    },
+    bestCoach: {
+      coachName: bestCoachEntry.id === uId ? 'Tú (Mánager)' : rivalCoach,
+      clubId: coachClub.id,
+      clubName: coachClub.name,
+      isUser: bestCoachEntry.id === uId,
+      reason: bestCoachEntry.reasons.slice(0, 2).join(' · ') || 'Dirección magistral'
+    },
+    bestClub: {
+      clubId: clubWinner.id,
+      clubName: clubWinner.name,
+      isUser: clubWinner.id === uId,
+      reason: bestClubEntry.reasons.slice(0, 2).join(' · ') || 'Equipo del año'
+    }
+  };
 }
 
 export { EURO_STAGE_LABELS, getTournamentStage };

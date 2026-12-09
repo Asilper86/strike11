@@ -37,6 +37,9 @@ export function resolveTrophyKey({ trophyKey, compId, leagueId, countryId, title
   }
 
   const t = String(title || '').toLowerCase();
+  if (t.includes('balón de oro') || t.includes('balon de oro') || t.includes('ballon')) return 'ballon_dor';
+  if (t.includes('mejor entrenador') || t.includes('entrenador del año') || t.includes('best coach')) return 'best_coach';
+  if (t.includes('mejor club') || t.includes('mejor equipo') || t.includes('club del año') || t.includes('best club')) return 'best_club';
   if (t.includes('champions')) return 'ucl';
   if (t.includes('conference')) return 'uecl';
   if (t.includes('europa league')) return 'uel';
@@ -80,6 +83,9 @@ export function getTrophyMeta(trophyKey) {
     supercup_euro: { subtitle: 'UEFA SUPER CUP', accent: '#60a5fa', glow: 'rgba(59, 130, 246, 0.45)', metal: 'silver' },
     supercup: { subtitle: 'SUPERCAMPEÓN OFICIAL', accent: '#facc15', glow: 'rgba(250, 204, 21, 0.45)', metal: 'gold' },
     promotion: { subtitle: '¡OBJETIVO CUMPLIDO · PRIMERA DIVISIÓN!', accent: '#4ade80', glow: 'rgba(34, 197, 94, 0.48)', metal: 'gold' },
+    ballon_dor: { subtitle: 'GALA BALLON D\'OR · MEJOR JUGADOR DEL MUNDO', accent: '#facc15', glow: 'rgba(250, 204, 21, 0.6)', metal: 'gold' },
+    best_coach: { subtitle: 'TROFEO JOHAN CRUYFF · MEJOR ENTRENADOR DEL AÑO', accent: '#fbbf24', glow: 'rgba(251, 191, 36, 0.56)', metal: 'gold' },
+    best_club: { subtitle: 'GALA BALLON D\'OR · MEJOR CLUB DEL MUNDO', accent: '#38bdf8', glow: 'rgba(56, 189, 248, 0.52)', metal: 'gold' },
     generic: { subtitle: 'CAMPEÓN OFICIAL STRIKE11', accent: '#facc15', glow: 'rgba(250, 204, 21, 0.48)', metal: 'gold' }
   };
   return map[trophyKey] || map.generic;
@@ -561,6 +567,99 @@ function svgSupercup(uid, isEuro, c1, c2) {
 }
 
 /**
+ * 14. BALÓN DE ORO (Ballon d'Or — Esfera dorada de fútbol con paneles grabados sobre bloque de pirita)
+ */
+function svgBallonDor(uid, c1, c2) {
+  return `
+    <g filter="url(#drop_${uid})">
+      <!-- Halo de rayos detrás del Balón de Oro -->
+      <circle cx="120" cy="96" r="64" fill="#facc15" opacity="0.14"/>
+      <!-- Esfera dorada icónica -->
+      <circle cx="120" cy="94" r="56" fill="url(#gold_${uid})" stroke="#fef9c3" stroke-width="2"/>
+      <!-- Costuras clásicas del balón grabadas en bajorrelieve de oro -->
+      <g fill="none" stroke="#92400e" stroke-width="2.2" opacity="0.58">
+        <path d="M 86 50 C 102 74, 102 114, 86 138"/>
+        <path d="M 154 50 C 138 74, 138 114, 154 138"/>
+        <path d="M 66 84 C 98 76, 142 76, 174 84"/>
+        <path d="M 66 106 C 98 114, 142 114, 174 106"/>
+        <line x1="120" y1="38" x2="120" y2="150"/>
+      </g>
+      <g fill="none" stroke="#fef9c3" stroke-width="1.3" opacity="0.55">
+        <path d="M 88 50 C 104 74, 104 114, 88 138"/>
+        <path d="M 152 50 C 136 74, 136 114, 152 138"/>
+      </g>
+      <!-- Brillo especular de oro puro -->
+      <ellipse cx="100" cy="72" rx="18" ry="11" transform="rotate(-28 100 72)" fill="#ffffff" opacity="0.58"/>
+      <!-- Cuello dorado -->
+      <path d="M 104 148 L 136 148 L 144 166 L 96 166 Z" fill="url(#gold_${uid})"/>
+      <!-- Bloque escultórico de pirita dorada oscura (icónico del Balón de Oro real) -->
+      <polygon points="78,166 162,166 174,196 166,226 74,226 66,196" fill="url(#goldV_${uid})" stroke="#fef08a" stroke-width="1.4"/>
+      <polygon points="78,166 120,166 106,198 66,196" fill="#78350f" opacity="0.48"/>
+      <polygon points="120,166 162,166 174,196 134,198" fill="#fef08a" opacity="0.28"/>
+      <polygon points="66,196 106,198 120,226 74,226" fill="#451a03" opacity="0.52"/>
+      <polygon points="134,198 174,196 166,226 120,226" fill="#92400e" opacity="0.45"/>
+      <!-- Placa frontal grabada -->
+      <rect x="86" y="188" width="68" height="22" rx="3" fill="#0f172a" stroke="#facc15" stroke-width="1.6"/>
+      <text x="120" y="203" text-anchor="middle" font-size="9.5" font-weight="900" fill="#fef08a" letter-spacing="0.8">BALLON D'OR</text>
+      <!-- Base final -->
+      <rect x="64" y="226" width="112" height="14" rx="4" fill="url(#baseDark_${uid})" stroke="#facc15" stroke-width="1.4"/>
+    </g>
+    ${sparkleStars()}`;
+}
+
+/**
+ * 15. PREMIO MEJOR ENTRENADOR DEL AÑO (Trofeo Johan Cruyff / Best Coach)
+ */
+function svgBestCoach(uid, c1, c2) {
+  return `
+    ${ribbonsAt(uid, 76, 186, 164, 186)}
+    <g filter="url(#drop_${uid})">
+      <!-- Corona de laurel dorada alrededor de la escultura -->
+      <path d="M 66 154 C 46 116, 52 68, 86 42" fill="none" stroke="url(#gold_${uid})" stroke-width="5" stroke-linecap="round" stroke-dasharray="9 5"/>
+      <path d="M 174 154 C 194 116, 188 68, 154 42" fill="none" stroke="url(#gold_${uid})" stroke-width="5" stroke-linecap="round" stroke-dasharray="9 5"/>
+      <!-- Esfera superior de plata/oro -->
+      <circle cx="120" cy="58" r="24" fill="url(#gold_${uid})" stroke="#fef9c3" stroke-width="1.6"/>
+      <polygon points="120,44 124,54 135,54 126,60 129,71 120,64 111,71 114,60 105,54 116,54" fill="#0f172a"/>
+      <!-- Columna escultórica en doble hélice platino + oro -->
+      <path d="M 96 82 C 88 120, 108 150, 94 192 L 146 192 C 132 150, 152 120, 144 82 Z" fill="url(#silver_${uid})" stroke="#ffffff" stroke-width="1.2"/>
+      <path d="M 98 84 C 118 112, 134 146, 142 190" fill="none" stroke="url(#gold_${uid})" stroke-width="7" stroke-linecap="round"/>
+      <path d="M 142 84 C 122 112, 106 146, 98 190" fill="none" stroke="url(#gold_${uid})" stroke-width="5" stroke-linecap="round" opacity="0.85"/>
+      <!-- Pedestal de mármol negro con placa dorada -->
+      <rect x="76" y="192" width="88" height="10" rx="3" fill="url(#gold_${uid})"/>
+      <rect x="68" y="202" width="104" height="36" rx="5" fill="url(#baseDark_${uid})" stroke="#facc15" stroke-width="1.8"/>
+      <rect x="82" y="211" width="76" height="18" rx="3" fill="url(#gold_${uid})"/>
+      <text x="120" y="223" text-anchor="middle" font-size="9" font-weight="900" fill="#09090c" letter-spacing="0.6">COACH OF YEAR</text>
+    </g>
+    ${sparkleStars()}`;
+}
+
+/**
+ * 16. PREMIO MEJOR CLUB DEL AÑO (Club of the Year — Escudo Monumental Dorado + Estrella)
+ */
+function svgBestClub(uid, c1, c2) {
+  return `
+    ${ribbonsAt(uid, 62, 108, 178, 108)}
+    <g filter="url(#drop_${uid})">
+      <!-- Corona superior -->
+      <path d="M 96 44 L 92 28 L 108 36 L 120 22 L 132 36 L 148 28 L 144 44 Z" fill="url(#gold_${uid})" stroke="#fef9c3" stroke-width="1.3"/>
+      <!-- Escudo monumental dorado con acentos del club -->
+      <path d="M 68 48 L 172 48 L 166 122 C 162 152, 140 174, 120 184 C 100 174, 78 152, 74 122 Z" fill="url(#gold_${uid})" stroke="#fef9c3" stroke-width="2"/>
+      <path d="M 80 58 L 160 58 L 155 118 C 152 142, 134 160, 120 169 C 106 160, 88 142, 85 118 Z" fill="#0f172a" stroke="${escXml(c1)}" stroke-width="3"/>
+      <!-- Franja diagonal con colores del club -->
+      <path d="M 85 118 L 155 76 L 155 96 L 88 136 Z" fill="${escXml(c1)}" opacity="0.88"/>
+      <path d="M 88 136 L 155 96 L 155 104 L 92 142 Z" fill="${escXml(c2)}" opacity="0.85"/>
+      <!-- Estrella dorada central -->
+      <polygon points="120,76 126,95 146,95 130,107 136,126 120,114 104,126 110,107 94,95 114,95" fill="url(#gold_${uid})" stroke="#ffffff" stroke-width="1.4"/>
+      <!-- Base -->
+      <rect x="104" y="182" width="32" height="16" fill="url(#silver_${uid})"/>
+      <rect x="68" y="198" width="104" height="38" rx="5" fill="url(#baseDark_${uid})" stroke="#facc15" stroke-width="1.8"/>
+      <rect x="82" y="208" width="76" height="18" rx="3" fill="url(#gold_${uid})"/>
+      <text x="120" y="220" text-anchor="middle" font-size="9" font-weight="900" fill="#09090c" letter-spacing="0.6">CLUB OF YEAR</text>
+    </g>
+    ${sparkleStars()}`;
+}
+
+/**
  * Devuelve un SVG 2D de alta calidad del trofeo real solicitado.
  */
 export function createTrophySVG(trophyKey, { team = null, size = 190 } = {}) {
@@ -588,6 +687,9 @@ export function createTrophySVG(trophyKey, { team = null, size = 190 } = {}) {
       inner = svgNationalCup(uid, key, c1, c2); break;
     case 'promotion': inner = svgPromotion(uid, c1, c2); break;
     case 'supercup_euro': inner = svgSupercup(uid, true, c1, c2); break;
+    case 'ballon_dor': inner = svgBallonDor(uid, c1, c2); break;
+    case 'best_coach': inner = svgBestCoach(uid, c1, c2); break;
+    case 'best_club': inner = svgBestClub(uid, c1, c2); break;
     default: inner = svgSupercup(uid, false, c1, c2); break;
   }
 

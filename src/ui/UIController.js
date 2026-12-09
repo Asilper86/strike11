@@ -18,7 +18,9 @@ import { computeAdaptiveMatchProfile } from '../engine/DifficultyProfile.js';
 import {
   getUserSettings,
   saveUserSettings,
-  renderHeatmapCardHTML
+  renderHeatmapCardHTML,
+  getManagerCabinet,
+  recordManagerTrophy
 } from '../engine/UserProfileStore.js';
 import {
   formatSeasonLabel,
@@ -483,6 +485,15 @@ export class UIController {
       const doneDaily = Boolean(getDailyChallengeRecord()[getTodayDateKey()]?.won);
       const legCount = Object.keys(getCompletedLegends()).length;
       dailySub.textContent = `${doneDaily ? '✓ Diario superado' : 'Reto de hoy'} · ${legCount}/${LEGEND_SCENARIOS.length} Leyendas`;
+    }
+    const cabSub = $('home-cabinet-sub');
+    if (cabSub) {
+      const allCab = this.collectAllManagerCabinetItems();
+      const tCount = allCab.filter(x => x.category === 'trophy').length;
+      const aCount = allCab.filter(x => x.category === 'award').length;
+      cabSub.textContent = (tCount + aCount) > 0
+        ? `${tCount} ${tCount === 1 ? 'Título' : 'Títulos'} · ${aCount} ${aCount === 1 ? 'Premio Balón de Oro' : 'Premios Balón de Oro'} · Ver Museo 2D`
+        : 'Tus Trofeos 2D · Premios Balón de Oro · Mejor Entrenador y Club';
     }
 
     const box = $('saved-career-box');
@@ -2454,27 +2465,314 @@ export class UIController {
     $('modal-career-event').classList.add('open');
   }
 
+  /* ==================== VITRINA DEL ENTRENADOR Y GALA BALÓN DE ORO ==================== */
+  collectAllManagerCabinetItems() {
+    const map = new Map();
+    const add = (it) => {
+      if (!it || !it.trophyKey) return;
+      const key = `${it.category || 'trophy'}|${it.trophyKey}|${it.season || ''}|${it.teamId || ''}`;
+      if (!map.has(key)) map.set(key, { category: 'trophy', ...it, id: key });
+    };
+
+    // 1. Almacén global persistente (incluye Copa Europea, Mundial, Eurocopa y títulos de Carrera)
+    getManagerCabinet().forEach(add);
+
+    // 2. Registro de la carrera activa + reconstrucción retroactiva de temporadas previas y temporada en curso
+    const c = this.state.career;
+    if (c) {
+      if (Array.isArray(c.trophyCabinet)) c.trophyCabinet.forEach(add);
+
+      // Títulos ya conquistados en la temporada actual (antes del cierre de temporada)
+      const curSeason = formatSeasonLabel(c.seasonYear);
+      const curTeam = TEAM_MAP[c.userTeamId];
+      const curLg = LEAGUES[c.userLeague];
+      if (c.nationalCup?.champion === c.userTeamId && curLg) {
+        const cupInfo = NATIONAL_CUPS[curLg.countryId];
+        if (cupInfo) {
+          add({ category: 'trophy', trophyKey: cupInfo.id, title: cupInfo.name, season: curSeason, teamId: c.userTeamId, teamName: curTeam?.name || '' });
+        }
+      }
+      EUROPE_ORDER.forEach(compId => {
+        if (c.europe?.[compId]?.champion === c.userTeamId) {
+          add({ category: 'trophy', trophyKey: compId, title: EUROPEAN_COMPETITIONS[compId].name, season: curSeason, teamId: c.userTeamId, teamName: curTeam?.name || '' });
+        }
+      });
+      if (Array.isArray(c.seasonSupercupTrophies)) {
+        c.seasonSupercupTrophies.forEach(scTitle => {
+          add({
+            category: 'trophy',
+            trophyKey: scTitle.toLowerCase().includes('europa') ? 'supercup_euro' : 'supercup',
+            title: scTitle.replace(/^Campeón\s+/i, ''),
+            season: curSeason,
+            teamId: c.userTeamId,
+            teamName: curTeam?.name || ''
+          });
+        });
+      }
+
+      // Historial de temporadas anteriores (retrocompatibilidad total con partidas guardadas)
+      (c.history || []).forEach(h => {
+        const hTeam = TEAM_MAP[h.userTeamId];
+        const hLg = LEAGUES[h.userLeague];
+        if (h.leagueChampions?.[h.userLeague] === h.userTeamId && hLg) {
+          add({
+            category: 'trophy',
+            trophyKey: hLg.tier === 1 ? hLg.id : 'promotion',
+            title: hLg.name,
+            season: h.season,
+            teamId: h.userTeamId,
+            teamName: hTeam?.name || ''
+          });
+        } else if (hLg?.tier === 2 && h.userOutcome?.includes('Ascenso')) {
+          const target = LEAGUES[hLg.partner];
+          add({
+            category: 'trophy',
+            trophyKey: 'promotion',
+            title: `Ascenso a ${target?.name || '1ª División'}`,
+            season: h.season,
+            teamId: h.userTeamId,
+            teamName: hTeam?.name || ''
+          });
+        }
+        EUROPE_ORDER.forEach(compId => {
+          if (h.euroChampions?.[compId] === h.userTeamId) {
+            add({ category: 'trophy', trophyKey: compId, title: EUROPEAN_COMPETITIONS[compId].name, season: h.season, teamId: h.userTeamId, teamName: hTeam?.name || '' });
+          }
+        });
+        if (h.cupChampion === h.userTeamId && hLg) {
+          const cupInfo = NATIONAL_CUPS[hLg.countryId];
+          if (cupInfo) add({ category: 'trophy', trophyKey: cupInfo.id, title: cupInfo.name, season: h.season, teamId: h.userTeamId, teamName: hTeam?.name || '' });
+        }
+        if (h.seasonAwards?.ballonDor?.isUser) {
+          add({ category: 'award', trophyKey: 'ballon_dor', title: 'Balón de Oro', recipient: h.seasonAwards.ballonDor.playerName, season: h.season, teamId: h.userTeamId, teamName: hTeam?.name || '' });
+        }
+        if (h.seasonAwards?.bestCoach?.isUser) {
+          add({ category: 'award', trophyKey: 'best_coach', title: 'Mejor Entrenador del Año', recipient: 'Tú (Mánager)', season: h.season, teamId: h.userTeamId, teamName: hTeam?.name || '' });
+        }
+        if (h.seasonAwards?.bestClub?.isUser) {
+          add({ category: 'award', trophyKey: 'best_club', title: 'Mejor Club del Año', recipient: hTeam?.name || '', season: h.season, teamId: h.userTeamId, teamName: hTeam?.name || '' });
+        }
+      });
+    }
+
+    return [...map.values()];
+  }
+
+  openTrophyRoom(returnView = null) {
+    if (returnView) {
+      this.state.trophyRoomReturnView = returnView;
+    } else {
+      const active = document.querySelector('.view.active')?.id || 'view-home';
+      if (active !== 'view-trophy-room') this.state.trophyRoomReturnView = active;
+    }
+    this.renderTrophyRoomView();
+    this.showView('view-trophy-room');
+  }
+
+  renderTrophyRoomView() {
+    const allItems = this.collectAllManagerCabinetItems();
+    const trophies = allItems.filter(x => x.category === 'trophy');
+    const awards = allItems.filter(x => x.category === 'award');
+    const c = this.state.career;
+    const ms = c?.managerStats || { played: 0, wins: 0 };
+    const winRate = ms.played > 0 ? Math.round((ms.wins / ms.played) * 100) : 0;
+    const managerName = cloudService.getUser()?.displayName || 'Míster STRIKE11';
+    const curTeam = c ? TEAM_MAP[c.userTeamId] : null;
+
+    const filterMode = this.state.trophyRoomFilter || 'won';
+    $('tr-filter-seg')?.querySelectorAll('button').forEach(b => {
+      b.classList.toggle('active', b.dataset.trFilter === filterMode);
+    });
+
+    // 1. Cabecera del Mánager
+    $('tr-hero-summary').innerHTML = `
+      <div class="tr-manager-identity">
+        <div class="tr-manager-badge">${curTeam ? createShieldSVG(curTeam, 46) : '<span style="font-size:1.8rem;">👔</span>'}</div>
+        <div class="tr-manager-copy">
+          <strong>${managerName}</strong>
+          <small>${curTeam ? `Entrenador actual de ${curTeam.name} · Temp. ${formatSeasonLabel(c.seasonYear)}` : 'Palmarés Histórico Global STRIKE11'}</small>
+        </div>
+      </div>
+      <div class="tr-kpi-strip">
+        <div class="tr-kpi tr-kpi-gold"><strong>${trophies.length}</strong><span>Títulos Oficiales</span></div>
+        <div class="tr-kpi tr-kpi-award"><strong>${awards.length}</strong><span>Premios B. de Oro</span></div>
+        <div class="tr-kpi"><strong>${c?.history?.length || 0}</strong><span>Temporadas</span></div>
+        <div class="tr-kpi"><strong>${winRate}%</strong><span>Victorias</span></div>
+      </div>`;
+
+    // 2. Gala Balón de Oro (Balón de Oro, Mejor Entrenador del Año y Mejor Club del Año)
+    const awardCatalog = [
+      { key: 'ballon_dor', title: 'Balón de Oro', desc: 'Mejor Jugador del Mundo (estrella de tu plantilla)' },
+      { key: 'best_coach', title: 'Mejor Entrenador del Año', desc: 'Premio Johan Cruyff a tu dirección técnica en el banquillo' },
+      { key: 'best_club', title: 'Mejor Club del Año', desc: 'Reconocimiento mundial al mejor equipo de la temporada' }
+    ];
+    $('tr-awards-grid').innerHTML = awardCatalog.map(ac => {
+      const wonList = awards.filter(a => a.trophyKey === ac.key);
+      const latest = wonList[0] || null;
+      const latestTeam = latest?.teamId ? TEAM_MAP[latest.teamId] : curTeam;
+      const unlocked = wonList.length > 0;
+      return `
+        <button type="button" class="tr-award-card ${unlocked ? 'unlocked' : 'locked'}" data-tr-inspect="${ac.key}" data-tr-cat="award">
+          <div class="tr-count-pill ${unlocked ? 'won' : ''}">${unlocked ? `×${wonList.length}` : 'Por ganar'}</div>
+          <div class="tr-svg-stage">${createTrophySVG(ac.key, { team: latestTeam, size: 112 })}</div>
+          <strong class="tr-card-title">${ac.title}</strong>
+          <small class="tr-card-sub">${unlocked
+            ? wonList.slice(0, 3).map(w => `${w.season}${w.recipient ? ` · ${w.recipient}` : ''}`).join(' • ')
+            : ac.desc}</small>
+          ${unlocked ? '<span class="tr-inspect-hint">✨ Tocar para ver ceremonia</span>' : ''}
+        </button>`;
+    }).join('');
+
+    // 3. Estantería de los 18 Trofeos Oficiales
+    const trophyCatalog = [
+      { key: 'worldcup', title: 'Copa del Mundo 2026' },
+      { key: 'euro', title: 'Eurocopa UEFA' },
+      { key: 'ucl', title: 'UEFA Champions League' },
+      { key: 'uel', title: 'UEFA Europa League' },
+      { key: 'uecl', title: 'UEFA Conference League' },
+      { key: 'supercup_euro', title: 'Supercopa de Europa' },
+      { key: 'laliga', title: 'LaLiga EA Sports' },
+      { key: 'premier', title: 'Premier League' },
+      { key: 'seriea', title: 'Serie A Enilive' },
+      { key: 'bundesliga', title: 'Bundesliga' },
+      { key: 'ligue1', title: "Ligue 1 McDonald's" },
+      { key: 'copa_es', title: 'Copa del Rey' },
+      { key: 'copa_en', title: 'Emirates FA Cup' },
+      { key: 'copa_it', title: 'Coppa Italia' },
+      { key: 'copa_de', title: 'DFB-Pokal' },
+      { key: 'copa_fr', title: 'Coupe de France' },
+      { key: 'supercup', title: 'Supercopa Nacional' },
+      { key: 'promotion', title: 'Ascenso a 1ª División' }
+    ];
+
+    const shelfToShow = filterMode === 'all'
+      ? trophyCatalog
+      : trophyCatalog.filter(tc => trophies.some(t => resolveTrophyKey({ trophyKey: t.trophyKey, title: t.title }) === tc.key));
+
+    const shelfEl = $('tr-shelf-grid');
+    if (!shelfToShow.length) {
+      shelfEl.innerHTML = `
+        <div class="tr-empty-state">
+          <div class="tr-empty-icon">🏆</div>
+          <strong>Tu vitrina está esperando su primer trofeo</strong>
+          <p>Gana una Liga, Copa Nacional, Playoff de Ascenso, Champions, Mundial o Eurocopa y aparecerá aquí con su dibujo 2D oficial. Pulsa <strong>"Todos (18)"</strong> para ver el catálogo completo.</p>
+        </div>`;
+    } else {
+      shelfEl.innerHTML = shelfToShow.map(tc => {
+        const wonList = trophies.filter(t => resolveTrophyKey({ trophyKey: t.trophyKey, title: t.title }) === tc.key);
+        const unlocked = wonList.length > 0;
+        const latest = wonList[0] || null;
+        const latestTeam = latest?.teamId ? TEAM_MAP[latest.teamId] : curTeam;
+        const seasonsHtml = unlocked
+          ? wonList.slice(0, 3).map(w => {
+              const tm = w.teamId ? TEAM_MAP[w.teamId] : null;
+              return `<span class="tr-win-chip">${tm ? createShieldSVG(tm, 14) : ''}<span>${w.season}</span></span>`;
+            }).join('')
+          : '<span class="tr-locked-lbl">Aún por conquistar</span>';
+        return `
+          <button type="button" class="tr-shelf-card ${unlocked ? 'unlocked' : 'locked'}" data-tr-inspect="${tc.key}" data-tr-cat="trophy">
+            <div class="tr-count-pill ${unlocked ? 'won' : ''}">${unlocked ? `×${wonList.length}` : '0'}</div>
+            <div class="tr-svg-stage">${createTrophySVG(tc.key, { team: latestTeam, size: 96 })}</div>
+            <strong class="tr-card-title">${tc.title}</strong>
+            <div class="tr-wins-row">${seasonsHtml}</div>
+          </button>`;
+      }).join('');
+    }
+
+    // Click en cualquier trofeo o premio ganado → revivir su Ceremonia Oficial 2D
+    const bindInspect = container => {
+      container?.querySelectorAll('[data-tr-inspect]').forEach(btn => {
+        btn.onclick = () => {
+          const key = btn.dataset.trInspect;
+          const cat = btn.dataset.trCat;
+          const matches = allItems.filter(x => x.category === cat && resolveTrophyKey({ trophyKey: x.trophyKey, title: x.title }) === key);
+          if (!matches.length) {
+            this.showToast('🔒 Conquista este trofeo para desbloquear su ceremonia');
+            return;
+          }
+          const latest = matches[0];
+          const team = latest.teamId ? TEAM_MAP[latest.teamId] : curTeam;
+          const meta = getTrophyMeta(key);
+          this.openTrophyCeremony({
+            trophyKey: key,
+            title: latest.title,
+            headline: cat === 'award' ? '¡GALA BALÓN DE ORO!' : key === 'promotion' ? '¡ASCENSO A PRIMERA!' : '¡CAMPEONES!',
+            subtitle: latest.recipient ? `${latest.recipient} · ${meta.subtitle}` : meta.subtitle,
+            team,
+            seasonLabel: latest.season || '2026/27',
+            badgeText: `🏛️ VITRINA DEL ENTRENADOR · ×${matches.length}`
+          }, { fromMatch: false });
+        };
+      });
+    };
+    bindInspect($('tr-awards-grid'));
+    bindInspect(shelfEl);
+
+    // 4. Historial de Galas del Balón de Oro por temporada
+    const galaWrap = $('tr-gala-history-wrap');
+    const galaEl = $('tr-gala-history');
+    const galaSeasons = (c?.history || []).filter(h => h.seasonAwards);
+    if (galaWrap && galaEl) {
+      if (galaSeasons.length) {
+        galaWrap.style.display = 'block';
+        galaEl.innerHTML = galaSeasons.map(h => {
+          const aw = h.seasonAwards;
+          const bClub = TEAM_MAP[aw.ballonDor.clubId];
+          const cClub = TEAM_MAP[aw.bestCoach.clubId];
+          const tClub = TEAM_MAP[aw.bestClub.clubId];
+          return `
+            <div class="tr-gala-season-card">
+              <div class="tr-gala-season-hdr"><span>✨ Gala Temporada ${h.season}</span></div>
+              <div class="tr-gala-rows">
+                <div class="tr-gala-row ${aw.ballonDor.isUser ? 'is-user' : ''}">
+                  <span class="tr-gala-tag">🥇 Balón de Oro</span>
+                  <div class="tr-gala-winner">${bClub ? createShieldSVG(bClub, 18) : ''}<strong>${aw.ballonDor.playerName}</strong><small>${aw.ballonDor.clubName}</small></div>
+                </div>
+                <div class="tr-gala-row ${aw.bestCoach.isUser ? 'is-user' : ''}">
+                  <span class="tr-gala-tag">👔 Mejor Entrenador</span>
+                  <div class="tr-gala-winner">${cClub ? createShieldSVG(cClub, 18) : ''}<strong>${aw.bestCoach.coachName}</strong><small>${aw.bestCoach.clubName}</small></div>
+                </div>
+                <div class="tr-gala-row ${aw.bestClub.isUser ? 'is-user' : ''}">
+                  <span class="tr-gala-tag">🏟️ Mejor Club</span>
+                  <div class="tr-gala-winner">${tClub ? createShieldSVG(tClub, 18) : ''}<strong>${aw.bestClub.clubName}</strong><small>${aw.bestClub.reason}</small></div>
+                </div>
+              </div>
+            </div>`;
+        }).join('');
+      } else {
+        galaWrap.style.display = 'none';
+      }
+    }
+  }
+
   renderHistoryTab() {
     const c = this.state.career;
     const box = $('history-content');
     const ms = c.managerStats || { played: 0, wins: 0, goals: 0, saves: 0, bestKmh: 0 };
     const winRate = ms.played > 0 ? Math.round((ms.wins / ms.played) * 100) : 0;
-    const totalTrophies = c.history.reduce((acc, h) => acc + (h.trophies?.length || 0), 0) + (c.seasonSupercupTrophies?.length || 0);
+    const allCab = this.collectAllManagerCabinetItems();
+    const totalTrophies = allCab.filter(x => x.category === 'trophy').length;
+    const totalAwards = allCab.filter(x => x.category === 'award').length;
     const statsHtml = `
       <div class="manager-stats-card">
-        <div class="field-label" style="margin:0;">📊 Estadísticas de tu Carrera de Mánager</div>
+        <div class="tr-history-head-row">
+          <div class="field-label" style="margin:0;">📊 Estadísticas de tu Carrera de Mánager</div>
+          <button type="button" class="btn-gold btn-compact" id="btn-history-open-cabinet">🏛️ Abrir Vitrina 2D (${totalTrophies + totalAwards}) →</button>
+        </div>
         <div class="manager-stats-grid">
           <div class="stat-pill"><strong>${ms.played}</strong><span>Partidos</span></div>
           <div class="stat-pill"><strong>${winRate}%</strong><span>Victorias</span></div>
           <div class="stat-pill"><strong>${ms.goals}</strong><span>Goles</span></div>
           <div class="stat-pill"><strong>${ms.saves}</strong><span>Paradas</span></div>
-          <div class="stat-pill"><strong>${ms.bestKmh > 0 ? ms.bestKmh : '--'}</strong><span>km/h Máx</span></div>
           <div class="stat-pill"><strong style="color:#facc15;">${totalTrophies}</strong><span>Títulos</span></div>
+          <div class="stat-pill"><strong style="color:#fbbf24;">${totalAwards}</strong><span>B. de Oro</span></div>
         </div>
       </div>` + renderPositionChartHTML(c) + renderRecordsWallHTML(c) + renderHeatmapCardHTML();
 
     if (!c.history.length) {
-      box.innerHTML = statsHtml + `<p style="color:var(--muted);text-align:center;padding:18px 8px;font-size:0.86rem;line-height:1.5;">Aún no has completado ninguna temporada. Aquí aparecerán los campeones de las 5 Grandes Ligas, Champions, Europa, Conference, ascensos y tus trofeos al cerrar el curso ${formatSeasonLabel(c.seasonYear)}.</p>`;
+      box.innerHTML = statsHtml + `<p style="color:var(--muted);text-align:center;padding:18px 8px;font-size:0.86rem;line-height:1.5;">Aún no has completado ninguna temporada. Aquí aparecerán los campeones de las 5 Grandes Ligas, Champions, Europa, Conference, ascensos, la Gala del Balón de Oro y tus trofeos al cerrar el curso ${formatSeasonLabel(c.seasonYear)}.</p>`;
+      const cabBtn = $('btn-history-open-cabinet');
+      if (cabBtn) cabBtn.onclick = () => this.openTrophyRoom('view-career-hub');
       return;
     }
 
@@ -2482,6 +2780,13 @@ export class UIController {
       const u = TEAM_MAP[h.userTeamId];
       const lg = LEAGUES[h.userLeague];
       const trophyText = h.trophies && h.trophies.length ? '🏆 ' + h.trophies.join(' · ') : h.userOutcome;
+      const aw = h.seasonAwards;
+      const awardsMini = aw ? `
+        <div style="margin-top:5px;padding-top:5px;border-top:1px solid var(--border);display:grid;gap:2px;font-size:0.72rem;">
+          <div>🥇 Balón de Oro: <strong style="color:${aw.ballonDor.isUser ? '#fde047' : '#e2e8f0'};">${aw.ballonDor.playerName} (${aw.ballonDor.clubName})</strong></div>
+          <div>👔 Mejor Entrenador: <strong style="color:${aw.bestCoach.isUser ? '#fde047' : '#e2e8f0'};">${aw.bestCoach.coachName}</strong></div>
+          <div>🏟️ Mejor Club: <strong style="color:${aw.bestClub.isUser ? '#fde047' : '#e2e8f0'};">${aw.bestClub.clubName}</strong></div>
+        </div>` : '';
       return `
         <div class="history-card">
           <div class="history-card-head">
@@ -2496,9 +2801,12 @@ export class UIController {
             <div style="margin-top:4px;border-top:1px solid var(--border);padding-top:4px;">
               ${TOP_LEAGUE_ORDER.map(id => `${LEAGUES[id].flag} ${TEAM_MAP[h.leagueChampions[id]].abbr}`).join(' · ')}
             </div>
+            ${awardsMini}
           </div>
         </div>`;
     }).join('') + `</div>`;
+    const cabBtn = $('btn-history-open-cabinet');
+    if (cabBtn) cabBtn.onclick = () => this.openTrophyRoom('view-career-hub');
   }
 
   buildSeasonEndCeremonyItems(c, { includeLeague = true, includePromotion = true, includeAllTrophies = false } = {}) {
@@ -2567,6 +2875,50 @@ export class UIController {
           team: uTeam,
           seasonLabel,
           badgeText: `${cupInfo.flag} ${cupInfo.shortName} · ${seasonLabel}`
+        });
+      }
+    }
+
+    // Premios Gala Balón de Oro ganados por tu jugador, por ti (Entrenador) o por tu Club
+    const aw = sum.seasonAwards;
+    if (aw) {
+      if (aw.ballonDor?.isUser) {
+        items.push({
+          category: 'award',
+          trophyKey: 'ballon_dor',
+          title: 'Balón de Oro',
+          recipient: aw.ballonDor.playerName,
+          headline: '¡BALÓN DE ORO!',
+          subtitle: `${aw.ballonDor.playerName} · ${aw.ballonDor.reason}`,
+          team: uTeam,
+          seasonLabel,
+          badgeText: `🥇 GALA BALLON D'OR · ${seasonLabel}`
+        });
+      }
+      if (aw.bestCoach?.isUser) {
+        items.push({
+          category: 'award',
+          trophyKey: 'best_coach',
+          title: 'Mejor Entrenador del Año',
+          recipient: 'Tú (Mánager)',
+          headline: '¡MEJOR ENTRENADOR!',
+          subtitle: `Premio Johan Cruyff · ${aw.bestCoach.reason}`,
+          team: uTeam,
+          seasonLabel,
+          badgeText: `👔 GALA BALLON D'OR · ${seasonLabel}`
+        });
+      }
+      if (aw.bestClub?.isUser) {
+        items.push({
+          category: 'award',
+          trophyKey: 'best_club',
+          title: 'Mejor Club del Año',
+          recipient: uTeam?.name || '',
+          headline: '¡MEJOR CLUB DEL AÑO!',
+          subtitle: `${uTeam?.name || ''} · ${aw.bestClub.reason}`,
+          team: uTeam,
+          seasonLabel,
+          badgeText: `🏟️ GALA BALLON D'OR · ${seasonLabel}`
         });
       }
     }
@@ -2802,7 +3154,53 @@ export class UIController {
       `<div class="summary-team-line">${createShieldSVG(TEAM_MAP[id], 18)}<span>${TEAM_MAP[id].name}</span></div>`
     ).join('');
 
+    const aw = sum.seasonAwards;
+    const galaBoxHtml = aw ? `
+      <div class="season-gala-box">
+        <h5>🥇 Gala Balón de Oro · Temporada ${lbl}</h5>
+        <div class="season-gala-grid">
+          <div class="season-gala-item ${aw.ballonDor.isUser ? 'is-user' : ''}">
+            ${createTrophySVG('ballon_dor', { team: TEAM_MAP[aw.ballonDor.clubId], size: 46 })}
+            <div>
+              <small>Balón de Oro</small>
+              <strong>${aw.ballonDor.playerName}</strong>
+              <span>${aw.ballonDor.clubName}</span>
+            </div>
+          </div>
+          <div class="season-gala-item ${aw.bestCoach.isUser ? 'is-user' : ''}">
+            ${createTrophySVG('best_coach', { team: TEAM_MAP[aw.bestCoach.clubId], size: 46 })}
+            <div>
+              <small>Mejor Entrenador</small>
+              <strong>${aw.bestCoach.coachName}</strong>
+              <span>${aw.bestCoach.clubName}</span>
+            </div>
+          </div>
+          <div class="season-gala-item ${aw.bestClub.isUser ? 'is-user' : ''}">
+            ${createTrophySVG('best_club', { team: TEAM_MAP[aw.bestClub.clubId], size: 46 })}
+            <div>
+              <small>Mejor Club</small>
+              <strong>${aw.bestClub.clubName}</strong>
+              <span>${aw.bestClub.reason}</span>
+            </div>
+          </div>
+        </div>
+      </div>` : '';
+
+    // Persistir también en la Vitrina global del entrenador los títulos/premios de esta temporada
+    allCelebrationItems.forEach(it => {
+      recordManagerTrophy({
+        trophyKey: it.trophyKey,
+        title: it.title,
+        category: it.category || 'trophy',
+        season: it.seasonLabel || lbl,
+        teamId: uTeam?.id || null,
+        teamName: uTeam?.name || '',
+        recipient: it.recipient || ''
+      });
+    });
+
     $('season-end-details').innerHTML = `
+      ${galaBoxHtml}
       <div class="summary-pill-grid">
         <div class="summary-box"><h5>🏆 Campeones 1ª División</h5>${leagueRows}</div>
         <div class="summary-box"><h5>⭐ Campeones de Europa</h5>${euroRows}
@@ -3560,8 +3958,39 @@ export class UIController {
     // Sincronizar perfil global (logros, mapa de calor, récords, mundial) con Supabase
     pushProfileToCloud();
 
-    // Si ganó un trofeo o ascendió, lanzar Ceremonia Oficial de Entrega de Trofeos con fuegos artificiales en el estadio
+    // Si ganó un trofeo, ascenso o premio Balón de Oro, registrarlo en la Vitrina del Entrenador y lanzar Ceremonia Oficial
     if (ceremonyItems.length > 0) {
+      ceremonyItems.forEach(it => {
+        const tm = it.team || userTeamForCeremony;
+        recordManagerTrophy({
+          trophyKey: it.trophyKey,
+          title: it.title,
+          category: it.category || 'trophy',
+          season: it.seasonLabel || careerSeasonLbl,
+          teamId: tm?.id || null,
+          teamName: tm?.name || '',
+          recipient: it.recipient || ''
+        });
+        if (ctx.source?.startsWith('career_') && this.state.career) {
+          const c = this.state.career;
+          if (!Array.isArray(c.trophyCabinet)) c.trophyCabinet = [];
+          const id = `${it.category || 'trophy'}|${it.trophyKey}|${it.seasonLabel || careerSeasonLbl}|${tm?.id || ''}`;
+          if (!c.trophyCabinet.some(x => x.id === id)) {
+            c.trophyCabinet.unshift({
+              id,
+              category: it.category || 'trophy',
+              trophyKey: it.trophyKey,
+              title: it.title,
+              recipient: it.recipient || '',
+              season: it.seasonLabel || careerSeasonLbl,
+              teamId: tm?.id || null,
+              teamName: tm?.name || ''
+            });
+            autoSaveCareer(c);
+          }
+        }
+      });
+
       const first = ceremonyItems[0];
       this.engine.startTrophyCeremony({
         title: first.title,
@@ -3742,6 +4171,35 @@ export class UIController {
       this.renderAchievementsModal();
       $('modal-achievements').classList.add('open');
     };
+    if ($('btn-open-trophy-room')) {
+      $('btn-open-trophy-room').onclick = () => {
+        audio.playClick(600);
+        this.openTrophyRoom();
+      };
+    }
+    if ($('btn-home-trophy-room')) {
+      $('btn-home-trophy-room').onclick = () => {
+        audio.playClick(600);
+        this.openTrophyRoom('view-home');
+      };
+    }
+    if ($('btn-back-trophy-room')) {
+      $('btn-back-trophy-room').onclick = () => {
+        audio.playClick(520);
+        const target = this.state.trophyRoomReturnView || 'view-home';
+        if (target === 'view-career-hub' && this.state.career) this.renderCareerHub();
+        else if (target === 'view-euro-hub' && this.state.euroCup) this.renderEuroCupHub();
+        else if (target === 'view-intl-hub' && this.state.intlCup) this.renderIntlHub();
+        else this.renderHome();
+      };
+    }
+    $('tr-filter-seg')?.querySelectorAll('button').forEach(btn => {
+      btn.onclick = () => {
+        audio.playClick(560);
+        this.state.trophyRoomFilter = btn.dataset.trFilter || 'won';
+        this.renderTrophyRoomView();
+      };
+    });
     $('btn-close-achievements').onclick = () => $('modal-achievements').classList.remove('open');
     $('ach-modal-tabs').querySelectorAll('button').forEach(b => {
       b.onclick = () => {

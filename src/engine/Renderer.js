@@ -160,10 +160,12 @@ export class MatchRenderer {
     this.drawParticles(ctx);
     this.drawImpactFlash(ctx, w, h);
     this.drawBroadcastTag(ctx, w, h, theme);
-    this.drawWeatherChip(ctx, w, h);
-    this.drawTelemetryChip(ctx, w, h);
-    this.drawMatchPointPill(ctx, w, h);
-    this.drawCommentaryBar(ctx, w, h);
+    if (!e.trophyCeremony) {
+      this.drawWeatherChip(ctx, w, h);
+      this.drawTelemetryChip(ctx, w, h);
+      this.drawMatchPointPill(ctx, w, h);
+      this.drawCommentaryBar(ctx, w, h);
+    }
     if (e.trophyCeremony) this.drawTrophyCeremony(ctx, w, h);
     else if (e.replayMode) this.drawReplayOverlay(ctx, w, h);
     else this.drawBanner(ctx, w, h);
@@ -2090,14 +2092,15 @@ export class MatchRenderer {
 
   drawParticles(ctx) {
     const pts = this.e.particles;
+    if (!pts.length) return;
+    ctx.save();
     for (let i = 0; i < pts.length; i++) {
       const p = pts[i];
-      ctx.save();
-      ctx.globalAlpha = Math.max(0, Math.min(1, p.life));
+      ctx.globalAlpha = p.life > 1 ? 1 : p.life < 0 ? 0 : p.life;
       ctx.fillStyle = p.color;
       ctx.fillRect(p.x, p.y, p.size, p.size * 0.72);
-      ctx.restore();
     }
+    ctx.restore();
   }
 
   drawImpactFlash(ctx, w, h) {

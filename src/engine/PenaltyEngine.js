@@ -515,6 +515,7 @@ export class PenaltyEngine {
     this.goalCelebTimer = 0;
     this.lastGoalTeam = null;
     this.stats = this.createEmptyStats();
+    this.matchEnded = false;
     this.running = true;
 
     this.resize();
@@ -540,8 +541,9 @@ export class PenaltyEngine {
     cancelAnimationFrame(this.rafId);
 
     this.slowFrameCount = 0;
+    const sessionId = (this._loopSessionId = (this._loopSessionId || 0) + 1);
     const loop = now => {
-      if (!this.running) return;
+      if (!this.running || this._loopSessionId !== sessionId) return;
       if (typeof document !== 'undefined' && document.hidden) {
         this.lastTime = now;
         this.rafId = requestAnimationFrame(loop);
@@ -567,6 +569,8 @@ export class PenaltyEngine {
       if (this.slowMoTimer > 0) this.slowMoTimer = Math.max(0, this.slowMoTimer - rawDt);
 
       this.update(dt);
+      // Si update() finalizó el partido o cambió a ceremonia, detener inmediatamente este bucle viejo
+      if (!this.running || this._loopSessionId !== sessionId) return;
       this.renderer.draw();
       this.rafId = requestAnimationFrame(loop);
     };
@@ -574,6 +578,11 @@ export class PenaltyEngine {
   }
 
   startTrophyCeremony({ title, team, trophyKey = 'generic', duration = 3.1, keepAlive = false, onReady = null, onDone = null }) {
+    if (this._ceremonyFallbackTimer) {
+      clearTimeout(this._ceremonyFallbackTimer);
+      this._ceremonyFallbackTimer = null;
+    }
+    const sessionId = (this._loopSessionId = (this._loopSessionId || 0) + 1);
     this.trophyCeremony = {
       title: title || '¡CAMPEONES!',
       team: team || this.getUserTeam(),
@@ -586,38 +595,58 @@ export class PenaltyEngine {
       onDone
     };
     this.running = true;
-    this.crowdExcitement = 2.6;
+    this.crowdExcitement = 2.4;
     this.stadiumEffects.fireworks = true;
     this.stadiumEffects.laserShow = true;
     this.stadiumEffects.tickerTape = true;
     this.stadiumEffects.flares = true;
-    this.pyroTimer = 3.5;
-    this.spawnConfetti(this.trophyCeremony.team);
-    this.spawnSkyFirework(5);
-    this.spawnTickerTape(48);
+    this.pyroTimer = 2.6;
+    this.particles = this.particles.slice(-40);
+    this.spawnConfetti(this.trophyCeremony.team, 44);
+    this.spawnSkyFirework(3);
+    this.spawnTickerTape(28);
     audio.playTrophyFanfare();
     audio.playCrowdGoal(true);
     this.lastTime = performance.now();
     cancelAnimationFrame(this.rafId);
 
+    const fireReady = () => {
+      if (!this.trophyCeremony || this.trophyCeremony.readyFired) return;
+      this.trophyCeremony.readyFired = true;
+      if (this._ceremonyFallbackTimer) {
+        clearTimeout(this._ceremonyFallbackTimer);
+        this._ceremonyFallbackTimer = null;
+      }
+      if (typeof this.trophyCeremony.onReady === 'function') this.trophyCeremony.onReady();
+    };
+
+    // Respaldo garantizado para que el modal de ceremonia SIEMPRE abra aunque la pestaña pierda foco
+    if (keepAlive && typeof onReady === 'function') {
+      this._ceremonyFallbackTimer = setTimeout(fireReady, 920);
+    }
+
+    let confettiCooldown = 0.7;
     const loop = now => {
-      if (!this.running || !this.trophyCeremony) return;
-      const dt = Math.min(0.035, (now - this.lastTime) / 1000);
+      if (!this.running || !this.trophyCeremony || this._loopSessionId !== sessionId) return;
+      const dt = Math.min(0.035, Math.max(0.001, (now - this.lastTime) / 1000));
       this.lastTime = now;
       this.matchElapsed += dt;
       this.trophyCeremony.timer -= dt;
-      if (this.pyroTimer > 0) this.pyroTimer = Math.max(0, this.pyroTimer - dt * 0.45);
-      if (Math.random() < dt * (this.trophyCeremony.keepAlive ? 1.8 : 2.2) && !this.isLightGraphics()) {
+      if (this.pyroTimer > 0) this.pyroTimer = Math.max(0, this.pyroTimer - dt * 0.5);
+
+      confettiCooldown -= dt;
+      if (confettiCooldown <= 0 && !this.isLightGraphics()) {
+        confettiCooldown = this.trophyCeremony.readyFired ? 1.15 : 0.75;
         this.spawnSkyFirework(1);
-        this.spawnConfetti(this.trophyCeremony.team);
+        this.spawnConfetti(this.trophyCeremony.team, 14);
       }
+
       this.updateParticlesAndStadium(dt);
       this.renderer.draw();
 
       if (this.trophyCeremony.keepAlive) {
-        if (!this.trophyCeremony.readyFired && (this.trophyCeremony.maxTimer - this.trophyCeremony.timer) >= 0.85) {
-          this.trophyCeremony.readyFired = true;
-          if (typeof this.trophyCeremony.onReady === 'function') this.trophyCeremony.onReady();
+        if (!this.trophyCeremony.readyFired && (this.trophyCeremony.maxTimer - this.trophyCeremony.timer) >= 0.78) {
+          fireReady();
         }
       } else if (this.trophyCeremony.timer <= 0) {
         this.finishTrophyCeremony();
@@ -630,16 +659,20 @@ export class PenaltyEngine {
 
   triggerCeremonyBurst() {
     if (!this.trophyCeremony) return;
-    this.pyroTimer = 2.6;
-    this.crowdExcitement = 2.8;
-    this.spawnConfetti(this.trophyCeremony.team);
-    this.spawnSkyFirework(4);
-    this.spawnTickerTape(36);
+    this.pyroTimer = 2.4;
+    this.crowdExcitement = 2.6;
+    this.spawnConfetti(this.trophyCeremony.team, 38);
+    this.spawnSkyFirework(3);
+    this.spawnTickerTape(22);
     audio.playTrophyFanfare();
     audio.playCrowdGoal(true);
   }
 
   finishTrophyCeremony() {
+    if (this._ceremonyFallbackTimer) {
+      clearTimeout(this._ceremonyFallbackTimer);
+      this._ceremonyFallbackTimer = null;
+    }
     const cb = this.trophyCeremony?.onDone;
     this.trophyCeremony = null;
     this.stop();
@@ -674,6 +707,11 @@ export class PenaltyEngine {
   }
 
   stop() {
+    this._loopSessionId = (this._loopSessionId || 0) + 1;
+    if (this._ceremonyFallbackTimer) {
+      clearTimeout(this._ceremonyFallbackTimer);
+      this._ceremonyFallbackTimer = null;
+    }
     this.running = false;
     this.trophyCeremony = null;
     audio.stopStadiumAmbience();
@@ -1168,17 +1206,19 @@ export class PenaltyEngine {
     }
   }
 
-  spawnConfetti(team) {
-    const colors = [team.primary, team.secondary, '#facc15', '#ffffff'];
-    for (let i = 0; i < 72; i++) {
+  spawnConfetti(team, count = 52) {
+    const maxParticles = this.isLightGraphics() ? 65 : 140;
+    const colors = [team?.primary || '#ff4d1c', team?.secondary || '#ffffff', '#facc15', '#ffffff'];
+    for (let i = 0; i < count; i++) {
+      if (this.particles.length >= maxParticles) this.particles.shift();
       this.particles.push({
         x: this.width * (0.1 + Math.random() * 0.8),
         y: this.height * 0.22,
-        vx: (Math.random() - 0.5) * 360,
-        vy: -155 - Math.random() * 215,
-        size: 4 + Math.random() * 5.2,
+        vx: (Math.random() - 0.5) * 340,
+        vy: -145 - Math.random() * 195,
+        size: 4 + Math.random() * 4.8,
         color: colors[i % colors.length],
-        life: 1.25 + Math.random() * 0.78
+        life: 1.15 + Math.random() * 0.65
       });
     }
   }
@@ -1856,7 +1896,10 @@ export class PenaltyEngine {
   }
 
   finishTurn() {
+    if (this.matchEnded) return;
     if (this.checkMatchOver()) {
+      this.matchEnded = true;
+      this.phase = 'match_over';
       this.stop();
       const { home, away } = this.getScore();
       this.onMatchEnd({

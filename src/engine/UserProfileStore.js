@@ -5,6 +5,7 @@
 
 const SETTINGS_KEY = 'strike11_settings_v1';
 const HEATMAP_KEY = 'strike11_heatmap_v1';
+const CABINET_KEY = 'strike11_manager_cabinet_v1';
 
 export const DEFAULT_SETTINGS = {
   sfxVolume: 0.85,
@@ -189,4 +190,55 @@ export function renderHeatmapCardHTML(hm = getShotHeatmap()) {
         </div>
       </div>
     </div>`;
+}
+
+/**
+ * Vitrina Persistente del Entrenador (Títulos Oficiales + Premios Gala Balón de Oro)
+ * Guarda cada trofeo/premio con: { id, trophyKey, title, category: 'trophy'|'award', season, teamId, teamName, recipient, date }
+ */
+export function getManagerCabinet() {
+  try {
+    const raw = localStorage.getItem(CABINET_KEY);
+    if (!raw) return [];
+    const parsed = JSON.parse(raw);
+    return Array.isArray(parsed) ? parsed : [];
+  } catch (_) {
+    return [];
+  }
+}
+
+export function saveManagerCabinet(list) {
+  try {
+    localStorage.setItem(CABINET_KEY, JSON.stringify(Array.isArray(list) ? list : []));
+  } catch (_) {}
+}
+
+export function recordManagerTrophy({
+  trophyKey,
+  title,
+  category = 'trophy',
+  season = '2026/27',
+  teamId = null,
+  teamName = '',
+  recipient = ''
+}) {
+  if (!trophyKey || !title) return null;
+  const list = getManagerCabinet();
+  const dedupId = `${category}|${trophyKey}|${season}|${teamId || ''}|${recipient || ''}`;
+  const exists = list.find(x => x.id === dedupId);
+  if (exists) return exists;
+  const entry = {
+    id: dedupId,
+    trophyKey,
+    title,
+    category,
+    season,
+    teamId,
+    teamName,
+    recipient,
+    date: new Date().toISOString()
+  };
+  list.unshift(entry);
+  saveManagerCabinet(list);
+  return entry;
 }
