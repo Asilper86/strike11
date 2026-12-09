@@ -876,6 +876,15 @@
 
 <div class="toast" id="toast"></div>
 
-<script type="module" src="./src/main.js"></script>
+<script type="importmap">
+  {
+    "imports": {
+      "./src/data/clubs-championship.js": "./src/data/clubs-championship.js?v=421",
+      "./src/data/badges.js": "./src/data/badges.js?v=421",
+      "./src/ui/Storage.js": "./src/ui/Storage.js?v=421"
+    }
+  }
+</script>
+<script type="module" src="./src/main.js?v=421"></script>
 </body>
 </html>

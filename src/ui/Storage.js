@@ -178,7 +178,10 @@ export function loadAutoCareer() {
       LEGACY_AUTO_KEYS.map(k => localStorage.getItem(k)).find(Boolean);
     if (!raw) return null;
     const parsed = JSON.parse(raw);
-    return validateCareer(parsed) ? parsed : null;
+    const repaired = repairCareerData(parsed);
+    if (!validateCareer(parsed)) return null;
+    if (repaired) setLocalAutoRaw(parsed);
+    return parsed;
   } catch (_) {
     return null;
   }
@@ -191,7 +194,11 @@ export function readSlot(slotNum) {
       LEGACY_SLOT_PREFIXES.map(p => localStorage.getItem(p + slotNum)).find(Boolean);
     if (!raw) return null;
     const parsed = JSON.parse(raw);
-    return parsed && validateCareer(parsed.career) ? parsed : null;
+    if (!parsed || !parsed.career) return null;
+    const repaired = repairCareerData(parsed.career);
+    if (!validateCareer(parsed.career)) return null;
+    if (repaired) setLocalSlotRaw(slotNum, parsed);
+    return parsed;
   } catch (_) {
     return null;
   }
@@ -267,11 +274,15 @@ export async function syncCloudSaves() {
   const localAuto = differentUser ? null : loadAutoCareer();
   const cloudAutoEntry = cloudMap.auto;
   const cloudAutoCareer = cloudAutoEntry?.payload?.career || cloudAutoEntry?.payload || null;
+  const cloudAutoRepaired = repairCareerData(cloudAutoCareer);
   const cloudAutoValid = validateCareer(cloudAutoCareer);
 
   if (cloudAutoValid && !localAuto) {
     cloudAutoCareer.updatedAt = cloudAutoEntry.payload?.savedAt || cloudAutoEntry.updated_at || new Date().toISOString();
     setLocalAutoRaw(cloudAutoCareer);
+    if (cloudAutoRepaired) {
+      await cloudService.upsertSave('auto', { savedAt: cloudAutoCareer.updatedAt, career: cloudAutoCareer });
+    }
     updatedAuto = true;
   } else if (cloudAutoValid && localAuto) {
     const cTime = getTimeMs(cloudAutoEntry.payload?.savedAt || cloudAutoEntry.updated_at || cloudAutoCareer.updatedAt);
@@ -279,8 +290,11 @@ export async function syncCloudSaves() {
     if (cTime > lTime) {
       cloudAutoCareer.updatedAt = cloudAutoEntry.payload?.savedAt || cloudAutoEntry.updated_at;
       setLocalAutoRaw(cloudAutoCareer);
+      if (cloudAutoRepaired) {
+        await cloudService.upsertSave('auto', { savedAt: cloudAutoCareer.updatedAt, career: cloudAutoCareer });
+      }
       updatedAuto = true;
-    } else if (lTime > cTime) {
+    } else if (lTime > cTime || cloudAutoRepaired) {
       await cloudService.upsertSave('auto', { savedAt: localAuto.updatedAt || new Date().toISOString(), career: localAuto });
       uploadedLocal = true;
     }
@@ -297,19 +311,28 @@ export async function syncCloudSaves() {
     const localSlot = differentUser ? null : readSlot(i);
     const cloudEntry = cloudMap[key];
     const cloudPayload = cloudEntry?.payload;
+    const cloudSlotRepaired = Boolean(cloudPayload?.career && repairCareerData(cloudPayload.career));
     const cloudValid = Boolean(cloudPayload && validateCareer(cloudPayload.career));
 
     if (cloudValid && !localSlot) {
-      setLocalSlotRaw(i, {
+      const savedObj = {
         savedAt: cloudPayload.savedAt || cloudEntry.updated_at || new Date().toISOString(),
         career: cloudPayload.career
-      });
+      };
+      setLocalSlotRaw(i, savedObj);
+      if (cloudSlotRepaired) {
+        await cloudService.upsertSave(key, savedObj);
+      }
     } else if (cloudValid && localSlot) {
       const cTime = getTimeMs(cloudPayload.savedAt || cloudEntry.updated_at);
       const lTime = getTimeMs(localSlot.savedAt);
       if (cTime > lTime) {
-        setLocalSlotRaw(i, { savedAt: cloudPayload.savedAt || cloudEntry.updated_at, career: cloudPayload.career });
-      } else if (lTime > cTime) {
+        const savedObj = { savedAt: cloudPayload.savedAt || cloudEntry.updated_at, career: cloudPayload.career };
+        setLocalSlotRaw(i, savedObj);
+        if (cloudSlotRepaired) {
+          await cloudService.upsertSave(key, savedObj);
+        }
+      } else if (lTime > cTime || cloudSlotRepaired) {
         await cloudService.upsertSave(key, localSlot);
         uploadedLocal = true;
       }
