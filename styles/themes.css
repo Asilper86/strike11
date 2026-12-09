@@ -1599,6 +1599,378 @@ html.colorblind-mode .form-dot.f-l { background: #D55E00; color: #fff; }
   line-height: 1.2;
 }
 
+/* ==================== MÓVIL ULTRA-CÓMODO (MÍNIMO SCROLL EN TODOS LOS MENÚS) ==================== */
+@media (max-width: 640px) {
+  .app-shell {
+    gap: 7px !important;
+    padding-top: calc(6px + var(--safe-top)) !important;
+    padding-bottom: calc(14px + var(--safe-bottom)) !important;
+  }
+  .kinetic-ticker {
+    padding: 3px 0;
+  }
+  .kinetic-ticker-track {
+    font-size: 0.64rem;
+    letter-spacing: 1px;
+  }
+
+  /* 1. INICIO EN UNA SOLA PANTALLA (SIN SCROLL INNECESARIO) */
+  .cloud-strip {
+    flex-direction: row !important;
+    align-items: center !important;
+    padding: 6px 10px !important;
+    gap: 8px !important;
+    margin-bottom: 6px !important;
+  }
+  .cloud-strip-text {
+    font-size: 0.7rem !important;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .cloud-strip button {
+    width: auto !important;
+    flex-shrink: 0;
+    min-height: 32px !important;
+    padding: 4px 10px !important;
+    font-size: 0.72rem !important;
+  }
+
+  .saved-banner {
+    flex-direction: row !important;
+    align-items: center !important;
+    padding: 8px 10px !important;
+    margin-bottom: 8px !important;
+    gap: 8px !important;
+  }
+  .saved-info { gap: 8px !important; }
+  .saved-info strong { font-size: 0.86rem !important; }
+  .saved-info small { font-size: 0.68rem !important; }
+  .saved-continue-btn {
+    width: auto !important;
+    flex-shrink: 0;
+    min-height: 36px !important;
+    padding: 6px 12px !important;
+    font-size: 0.78rem !important;
+  }
+
+  .hero {
+    padding: 13px 10px 12px !important;
+    border-radius: 15px !important;
+  }
+  .hero-badge {
+    font-size: 0.6rem !important;
+    padding: 3px 9px !important;
+    margin-bottom: 6px !important;
+  }
+  .hero h2 {
+    font-size: 2.05rem !important;
+    margin-bottom: 6px !important;
+  }
+  .hero p {
+    display: none !important;
+  }
+  .hero-crests-showcase {
+    gap: 5px !important;
+    margin-bottom: 11px !important;
+  }
+  .hero-crest-chip {
+    width: 32px !important;
+    height: 32px !important;
+    border-radius: 9px !important;
+  }
+  .hero-crest-chip .club-badge,
+  .hero-crest-chip img {
+    width: 22px !important;
+    height: 22px !important;
+  }
+
+  /* Cuadrícula 2 columnas compacta: los 7 modos visibles de golpe en móvil */
+  .hero-actions {
+    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+    gap: 7px !important;
+  }
+  .hero-cta-main {
+    min-height: 54px !important;
+    padding: 9px 13px !important;
+    gap: 10px !important;
+  }
+  .hero-cta-sub {
+    min-height: 54px !important;
+    padding: 8px 9px !important;
+    gap: 8px !important;
+    border-radius: 12px !important;
+  }
+  .cta-icon {
+    width: 32px !important;
+    height: 32px !important;
+    border-radius: 9px !important;
+    font-size: 1.02rem !important;
+  }
+  .hero-cta-sub .cta-copy strong {
+    font-size: 0.8rem !important;
+    line-height: 1.12 !important;
+    white-space: normal !important;
+  }
+  .hero-cta-sub .cta-copy small {
+    font-size: 0.63rem !important;
+    margin-top: 1px !important;
+    line-height: 1.15 !important;
+  }
+  .cta-chevron { display: none !important; }
+  .career-ladder {
+    margin-top: 10px !important;
+    padding-top: 8px !important;
+    gap: 3px !important;
+  }
+  .ladder-step {
+    font-size: 0.6rem !important;
+    padding: 3px 6px !important;
+  }
+  .feature-grid {
+    display: none !important;
+  }
+
+  /* 2. PANTALLAS DE CONFIGURACIÓN (CARRERA, EUROPA, MUNDIAL, PARTIDO RÁPIDO, SUPERVIVENCIA) */
+  .glass-card {
+    padding: 10px !important;
+    border-radius: 14px !important;
+  }
+  .section-header {
+    margin-bottom: 8px !important;
+    gap: 6px !important;
+  }
+  .section-header h3 { font-size: 1.24rem !important; }
+  .section-kicker { font-size: 0.61rem !important; }
+  .field-label {
+    font-size: 0.63rem !important;
+    margin-bottom: 4px !important;
+  }
+  .picker-block { margin-bottom: 8px !important; }
+  .setup-controls { gap: 7px !important; margin-bottom: 9px !important; }
+  .setup-options-row { gap: 7px !important; }
+  .adaptive-info-note { display: none !important; }
+  input[type="search"],
+  input[type="text"],
+  input[type="email"],
+  input[type="password"] {
+    min-height: 38px !important;
+    padding: 7px 11px !important;
+    font-size: 0.84rem !important;
+  }
+  .league-tab-btn {
+    min-height: 34px !important;
+    padding: 5px 10px !important;
+    font-size: 0.74rem !important;
+  }
+  .tier-pill,
+  .euro-pill {
+    min-height: 36px !important;
+    padding: 6px 6px !important;
+    font-size: 0.74rem !important;
+  }
+  .segmented button {
+    min-height: 34px !important;
+    padding: 5px 6px !important;
+    font-size: 0.73rem !important;
+  }
+  .team-grid {
+    gap: 6px !important;
+  }
+  .team-card {
+    padding: 7px !important;
+    gap: 6px !important;
+    min-height: 46px !important;
+  }
+  .has-sticky-footer { padding-bottom: 66px !important; }
+  .sticky-action-bar {
+    padding: 7px 10px calc(7px + var(--safe-bottom)) !important;
+  }
+  .sticky-cta {
+    min-height: 40px !important;
+    padding: 8px 13px !important;
+    font-size: 0.8rem !important;
+    min-width: 112px !important;
+  }
+
+  /* 3. HUB DE CARRERA / COPAS (MUCHO MENOS SCROLL ANTES DE LA TABLA) */
+  .league-top {
+    gap: 8px !important;
+    margin-bottom: 8px !important;
+  }
+  .next-match-card {
+    padding: 11px !important;
+    gap: 7px !important;
+  }
+  .matchup-row {
+    padding: 2px 0 !important;
+    gap: 4px !important;
+  }
+  .matchup-crest-ring {
+    width: 46px !important;
+    height: 46px !important;
+    border-radius: 13px !important;
+  }
+  .matchup-team { gap: 3px !important; }
+  .matchup-team strong { font-size: 0.8rem !important; }
+  .matchup-team span { font-size: 0.61rem !important; }
+  .match-stadium-line { font-size: 0.68rem !important; }
+  .adaptive-meter-strip {
+    padding: 6px 8px !important;
+    gap: 4px !important;
+  }
+  .adaptive-strip-top { font-size: 0.68rem !important; }
+  .adaptive-strip-meta { font-size: 0.64rem !important; }
+  .match-card-cta button {
+    min-height: 42px !important;
+    padding: 9px 14px !important;
+    font-size: 0.86rem !important;
+  }
+
+  .club-summary-card {
+    gap: 7px !important;
+  }
+  .club-summary-head {
+    flex-direction: row !important;
+    align-items: center !important;
+    flex-wrap: wrap !important;
+    gap: 6px !important;
+  }
+  .club-header-btns {
+    display: flex !important;
+    width: auto !important;
+    gap: 4px !important;
+  }
+  .club-header-btns button {
+    width: auto !important;
+    min-height: 32px !important;
+    padding: 4px 8px !important;
+    font-size: 0.72rem !important;
+  }
+  .objective-strip {
+    padding: 6px 9px !important;
+    font-size: 0.71rem !important;
+  }
+  .club-stats-mini { gap: 5px !important; }
+  .stat-pill { padding: 5px 3px !important; border-radius: 9px !important; }
+  .stat-pill strong { font-size: 1.08rem !important; }
+  .stat-pill span { font-size: 0.58rem !important; }
+  .club-pulse-grid { gap: 5px !important; }
+  .pulse-meter { padding: 5px 6px !important; }
+
+  /* Misiones en carrusel horizontal táctil (ahorra ~170px de scroll vertical!) */
+  .missions-panel {
+    padding: 9px 10px !important;
+    margin-bottom: 8px !important;
+  }
+  .missions-panel-head { margin-bottom: 6px !important; }
+  .missions-hint { display: none !important; }
+  .missions-grid {
+    display: flex !important;
+    overflow-x: auto !important;
+    scroll-snap-type: x mandatory;
+    -webkit-overflow-scrolling: touch;
+    scrollbar-width: none;
+    gap: 7px !important;
+    padding-bottom: 2px;
+  }
+  .missions-grid::-webkit-scrollbar { display: none; }
+  .mission-card {
+    flex: 0 0 78% !important;
+    min-width: 215px !important;
+    scroll-snap-align: start;
+    padding: 8px 9px !important;
+  }
+
+  /* 4. PALMARÉS & MODALES COMPACTOS (CERO SCROLL EXCESIVO) */
+  .manager-stats-card,
+  .evo-chart-card,
+  .records-wall-card,
+  .heatmap-notebook-card {
+    padding: 10px !important;
+    margin-bottom: 9px !important;
+  }
+  .records-grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
+    gap: 5px !important;
+  }
+  .record-tile { padding: 7px 4px !important; }
+  .record-tile strong { font-size: 0.92rem !important; }
+  .record-tile small { font-size: 0.59rem !important; }
+
+  .modal-box {
+    padding: 14px 12px calc(14px + var(--safe-bottom)) !important;
+    max-height: 88dvh !important;
+  }
+  .modal-box h3 { font-size: 1.16rem !important; margin-bottom: 4px !important; }
+  .modal-box p { font-size: 0.78rem !important; margin-bottom: 9px !important; }
+
+  /* Ajustes: toggles en 1 fila horizontal, todo el modal entra sin scroll */
+  .settings-list { gap: 7px !important; margin: 8px 0 10px !important; }
+  .settings-modal-box .setting-row {
+    padding: 8px 10px !important;
+    gap: 6px !important;
+  }
+  .settings-modal-box .setting-row.setting-row-toggle {
+    flex-direction: row !important;
+    align-items: center !important;
+  }
+  .settings-modal-box .setting-row.setting-row-toggle .toggle-pill-btn {
+    width: auto !important;
+    min-width: 62px !important;
+    min-height: 34px !important;
+    flex-shrink: 0;
+  }
+  .setting-ico { width: 32px !important; height: 32px !important; font-size: 0.92rem !important; }
+  .setting-copy strong { font-size: 0.8rem !important; }
+  .setting-copy small { font-size: 0.67rem !important; }
+
+  /* Gestión del club: mejoras/mercado en fila compacta + estadio en 2 columnas */
+  .upgrades-grid { gap: 6px !important; margin-top: 6px !important; }
+  .upgrade-card {
+    flex-direction: row !important;
+    align-items: center !important;
+    padding: 8px 9px !important;
+    gap: 8px !important;
+  }
+  .upgrade-card > button {
+    width: auto !important;
+    flex-shrink: 0;
+    min-width: 68px;
+    padding: 6px 9px !important;
+    font-size: 0.74rem !important;
+    min-height: 36px !important;
+  }
+  .specialist-card {
+    flex-direction: column !important;
+    align-items: stretch !important;
+  }
+  .stadium-opt-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+    gap: 6px !important;
+  }
+  .stadium-opt-card {
+    padding: 7px 8px !important;
+    gap: 6px !important;
+    min-height: 44px !important;
+  }
+  .st-opt-ico { width: 26px !important; height: 26px !important; font-size: 0.86rem !important; }
+  .st-opt-copy strong { font-size: 0.73rem !important; }
+  .st-opt-copy small { display: none !important; }
+
+  /* Fin de partido compacto */
+  .modal-score-big { padding: 8px !important; margin: 8px 0 !important; gap: 12px !important; }
+  .modal-score-num { font-size: 1.8rem !important; }
+  #end-actions {
+    display: grid !important;
+    grid-template-columns: 1fr 1fr !important;
+    gap: 7px !important;
+  }
+  #end-actions > button:first-child {
+    grid-column: 1 / -1;
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   .ember-ambient-bg,
   .hero-ember-glow,
