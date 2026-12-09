@@ -232,6 +232,22 @@ body.in-match .topbar { display: none; }
 }
 .btn-ucl:hover:not(:disabled) { filter: brightness(1.1); }
 
+.btn-intl {
+  background: linear-gradient(135deg, #047857 0%, #0f766e 52%, #b45309 100%);
+  color: #fff;
+  padding: 12px 20px;
+  border-radius: 14px;
+  border: 1px solid rgba(253, 224, 71, 0.34);
+  font-weight: 800;
+  font-size: 0.93rem;
+  box-shadow: 0 10px 26px rgba(15, 118, 110, 0.36), inset 0 1px 0 rgba(255, 255, 255, 0.22);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+}
+.btn-intl:hover:not(:disabled) { filter: brightness(1.09); }
+
 .btn-gold {
   background: linear-gradient(135deg, #fbbf24, #d97706);
   color: #0b1120;
@@ -418,6 +434,16 @@ body.in-match .topbar { display: none; }
   .icon-btn { width: 38px; min-height: 38px; padding: 0; }
 }
 
+@media (max-width: 520px) {
+  .segmented.segmented-full button {
+    padding: 7px 6px;
+    font-size: 0.72rem;
+    white-space: normal;
+    line-height: 1.15;
+    min-height: 40px;
+  }
+}
+
 @media (max-width: 480px) {
   .app-shell {
     padding:
@@ -428,18 +454,21 @@ body.in-match .topbar { display: none; }
     gap: 10px;
   }
   .topbar { padding: 7px 9px; border-radius: 14px; gap: 6px; }
-  .topbar-actions { gap: 4px; }
+  .topbar-actions { gap: 4px; flex-wrap: nowrap; }
   .brand { gap: 7px; }
   .brand-ball { width: 32px; height: 32px; font-size: 13px; border-radius: 10px; }
-  .brand h1 { font-size: 1.12rem; }
-  .brand span { font-size: 0.56rem; }
-  .icon-btn, .icon-btn.icon-only { width: 35px; min-height: 35px; padding: 0; font-size: 0.92rem; border-radius: 10px; }
+  .brand h1 { font-size: 1.08rem; }
+  .brand span { display: none; }
+  .icon-btn, .icon-btn.icon-only { width: 34px; min-height: 34px; padding: 0; font-size: 0.88rem; border-radius: 9px; }
   .glass-card { padding: 12px; border-radius: 16px; }
   .section-header { flex-wrap: wrap; gap: 8px; }
-  .section-header h3 { font-size: 1.38rem; }
+  .section-header h3 { font-size: 1.32rem; }
 }
 
-@media (max-width: 390px) {
-  .brand span { display: none; }
-  .icon-btn, .icon-btn.icon-only { width: 33px; min-height: 33px; font-size: 0.88rem; }
+@media (max-width: 375px) {
+  .topbar { padding: 6px 7px; }
+  .brand-ball { width: 28px; height: 28px; font-size: 11px; }
+  .brand h1 { font-size: 0.96rem; }
+  .topbar-actions { gap: 3px; }
+  .icon-btn, .icon-btn.icon-only { width: 31px; min-height: 32px; font-size: 0.82rem; }
 }

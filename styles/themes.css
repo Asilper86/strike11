@@ -307,6 +307,26 @@ body.in-match .kinetic-ticker { display: none; }
   border-color: rgba(255, 77, 28, 0.4);
 }
 
+.hero-cta-sub.hero-cta-quick:hover:not(:disabled) {
+  border-color: rgba(251, 146, 60, 0.78);
+  background: linear-gradient(135deg, rgba(44, 34, 32, 0.96), rgba(22, 18, 22, 0.98));
+  box-shadow: 0 10px 24px rgba(251, 146, 60, 0.18);
+}
+.hero-cta-sub.hero-cta-survival:hover:not(:disabled) {
+  border-color: rgba(250, 204, 21, 0.8);
+  background: linear-gradient(135deg, rgba(84, 30, 20, 0.94), rgba(32, 17, 18, 0.98));
+  box-shadow: 0 10px 24px rgba(245, 158, 11, 0.22);
+}
+.hero-cta-sub.hero-cta-daily:hover:not(:disabled) {
+  border-color: rgba(56, 189, 248, 0.78);
+  background: linear-gradient(135deg, rgba(24, 38, 62, 0.96), rgba(14, 20, 34, 0.98));
+  box-shadow: 0 10px 24px rgba(56, 189, 248, 0.18);
+}
+.hero-cta-sub.hero-cta-saves:hover:not(:disabled) {
+  border-color: rgba(255, 255, 255, 0.34);
+  background: linear-gradient(135deg, rgba(38, 38, 46, 0.95), rgba(20, 20, 26, 0.98));
+}
+
 .ladder-step {
   background: rgba(255, 255, 255, 0.045);
   border-radius: 7px;
