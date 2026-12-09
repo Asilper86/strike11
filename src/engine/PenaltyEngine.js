@@ -12,6 +12,7 @@ import {
   recordHeatmapDive,
   getUserShotHabit
 } from './UserProfileStore.js';
+import { detectDeviceProfile } from './DeviceCompat.js';
 
 /**
  * Motor físico y jugable de tandas de penaltis (60 FPS + 2x substeps)
@@ -22,9 +23,12 @@ import {
 export class PenaltyEngine {
   constructor(canvas, onHudUpdate, onMatchEnd) {
     this.canvas = canvas;
-    this.ctx = canvas.getContext('2d');
+    this.ctx = canvas.getContext('2d', { alpha: false }) || canvas.getContext('2d');
     this.onHudUpdate = onHudUpdate;
     this.onMatchEnd = onMatchEnd;
+    this.deviceProfile = detectDeviceProfile();
+    this.autoLowQuality = this.deviceProfile.isLowEnd;
+    this.slowFrameCount = 0;
 
     this.GOAL_W = 7.32;
     this.GOAL_H = 2.44;
@@ -281,6 +285,15 @@ export class PenaltyEngine {
       this.pointerY = Math.max(0.15, Math.min(2.9, p.y));
     });
 
+    this.canvas.addEventListener('contextmenu', e => e.preventDefault());
+
+    if (typeof ResizeObserver !== 'undefined' && this.canvas.parentElement) {
+      this.stageObserver = new ResizeObserver(() => {
+        if (this.running) this.resize();
+      });
+      this.stageObserver.observe(this.canvas.parentElement);
+    }
+
     this.canvas.addEventListener('pointerdown', e => {
       if (!this.running) return;
       e.preventDefault();
@@ -307,11 +320,15 @@ export class PenaltyEngine {
     });
   }
 
+  isLightGraphics() {
+    return Boolean(this.settings?.lowPowerMode || this.autoLowQuality);
+  }
+
   resize() {
     const stage = this.canvas.parentElement;
     if (!stage) return;
     this.settings = getUserSettings();
-    const maxDpr = this.settings.lowPowerMode ? 1.2 : 2;
+    const maxDpr = this.isLightGraphics() ? 1.15 : (this.deviceProfile?.recommendedMaxDpr || 2);
     const dpr = Math.min(window.devicePixelRatio || 1, maxDpr);
     const rect = stage.getBoundingClientRect();
     this.width = Math.max(280, rect.width);
@@ -522,10 +539,30 @@ export class PenaltyEngine {
     this.lastTime = performance.now();
     cancelAnimationFrame(this.rafId);
 
+    this.slowFrameCount = 0;
     const loop = now => {
       if (!this.running) return;
-      const rawDt = Math.min(0.035, (now - this.lastTime) / 1000);
+      if (typeof document !== 'undefined' && document.hidden) {
+        this.lastTime = now;
+        this.rafId = requestAnimationFrame(loop);
+        return;
+      }
+      const rawDt = Math.min(0.035, Math.max(0.001, (now - this.lastTime) / 1000));
       this.lastTime = now;
+
+      // Auto-optimización adaptativa si el dispositivo baja de ~31 FPS sostenidos
+      if (!this.autoLowQuality && !this.settings?.lowPowerMode) {
+        if (rawDt > 0.032) {
+          this.slowFrameCount++;
+          if (this.slowFrameCount >= 45) {
+            this.autoLowQuality = true;
+            this.resize();
+          }
+        } else if (this.slowFrameCount > 0) {
+          this.slowFrameCount--;
+        }
+      }
+
       const dt = this.slowMoTimer > 0 ? rawDt * 0.34 : rawDt;
       if (this.slowMoTimer > 0) this.slowMoTimer = Math.max(0, this.slowMoTimer - rawDt);
 

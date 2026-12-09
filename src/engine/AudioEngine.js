@@ -31,14 +31,25 @@ export class AudioEngine {
           this.setupBuses();
         }
       }
-      if (this.ctx && this.ctx.state === 'suspended') {
+      if (this.ctx && (this.ctx.state === 'suspended' || this.ctx.state === 'interrupted')) {
         this.ctx.resume().catch(() => {});
       }
     };
 
-    ['pointerdown', 'touchstart', 'click', 'keydown'].forEach(ev => {
+    ['pointerdown', 'touchstart', 'touchend', 'click', 'keydown'].forEach(ev => {
       window.addEventListener(ev, unlock, { passive: true });
     });
+
+    if (typeof document !== 'undefined') {
+      document.addEventListener('visibilitychange', () => {
+        if (!this.ctx) return;
+        if (document.hidden) {
+          this.ctx.suspend().catch(() => {});
+        } else if (!this.muted) {
+          this.ctx.resume().catch(() => {});
+        }
+      });
+    }
   }
 
   setupBuses() {
@@ -73,7 +84,7 @@ export class AudioEngine {
       this.ctx = new AC();
       this.setupBuses();
     }
-    if (this.ctx.state === 'suspended') {
+    if (this.ctx.state === 'suspended' || this.ctx.state === 'interrupted') {
       this.ctx.resume().catch(() => {});
     }
     return this.ctx;

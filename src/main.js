@@ -1,11 +1,22 @@
 import { UIController } from './ui/UIController.js';
 import { applyGlobalVisualSettings } from './engine/UserProfileStore.js';
+import { installBrowserPolyfills } from './engine/DeviceCompat.js';
 
+installBrowserPolyfills();
 applyGlobalVisualSettings();
 
 document.addEventListener('DOMContentLoaded', () => {
   const app = new UIController();
   app.init();
+
+  // Cerrar cualquier modal abierto con Escape en escritorio/teclado externo
+  window.addEventListener('keydown', e => {
+    if (e.key === 'Escape') {
+      document.querySelectorAll('.modal-backdrop.open').forEach(m => {
+        if (m.id !== 'modal-match-end') m.classList.remove('open');
+      });
+    }
+  });
 
   if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === '127.0.0.1' || location.hostname === 'localhost')) {
     window.addEventListener('load', () => {

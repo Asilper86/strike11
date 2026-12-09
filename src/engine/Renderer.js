@@ -113,7 +113,7 @@ export class MatchRenderer {
       }
     }
 
-    if (!e.settings?.lowPowerMode) {
+    if (!e.isLightGraphics?.()) {
       if (e.atmosphere === 'drizzle') this.drawRain(ctx, w, h);
       else if (e.atmosphere === 'snow') this.drawSnow(ctx, w, h);
     }
@@ -322,8 +322,10 @@ export class MatchRenderer {
     const jbY = Math.max(5, roofY - 5);
 
     ctx.save();
-    ctx.shadowColor = theme.accent;
-    ctx.shadowBlur = 14;
+    if (!e.isLightGraphics?.()) {
+      ctx.shadowColor = theme.accent;
+      ctx.shadowBlur = 12;
+    }
     ctx.fillStyle = 'rgba(4, 9, 22, 0.94)';
     ctx.strokeStyle = theme.accent;
     ctx.lineWidth = 1.6;
@@ -341,7 +343,19 @@ export class MatchRenderer {
       const hImg = badgeService.getCanvasImage(e.homeTeam.id);
       const aImg = badgeService.getCanvasImage(e.awayTeam.id);
       if (hImg) ctx.drawImage(hImg, jbX + 8, midY - imgSize * 0.5, imgSize, imgSize);
+      else if (e.homeTeam.isNational && e.homeTeam.flag) {
+        ctx.font = `${imgSize - 2}px system-ui`;
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText(e.homeTeam.flag, jbX + 8 + imgSize * 0.5, midY);
+      }
       if (aImg) ctx.drawImage(aImg, jbX + jbW - imgSize - 8, midY - imgSize * 0.5, imgSize, imgSize);
+      else if (e.awayTeam.isNational && e.awayTeam.flag) {
+        ctx.font = `${imgSize - 2}px system-ui`;
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText(e.awayTeam.flag, jbX + jbW - imgSize * 0.5 - 8, midY);
+      }
 
       // Team color accents on jumbotron sides
       ctx.fillStyle = e.homeTeam.primary;
@@ -779,14 +793,19 @@ export class MatchRenderer {
    */
   drawSkyFireworks(ctx) {
     const fps = this.e.fireworkParticles || [];
+    if (!fps.length) return;
     ctx.save();
     for (let i = 0; i < fps.length; i++) {
       const fp = fps[i];
       const alpha = Math.max(0, Math.min(1, fp.life / (fp.maxLife || 1.2)));
-      ctx.globalAlpha = alpha;
+      // Halo ligero sin shadowBlur (10x más rápido en GPUs móviles)
+      ctx.globalAlpha = alpha * 0.28;
       ctx.fillStyle = fp.color;
-      ctx.shadowColor = fp.color;
-      ctx.shadowBlur = 7;
+      ctx.beginPath();
+      ctx.arc(fp.x, fp.y, fp.size * 2.1, 0, Math.PI * 2);
+      ctx.fill();
+
+      ctx.globalAlpha = alpha;
       ctx.beginPath();
       ctx.arc(fp.x, fp.y, fp.size, 0, Math.PI * 2);
       ctx.fill();
@@ -1055,11 +1074,13 @@ export class MatchRenderer {
     ctx.fillStyle = turfGlow;
     ctx.fillRect(0, horizonY, w, h - horizonY);
 
-    // Crisp Chalk Pitch Markings with soft glow
+    // Crisp Chalk Pitch Markings with soft glow (skip blur on low-power GPUs)
     ctx.save();
     ctx.strokeStyle = 'rgba(255, 255, 255, 0.88)';
-    ctx.shadowColor = 'rgba(255, 255, 255, 0.28)';
-    ctx.shadowBlur = 4;
+    if (!e.isLightGraphics?.()) {
+      ctx.shadowColor = 'rgba(255, 255, 255, 0.28)';
+      ctx.shadowBlur = 4;
+    }
     ctx.lineWidth = 2.4;
 
     // Goal line

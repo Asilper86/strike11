@@ -1971,6 +1971,116 @@ html.colorblind-mode .form-dot.f-l { background: #D55E00; color: #fff; }
   }
 }
 
+/* ==================== COMPATIBILIDAD MULTI-DISPOSITIVO (FIREFOX, iOS, FOLD, TABLET, LANDSCAPE) ==================== */
+
+/* Firefox range slider coherente con Chrome/Safari */
+.s11-range::-moz-range-track {
+  height: 6px;
+  border-radius: 999px;
+  background: linear-gradient(90deg, rgba(255, 77, 28, 0.55), rgba(250, 204, 21, 0.55));
+}
+.s11-range::-moz-range-thumb {
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  background: linear-gradient(135deg, #ff4d1c, #facc15);
+  border: 2px solid #09090c;
+  box-shadow: 0 0 10px rgba(255, 77, 28, 0.55);
+  cursor: pointer;
+}
+
+/* Evitar auto-zoom forzado de iOS Safari en inputs y sticky-hover en pantallas táctiles */
+@media (hover: none) and (pointer: coarse) {
+  input[type="search"],
+  input[type="text"],
+  input[type="email"],
+  input[type="password"] {
+    font-size: 16px !important;
+  }
+  .hero-cta-sub:hover:not(:disabled),
+  .team-card:hover,
+  .feature-box:hover,
+  .event-choice-btn:hover {
+    transform: none;
+  }
+}
+
+/* Pantallas muy estrechas (320px – 365px: iPhone SE clásico, Galaxy Fold cerrado, Android compacto) */
+@media (max-width: 365px) {
+  .hero-cta-sub {
+    padding: 7px 6px !important;
+    gap: 6px !important;
+    min-height: 50px !important;
+  }
+  .cta-icon {
+    width: 28px !important;
+    height: 28px !important;
+    font-size: 0.92rem !important;
+  }
+  .hero-cta-sub .cta-copy strong { font-size: 0.72rem !important; }
+  .hero-cta-sub .cta-copy small { font-size: 0.57rem !important; }
+  .records-grid { grid-template-columns: repeat(2, minmax(0, 1fr)) !important; }
+  .stadium-opt-grid { grid-template-columns: 1fr !important; }
+}
+
+/* Tablets (iPad Portrait/Landscape, Android Tablets: 641px – 1024px) */
+@media (min-width: 641px) and (max-width: 1024px) {
+  .app-shell {
+    max-width: 960px;
+    padding-left: calc(16px + var(--safe-left));
+    padding-right: calc(16px + var(--safe-right));
+  }
+  .hero-actions { max-width: 680px; }
+  .team-grid { grid-template-columns: repeat(auto-fill, minmax(162px, 1fr)); }
+  .missions-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .modal-box { max-width: 580px; }
+}
+
+/* Móvil en Horizontal (Landscape <= 520px de alto): prioriza el estadio y controles en 1 línea */
+@media (max-height: 520px) and (orientation: landscape) {
+  body.in-match .app-shell {
+    gap: 4px !important;
+    padding:
+      calc(4px + var(--safe-top))
+      calc(8px + var(--safe-right))
+      calc(4px + var(--safe-bottom))
+      calc(8px + var(--safe-left)) !important;
+  }
+  .match-hud { padding: 3px 8px !important; gap: 6px !important; }
+  .hud-score { font-size: 1.15rem !important; }
+  .hud-meta { font-size: 0.58rem !important; margin-top: 1px !important; }
+  .canvas-stage { min-height: 140px !important; border-radius: 11px !important; }
+  .match-controls-bar {
+    flex-direction: row !important;
+    align-items: center !important;
+    padding: 4px 8px !important;
+    gap: 6px !important;
+  }
+  .turn-hint {
+    text-align: left !important;
+    font-size: 0.72rem !important;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .match-btn-group {
+    width: auto !important;
+    flex-wrap: nowrap !important;
+    gap: 5px !important;
+  }
+  .shot-style-pad.visible {
+    flex: 0 0 auto !important;
+    order: 0 !important;
+    width: auto !important;
+  }
+  .shoot-action-btn,
+  .dive-btn {
+    min-height: 38px !important;
+    padding: 6px 10px !important;
+    font-size: 0.78rem !important;
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   .ember-ambient-bg,
   .hero-ember-glow,
