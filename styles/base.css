@@ -454,12 +454,13 @@ body.in-match .topbar { display: none; }
     gap: 10px;
   }
   .topbar { padding: 7px 9px; border-radius: 14px; gap: 6px; }
-  .topbar-actions { gap: 4px; flex-wrap: nowrap; }
-  .brand { gap: 7px; }
+  .topbar-actions { gap: 4px; flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; max-width: 100%; }
+  .topbar-actions::-webkit-scrollbar { display: none; }
+  .brand { gap: 7px; flex-shrink: 0; }
   .brand-ball { width: 32px; height: 32px; font-size: 13px; border-radius: 10px; }
-  .brand h1 { font-size: 1.08rem; }
+  .brand h1 { font-size: 1.04rem; }
   .brand span { display: none; }
-  .icon-btn, .icon-btn.icon-only { width: 34px; min-height: 34px; padding: 0; font-size: 0.88rem; border-radius: 9px; }
+  .icon-btn, .icon-btn.icon-only { width: 33px; min-height: 33px; padding: 0; font-size: 0.86rem; border-radius: 9px; flex-shrink: 0; }
   .glass-card { padding: 12px; border-radius: 16px; }
   .section-header { flex-wrap: wrap; gap: 8px; }
   .section-header h3 { font-size: 1.32rem; }

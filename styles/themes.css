@@ -131,6 +131,16 @@ body.in-match .ember-ambient-bg { display: none; }
   border-color: rgba(255, 77, 28, 0.5);
   color: #fde047;
 }
+.icon-btn-home {
+  background: rgba(255, 77, 28, 0.14);
+  border-color: rgba(255, 118, 56, 0.48);
+  color: #fed7aa;
+}
+.icon-btn-home:hover {
+  background: rgba(255, 77, 28, 0.28);
+  border-color: #ff4d1c;
+  color: #ffffff;
+}
 
 /* ==================== CINTA CINÉTICA CONTINUA ==================== */
 .kinetic-ticker {

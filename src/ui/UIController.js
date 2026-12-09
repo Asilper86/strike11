@@ -421,6 +421,10 @@ export class UIController {
     document.querySelectorAll('.view').forEach(v => v.classList.remove('active'));
     $(viewId).classList.add('active');
     const inMatch = viewId === 'view-match';
+    const homeNav = $('btn-nav-home');
+    if (homeNav) {
+      homeNav.style.display = (viewId !== 'view-home' && !inMatch) ? 'inline-flex' : 'none';
+    }
     $('btn-nav-career').style.display = (this.state.career && viewId !== 'view-career-hub' && !inMatch) ? 'inline-flex' : 'none';
     const cupNav = $('btn-nav-cup');
     if (cupNav) {
@@ -3090,6 +3094,12 @@ export class UIController {
       }
     };
 
+    if ($('btn-nav-home')) {
+      $('btn-nav-home').onclick = () => {
+        audio.playClick(540);
+        this.renderHome();
+      };
+    }
     $('btn-nav-career').onclick = () => this.renderCareerHub();
     if ($('btn-nav-cup')) $('btn-nav-cup').onclick = () => this.renderEuroCupHub();
     if ($('btn-nav-intl')) $('btn-nav-intl').onclick = () => this.renderIntlHub();
