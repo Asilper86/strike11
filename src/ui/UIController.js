@@ -8,11 +8,18 @@ import {
   EUROPE_ORDER,
   CLUBS_BY_LEAGUE,
   TEAM_MAP,
-  INITIAL_EUROPEAN_SEEDS_2026
+  INITIAL_EUROPEAN_SEEDS_2026,
+  NATIONAL_TEAMS,
+  INTERNATIONAL_COMPETITIONS
 } from '../data/index.js';
 import { audio } from '../engine/AudioEngine.js';
 import { PenaltyEngine } from '../engine/PenaltyEngine.js';
 import { computeAdaptiveMatchProfile } from '../engine/DifficultyProfile.js';
+import {
+  getUserSettings,
+  saveUserSettings,
+  renderHeatmapCardHTML
+} from '../engine/UserProfileStore.js';
 import {
   formatSeasonLabel,
   computeStandings,
@@ -28,6 +35,17 @@ import {
   resolveEuropeanStage,
   createStandaloneEuropeanCup
 } from '../career/EuropeanEngine.js';
+import {
+  INTL_STAGE_LABELS,
+  getIntlStage,
+  getIntlGroupStandings,
+  getIntlBestRunnersUpIds,
+  createInternationalCup,
+  findTeamMatchInIntlStage,
+  resolveIntlStage,
+  saveIntlCup,
+  loadIntlCup
+} from '../career/InternationalEngine.js';
 import {
   createCareer,
   getClubEuropeanComp,
@@ -45,6 +63,12 @@ import {
 } from '../career/CareerManager.js';
 import {
   getClubSpecialists,
+  STAR_SPECIALISTS_MARKET,
+  KEEPER_SPECIALISTS_MARKET,
+  ensureSpecialistCareerState,
+  recordSpecialistKickResult,
+  signMarketSpecialist,
+  signMarketKeeper,
   BALL_SKINS,
   GLOVE_SKINS,
   getEquippedCosmetics,
@@ -97,6 +121,7 @@ import {
 import { createShieldSVG } from './Shields.js';
 import { badgeService } from './BadgeService.js';
 import { cloudService } from './CloudService.js';
+import { shareMatchCard } from './ShareCardService.js';
 import {
   validateCareer,
   autoSaveCareer,
@@ -107,6 +132,7 @@ import {
   saveEuroCup,
   loadEuroCup,
   syncCloudSaves,
+  pushProfileToCloud,
   clearLocalSavesForAccountSwitch
 } from './Storage.js';
 
@@ -117,6 +143,13 @@ export class UIController {
     this.state = {
       career: null,
       euroCup: null,
+      intlCup: null,
+      // International (Mundial / Eurocopa) setup
+      intlSetupComp: 'worldcup',
+      intlSetupDiff: 'pro',
+      intlSetupConfed: 'ALL',
+      intlSetupTeamId: 'nt_esp',
+      intlSetupSearch: '',
       // Career setup
       setupCountry: 'es',
       setupTier: 1,
@@ -171,9 +204,18 @@ export class UIController {
     cloudService.subscribe(() => this.updateCloudAccountUI());
     this.state.career = loadAutoCareer();
     this.state.euroCup = loadEuroCup();
+    this.state.intlCup = loadIntlCup();
     this.updateCloudAccountUI();
     this.renderHome();
     this.initCloudSession();
+  }
+
+  handleBackOnline() {
+    if (cloudService.isLoggedIn()) {
+      this.performCloudSync(false);
+      pushProfileToCloud();
+      this.showToast('📶 Conexión recuperada · Sincronizando con la nube');
+    }
   }
 
   async initCloudSession() {
@@ -181,7 +223,9 @@ export class UIController {
     this.updateCloudAccountUI();
     if (cloudService.isLoggedIn()) {
       await this.performCloudSync(Boolean(res?.restoredFromHash));
-      if (res?.restoredFromHash) {
+      if (res?.isRecovery) {
+        this.openPasswordRecoveryModal();
+      } else if (res?.restoredFromHash) {
         this.showToast('☁️ ¡Email confirmado! Sesión iniciada y sincronizada.');
       }
     }
@@ -195,6 +239,9 @@ export class UIController {
       if (res.autoCareer) {
         this.state.career = res.autoCareer;
       }
+      this.state.intlCup = loadIntlCup();
+      const s = getUserSettings();
+      audio.setVolumes(s);
       const homeActive = $('view-home').classList.contains('active');
       const hubActive = $('view-career-hub').classList.contains('active');
       if (homeActive) this.renderHome();
@@ -282,12 +329,52 @@ export class UIController {
     const logged = cloudService.isLoggedIn();
     $('auth-guest-panel').style.display = logged ? 'none' : 'block';
     $('auth-user-panel').style.display = logged ? 'block' : 'none';
+    if ($('auth-recovery-panel')) $('auth-recovery-panel').style.display = 'none';
     if (!logged) {
       this.setAuthMode(preferredMode);
       $('auth-password').value = '';
     }
     this.updateCloudAccountUI();
     $('modal-auth').classList.add('open');
+  }
+
+  openPasswordRecoveryModal() {
+    $('auth-guest-panel').style.display = 'none';
+    $('auth-user-panel').style.display = 'none';
+    if ($('auth-recovery-panel')) $('auth-recovery-panel').style.display = 'block';
+    if ($('auth-new-password')) $('auth-new-password').value = '';
+    if ($('auth-recovery-feedback')) {
+      $('auth-recovery-feedback').style.display = 'none';
+      $('auth-recovery-feedback').textContent = '';
+    }
+    $('modal-auth').classList.add('open');
+  }
+
+  openSettingsModal() {
+    const s = getUserSettings();
+    const sfxPct = Math.round(s.sfxVolume * 100);
+    const ambPct = Math.round(s.ambientVolume * 100);
+    if ($('set-sfx-vol')) $('set-sfx-vol').value = String(sfxPct);
+    if ($('set-sfx-val')) $('set-sfx-val').textContent = `${sfxPct}%`;
+    if ($('set-amb-vol')) $('set-amb-vol').value = String(ambPct);
+    if ($('set-amb-val')) $('set-amb-val').textContent = `${ambPct}%`;
+    const lpBtn = $('btn-toggle-lowpower');
+    if (lpBtn) {
+      lpBtn.classList.toggle('active', s.lowPowerMode);
+      lpBtn.textContent = s.lowPowerMode ? 'ON' : 'OFF';
+    }
+    const cbBtn = $('btn-toggle-colorblind');
+    if (cbBtn) {
+      cbBtn.classList.toggle('active', s.colorblindMode);
+      cbBtn.textContent = s.colorblindMode ? 'ON' : 'OFF';
+    }
+    const pwaSt = $('settings-pwa-status');
+    if (pwaSt) {
+      pwaSt.textContent = navigator.onLine
+        ? '📶 En línea · Caché PWA activa para jugar sin cobertura y sincronizar al reconectar.'
+        : '✈️ Modo Sin Conexión activo · Tus partidas se guardan en local y subirán al volver a tener red.';
+    }
+    $('modal-settings').classList.add('open');
   }
 
   renderAdaptiveStripHTML(userTeam, rivalTeam, difficultyId, opts = {}) {
@@ -423,13 +510,14 @@ export class UIController {
     });
   }
 
-  renderAllLeagueTabs(containerId, activeLgId, includeEurope, onSelect) {
+  renderAllLeagueTabs(containerId, activeLgId, includeEurope, onSelect, includeNational = false) {
     const el = $(containerId);
     const items = ALL_LEAGUE_ORDER.map(id => {
       const lg = LEAGUES[id];
       return { id, label: `${lg.flag} ${lg.shortName}` };
     });
     if (includeEurope) items.push({ id: 'europe', label: '🌍 Europa' });
+    if (includeNational) items.push({ id: 'international', label: '🏆 Selecciones' });
 
     el.innerHTML = items.map(it =>
       `<button class="league-tab-btn ${activeLgId === it.id ? 'active' : ''}" data-lg="${it.id}">${it.label}</button>`
@@ -1094,6 +1182,7 @@ export class UIController {
     const unlocked = unlockAchievement(id);
     if (unlocked) {
       audio.playPerfectLock();
+      pushProfileToCloud();
       this.showToast(`🏅 Logro: ${unlocked.icon} ${unlocked.title}`);
     }
   }
@@ -1165,28 +1254,32 @@ export class UIController {
       };
     });
     this.renderSpecialistsTab();
+    this.renderSpecialistMarketTab();
   }
 
   renderSpecialistsTab() {
     const c = this.state.career;
     if (!c) return;
-    if (!Array.isArray(c.specialistOrder) || c.specialistOrder.length !== 5) {
-      c.specialistOrder = [0, 1, 2, 3, 4];
-    }
-    const specs = getClubSpecialists(c.userTeamId, c.specialistOrder);
+    ensureSpecialistCareerState(c);
+    const specs = getClubSpecialists(c.userTeamId, c.specialistOrder, c);
     const list = $('specialists-list');
     if (!list) return;
-    list.innerHTML = specs.map((sp, idx) => `
+    list.innerHTML = specs.map((sp, idx) => {
+      const pct = sp.stats.shots > 0 ? Math.round((sp.stats.goals / sp.stats.shots) * 100) : null;
+      const statsStr = sp.stats.shots > 0 ? `${sp.stats.goals}/${sp.stats.shots} (${pct}%)` : 'Sin tiros aún';
+      const formCls = sp.form.id === 'hot' ? 'form-hot' : sp.form.id === 'cold' ? 'form-cold' : '';
+      return `
       <div class="upgrade-card">
         <div class="upgrade-info">
-          <strong>${idx + 1}º Tiro · #${sp.number} ${sp.name}</strong>
-          <small>${sp.trait.icon} <strong>${sp.trait.label}:</strong> ${sp.trait.desc}</small>
+          <strong>${idx + 1}º Tiro · #${sp.number} ${sp.name}${sp.isStar ? '<span class="spec-star-tag">⭐ ESTRELLA</span>' : ''}<span class="spec-form-pill ${formCls}">${sp.form.icon} ${sp.form.label}</span></strong>
+          <small>${sp.trait.icon} <strong>${sp.trait.label}:</strong> ${sp.starData?.desc || sp.trait.desc} · 📊 ${statsStr}</small>
         </div>
         <div style="display:flex;gap:4px;">
           <button type="button" class="btn-ghost btn-compact" data-sp-up="${idx}" ${idx === 0 ? 'disabled' : ''}>⬆</button>
           <button type="button" class="btn-ghost btn-compact" data-sp-dn="${idx}" ${idx === 4 ? 'disabled' : ''}>⬇</button>
         </div>
-      </div>`).join('');
+      </div>`;
+    }).join('');
 
     list.querySelectorAll('[data-sp-up]').forEach(btn => {
       btn.onclick = () => {
@@ -1210,6 +1303,70 @@ export class UIController {
     });
   }
 
+  renderSpecialistMarketTab() {
+    const c = this.state.career;
+    if (!c) return;
+    ensureSpecialistCareerState(c);
+    const gkList = $('keeper-market-list');
+    const spList = $('specialist-market-list');
+    if (gkList) {
+      gkList.innerHTML = KEEPER_SPECIALISTS_MARKET.map(gk => {
+        const owned = c.signedKeeper?.id === gk.id;
+        const canBuy = !owned && (c.clubBudget || 0) >= gk.cost;
+        return `
+          <div class="upgrade-card">
+            <div class="upgrade-info">
+              <strong>${gk.icon} ${gk.name}${owned ? '<span class="spec-star-tag">✓ TITULAR</span>' : ''}</strong>
+              <small>${gk.desc}</small>
+            </div>
+            <button type="button" class="${owned ? 'btn-ghost' : 'btn-gold'} btn-compact" data-buy-gk="${gk.id}" ${canBuy ? '' : 'disabled'}>
+              ${owned ? '✓ Fichado' : `${gk.cost.toFixed(1)} M€`}
+            </button>
+          </div>`;
+      }).join('');
+      gkList.querySelectorAll('[data-buy-gk]').forEach(btn => {
+        btn.onclick = () => {
+          const res = signMarketKeeper(c, btn.dataset.buyGk);
+          if (!res.ok) { this.showToast(res.reason); return; }
+          audio.playTrophyFanfare();
+          autoSaveCareer(c);
+          this.renderClubUpgradesModal();
+          this.renderCareerHub();
+          this.showToast(`🧤 ¡${res.def.name} ficha como portero parapenaltis!`);
+        };
+      });
+    }
+    if (spList) {
+      const signedIds = new Set(Object.values(c.signedSpecialists || {}).filter(Boolean).map(s => s.id));
+      spList.innerHTML = STAR_SPECIALISTS_MARKET.map((sp, idx) => {
+        const owned = signedIds.has(sp.id);
+        const canBuy = !owned && (c.clubBudget || 0) >= sp.cost;
+        const targetSlot = idx % 5;
+        return `
+          <div class="upgrade-card">
+            <div class="upgrade-info">
+              <strong>⭐ #${sp.number} ${sp.name} <small style="color:#fde047;">(Slot ${targetSlot + 1}º)</small></strong>
+              <small>${sp.desc}</small>
+            </div>
+            <button type="button" class="${owned ? 'btn-ghost' : 'btn-gold'} btn-compact" data-buy-sp="${sp.id}" data-buy-slot="${targetSlot}" ${canBuy ? '' : 'disabled'}>
+              ${owned ? '✓ En plantilla' : `${sp.cost.toFixed(1)} M€`}
+            </button>
+          </div>`;
+      }).join('');
+      spList.querySelectorAll('[data-buy-sp]').forEach(btn => {
+        btn.onclick = () => {
+          const res = signMarketSpecialist(c, btn.dataset.buySp, Number(btn.dataset.buySlot));
+          if (!res.ok) { this.showToast(res.reason); return; }
+          audio.playPerfectLock();
+          autoSaveCareer(c);
+          this.renderClubUpgradesModal();
+          this.renderCareerHub();
+          this.showToast(`⭐ ¡${res.def.name} se une a tus 5 lanzadores!`);
+        };
+      });
+    }
+  }
+
   renderAchievementsModal() {
     const unlocked = getUnlockedAchievements();
     const count = Object.keys(unlocked).length;
@@ -1226,6 +1383,8 @@ export class UIController {
         </div>`;
     }).join('');
     this.renderCosmeticsTab();
+    const hmSlot = $('vitrina-heatmap-slot');
+    if (hmSlot) hmSlot.innerHTML = renderHeatmapCardHTML();
   }
 
   renderCosmeticsTab() {
@@ -1253,6 +1412,7 @@ export class UIController {
             return;
           }
           setEquippedCosmetic(kind, skin.id);
+          pushProfileToCloud();
           audio.playPerfectLock();
           this.renderCosmeticsTab();
           this.showToast(`${skin.icon} ${skin.name} equipado`);
@@ -1664,6 +1824,226 @@ export class UIController {
     this.showView('view-euro-hub');
   }
 
+  /* ==================== MUNDIAL 2026 & EUROCOPA (SELECCIONES) ==================== */
+  renderIntlSetup() {
+    const st = this.state;
+    const isEuro = st.intlSetupComp === 'euro';
+    $('intl-setup-comp-seg').querySelectorAll('button').forEach(b => {
+      b.classList.toggle('active', b.dataset.comp === st.intlSetupComp);
+    });
+    $('intl-setup-diff-seg').querySelectorAll('button').forEach(b => {
+      b.classList.toggle('active', b.dataset.diff === st.intlSetupDiff);
+    });
+
+    const confeds = isEuro
+      ? [{ id: 'UEFA', label: '🇪🇺 UEFA (24)' }]
+      : [
+          { id: 'ALL', label: '🌍 Todas (39)' },
+          { id: 'UEFA', label: '🇪🇺 UEFA' },
+          { id: 'CONMEBOL', label: '🌎 Sudamérica' },
+          { id: 'CAF', label: '🌍 África' },
+          { id: 'CONCACAF', label: '🌎 Concacaf' },
+          { id: 'AFC', label: '🌏 Asia/Oceanía' }
+        ];
+    if (isEuro) st.intlSetupConfed = 'UEFA';
+
+    const tabsEl = $('intl-confed-tabs');
+    tabsEl.innerHTML = confeds.map(c =>
+      `<button class="league-tab-btn ${st.intlSetupConfed === c.id ? 'active' : ''}" data-cf="${c.id}">${c.label}</button>`
+    ).join('');
+    tabsEl.querySelectorAll('button').forEach(b => {
+      b.onclick = () => {
+        audio.playClick(540);
+        st.intlSetupConfed = b.dataset.cf;
+        this.renderIntlSetup();
+      };
+    });
+
+    const q = (st.intlSetupSearch || '').trim().toLowerCase();
+    let pool = isEuro
+      ? NATIONAL_TEAMS.filter(t => t.confed === 'UEFA')
+      : (st.intlSetupConfed === 'ALL' ? NATIONAL_TEAMS : NATIONAL_TEAMS.filter(t => t.confed === st.intlSetupConfed));
+    if (q) {
+      pool = NATIONAL_TEAMS.filter(t =>
+        (!isEuro || t.confed === 'UEFA') &&
+        (t.name.toLowerCase().includes(q) || t.abbr.toLowerCase().includes(q) || t.confed.toLowerCase().includes(q))
+      );
+    }
+
+    if (isEuro && TEAM_MAP[st.intlSetupTeamId]?.confed !== 'UEFA') {
+      st.intlSetupTeamId = 'nt_esp';
+    }
+
+    const grid = $('intl-team-grid');
+    grid.innerHTML = pool.map(t => `
+      <button class="team-card ${st.intlSetupTeamId === t.id ? 'selected' : ''}" data-id="${t.id}">
+        ${createShieldSVG(t, 28)}
+        <div class="team-card-info">
+          <div class="team-card-name">${t.name}</div>
+          <div class="team-card-meta"><span>${t.abbr} · ${t.confed}</span><span>★ ${t.rating}</span></div>
+        </div>
+      </button>`).join('');
+    grid.querySelectorAll('.team-card').forEach(b => {
+      b.onclick = () => {
+        audio.playClick(580);
+        st.intlSetupTeamId = b.dataset.id;
+        this.renderIntlSetup();
+      };
+    });
+
+    const sel = TEAM_MAP[st.intlSetupTeamId];
+    $('btn-confirm-intl').disabled = !sel;
+    $('intl-selected-preview').innerHTML = sel
+      ? `${createShieldSVG(sel, 24)} <span class="selected-preview-text"><strong>${sel.name}</strong> (★${sel.rating})</span>`
+      : 'Elige una selección para el sorteo';
+  }
+
+  renderIntlTournamentHTML(tourney, highlightTeamId) {
+    if (!tourney) return '';
+    const comp = INTERNATIONAL_COMPETITIONS[tourney.compId];
+    const stage = getIntlStage(tourney);
+    const bestRunners = getIntlBestRunnersUpIds(tourney);
+    const isWc = tourney.compId === 'worldcup';
+
+    const renderKoCard = (title, matches) => {
+      if (!matches || !matches.length) return '';
+      return `
+        <div class="ko-stage-block">
+          <div class="field-label" style="margin-bottom:6px;">${title}</div>
+          <div class="ko-grid">
+            ${matches.map(m => {
+              const h = TEAM_MAP[m.home], a = TEAM_MAP[m.away];
+              const isU = m.home === highlightTeamId || m.away === highlightTeamId;
+              return `
+                <div class="ko-match-card ${isU ? 'user-fixture' : ''}">
+                  <div class="ko-team ${m.winner === m.home ? 'winner' : ''}">${createShieldSVG(h, 20)}<span>${h.name}</span><strong>${m.played ? m.homeGoals : '-'}</strong></div>
+                  <div class="ko-team ${m.winner === m.away ? 'winner' : ''}">${createShieldSVG(a, 20)}<span>${a.name}</span><strong>${m.played ? m.awayGoals : '-'}</strong></div>
+                </div>`;
+            }).join('')}
+          </div>
+        </div>`;
+    };
+
+    const champBanner = tourney.champion ? `
+      <div class="euro-champ-banner" style="border-color:${comp.accent};">
+        <div>🏆 CAMPEÓN · ${comp.name.toUpperCase()}</div>
+        <div style="display:flex;align-items:center;justify-content:center;gap:10px;margin-top:6px;">
+          ${createShieldSVG(TEAM_MAP[tourney.champion], 34)}
+          <strong style="font-size:1.15rem;">${TEAM_MAP[tourney.champion].name}</strong>
+        </div>
+      </div>` : '';
+
+    const koHtml = [
+      tourney.final ? renderKoCard('🏆 Gran Final', [tourney.final]) : '',
+      renderKoCard('🔥 Semifinales', tourney.sf),
+      renderKoCard('⚡ Cuartos de Final', tourney.qf),
+      renderKoCard('⚔️ Octavos de Final', tourney.r16)
+    ].filter(Boolean).join('');
+
+    const groupsHtml = `
+      <div class="field-label" style="margin:12px 0 8px;">📊 Fase de Grupos (${isWc ? 'pasan los 2 primeros de cada grupo' : 'pasan los 6 primeros + 2 mejores segundos'})</div>
+      <div class="euro-groups-grid">
+        ${tourney.groups.map(g => {
+          const rows = getIntlGroupStandings(g);
+          return `
+            <div class="euro-group-card">
+              <div class="euro-group-head">Grupo ${g.name}</div>
+              <table class="euro-group-table">
+                <thead><tr><th>#</th><th>Selección</th><th>PJ</th><th>DG</th><th>Pts</th></tr></thead>
+                <tbody>
+                  ${rows.map((r, idx) => {
+                    const q = isWc ? idx < 2 : (idx === 0 || (idx === 1 && bestRunners.has(r.id)));
+                    return `<tr class="${r.id === highlightTeamId ? 'user-row' : ''}">
+                      <td>${q ? '<span class="zone-bar z-champions"></span>' : ''}${idx + 1}</td>
+                      <td><div class="team-cell-flex">${createShieldSVG(r.team, 18)}<span>${r.team.name}</span></div></td>
+                      <td>${r.pj}</td>
+                      <td>${r.dg > 0 ? '+' + r.dg : r.dg}</td>
+                      <td><strong>${r.pts}</strong></td>
+                    </tr>`;
+                  }).join('')}
+                </tbody>
+              </table>
+            </div>`;
+        }).join('')}
+      </div>`;
+
+    return `${champBanner}${koHtml}${groupsHtml}`;
+  }
+
+  renderIntlHub() {
+    const cup = this.state.intlCup;
+    if (!cup) {
+      this.renderIntlSetup();
+      this.showView('view-intl-setup');
+      return;
+    }
+    const comp = INTERNATIONAL_COMPETITIONS[cup.compId];
+    const tourney = cup.tournament;
+    const uTeam = TEAM_MAP[cup.userTeamId];
+    const stage = getIntlStage(tourney);
+    const pending = findTeamMatchInIntlStage(tourney, cup.userTeamId);
+
+    $('intl-cup-user-shield').innerHTML = createShieldSVG(uTeam, 42);
+    $('intl-cup-user-name').textContent = uTeam.name;
+    $('intl-cup-user-meta').textContent = `${comp.icon} ${comp.name} · ★${uTeam.rating}`;
+    $('intl-cup-comp-badge').textContent = `${comp.icon} ${comp.name}`;
+    $('intl-cup-stage-badge').textContent = INTL_STAGE_LABELS[stage] || 'Torneo';
+
+    const playBtn = $('btn-play-intl-match');
+    const simBtn = $('btn-sim-intl-rest');
+    const newBtn = $('btn-new-intl-done');
+    const strip = $('intl-cup-adaptive-strip');
+
+    if (pending) {
+      const h = TEAM_MAP[pending.match.home];
+      const a = TEAM_MAP[pending.match.away];
+      const isHome = h.id === cup.userTeamId;
+      const rival = isHome ? a : h;
+      const { homeKit, awayKit } = resolveMatchKits(h, a);
+      $('intl-cup-next-matchup').innerHTML = `
+        <div class="matchup-team">${createShieldSVG(h, 40)}<strong>${h.name}</strong><small>${renderMiniKitSVG(homeKit, 15)} ★${h.rating}</small></div>
+        <div class="matchup-vs">VS</div>
+        <div class="matchup-team">${createShieldSVG(a, 40)}<strong>${a.name}</strong><small>${renderMiniKitSVG(awayKit, 15)} ★${a.rating}</small></div>`;
+      $('intl-cup-match-stadium').textContent = `🏟️ ${h.stadium} · ${pending.stageLabel}`;
+      strip.style.display = 'flex';
+      strip.innerHTML = this.renderAdaptiveStripHTML(uTeam, rival, cup.difficulty, {
+        isKnockout: pending.isKnockout, isAway: !isHome, competitionTheme: cup.compId
+      });
+      $('intl-cup-status-strip').textContent = `En competición · ${pending.stageLabel}`;
+      playBtn.style.display = 'inline-flex';
+      simBtn.style.display = 'none';
+      newBtn.style.display = 'none';
+    } else if (stage !== 'finished') {
+      $('intl-cup-next-matchup').innerHTML = `<div style="padding:12px 0;color:var(--muted);">Tu selección fue eliminada. Puedes simular el resto del torneo para conocer al campeón.</div>`;
+      $('intl-cup-match-stadium').textContent = `${comp.name} · ${INTL_STAGE_LABELS[stage]}`;
+      strip.style.display = 'none';
+      $('intl-cup-status-strip').textContent = 'Eliminado del torneo';
+      playBtn.style.display = 'none';
+      simBtn.style.display = 'inline-flex';
+      newBtn.style.display = 'none';
+    } else {
+      const champ = TEAM_MAP[tourney.champion];
+      const won = tourney.champion === cup.userTeamId;
+      $('intl-cup-next-matchup').innerHTML = `
+        <div style="display:flex;align-items:center;justify-content:center;gap:12px;padding:10px 0;">
+          ${createShieldSVG(champ, 44)}
+          <div>
+            <div style="font-size:0.78rem;color:#facc15;font-weight:800;">🏆 CAMPEÓN ${comp.abbr}</div>
+            <strong style="font-size:1.15rem;">${champ.name}</strong>
+          </div>
+        </div>`;
+      $('intl-cup-match-stadium').textContent = won ? `🎉 ¡Campeón histórico de ${comp.name}!` : `${comp.name} finalizada`;
+      strip.style.display = 'none';
+      $('intl-cup-status-strip').textContent = won ? `🏆 ¡CAMPEÓN DE ${comp.name.toUpperCase()}!` : `Campeón: ${champ.name}`;
+      playBtn.style.display = 'none';
+      simBtn.style.display = 'none';
+      newBtn.style.display = 'inline-flex';
+    }
+
+    $('standalone-intl-content').innerHTML = this.renderIntlTournamentHTML(tourney, cup.userTeamId);
+    this.showView('view-intl-hub');
+  }
+
   renderPressTab() {
     const c = this.state.career;
     if (!c) return;
@@ -1760,7 +2140,7 @@ export class UIController {
           <div class="stat-pill"><strong>${ms.bestKmh > 0 ? ms.bestKmh : '--'}</strong><span>km/h Máx</span></div>
           <div class="stat-pill"><strong style="color:#facc15;">${totalTrophies}</strong><span>Títulos</span></div>
         </div>
-      </div>`;
+      </div>` + renderHeatmapCardHTML();
 
     if (!c.history.length) {
       box.innerHTML = statsHtml + `<p style="color:var(--muted);text-align:center;padding:18px 8px;font-size:0.86rem;line-height:1.5;">Aún no has completado ninguna temporada. Aquí aparecerán los campeones de las 5 Grandes Ligas, Champions, Europa, Conference, ascensos y tus trofeos al cerrar el curso ${formatSeasonLabel(c.seasonYear)}.</p>`;
@@ -1907,15 +2287,16 @@ export class UIController {
     this.renderAllLeagueTabs('quick-p1-tabs', st.quickP1League, true, lg => {
       st.quickP1League = lg;
       this.renderQuickSetup();
-    });
+    }, true);
     this.renderAllLeagueTabs('quick-cpu-tabs', st.quickCpuLeague, true, lg => {
       st.quickCpuLeague = lg;
       this.renderQuickSetup();
-    });
+    }, true);
 
     const renderCol = (lgKey, selId, elId, onSel) => {
       const el = $(elId);
-      el.innerHTML = CLUBS_BY_LEAGUE[lgKey].map(t => `
+      const list = lgKey === 'international' ? NATIONAL_TEAMS : CLUBS_BY_LEAGUE[lgKey];
+      el.innerHTML = list.map(t => `
         <button class="team-card ${selId === t.id ? 'selected' : ''}" data-id="${t.id}">
           ${createShieldSVG(t, 28)}
           <div class="team-card-info"><div class="team-card-name">${t.name}</div><div class="team-card-meta"><span>${t.abbr}</span><span>★ ${t.rating}</span></div></div>
@@ -1962,20 +2343,23 @@ export class UIController {
 
   /* ==================== MATCH EXECUTION ==================== */
   launchMatch(ctx) {
-    this.state.activeMatchContext = ctx;
-    badgeService.getCanvasImage(ctx.homeTeam.id);
-    badgeService.getCanvasImage(ctx.awayTeam.id);
+    const fullCtx = ctx.source?.startsWith('career_') && this.state.career
+      ? { ...ctx, careerExtras: this.state.career }
+      : ctx;
+    this.state.activeMatchContext = fullCtx;
+    badgeService.getCanvasImage(fullCtx.homeTeam.id);
+    badgeService.getCanvasImage(fullCtx.awayTeam.id);
 
-    $('hud-home-shield').innerHTML = createShieldSVG(ctx.homeTeam, 30);
-    $('hud-home-abbr').textContent = ctx.homeTeam.abbr;
-    $('hud-home-rating').textContent = `★${ctx.homeTeam.rating}`;
-    $('hud-home-name').textContent = ctx.homeTeam.name;
-    $('hud-away-shield').innerHTML = createShieldSVG(ctx.awayTeam, 30);
-    $('hud-away-abbr').textContent = ctx.awayTeam.abbr;
-    $('hud-away-rating').textContent = `★${ctx.awayTeam.rating}`;
-    $('hud-away-name').textContent = ctx.awayTeam.name;
+    $('hud-home-shield').innerHTML = createShieldSVG(fullCtx.homeTeam, 30);
+    $('hud-home-abbr').textContent = fullCtx.homeTeam.abbr;
+    $('hud-home-rating').textContent = `★${fullCtx.homeTeam.rating}`;
+    $('hud-home-name').textContent = fullCtx.homeTeam.name;
+    $('hud-away-shield').innerHTML = createShieldSVG(fullCtx.awayTeam, 30);
+    $('hud-away-abbr').textContent = fullCtx.awayTeam.abbr;
+    $('hud-away-rating').textContent = `★${fullCtx.awayTeam.rating}`;
+    $('hud-away-name').textContent = fullCtx.awayTeam.name;
     this.showView('view-match');
-    this.engine.startMatch(ctx);
+    this.engine.startMatch(fullCtx);
   }
 
   updateMatchHud(hud) {
@@ -2082,12 +2466,16 @@ export class UIController {
       }
     }
 
-    // Actualizar estadísticas globales de mánager si es partido de Modo Carrera
+    // Actualizar estadísticas globales de mánager y especialistas si es partido de Modo Carrera
+    let trophyCeremonyTitle = null;
     if (ctx.source?.startsWith('career_') && this.state.career) {
       const c = this.state.career;
       if (!c.managerStats) c.managerStats = { played: 0, wins: 0, goals: 0, saves: 0, bestKmh: 0 };
       c.managerStats.played++;
       if (uGoals > cGoals) c.managerStats.wins++;
+      if (Array.isArray(result.specialistKickLog)) {
+        result.specialistKickLog.forEach(item => recordSpecialistKickResult(c, item.slot, item.scored));
+      }
       c.managerStats.goals += uGoals;
       c.managerStats.saves += (result.stats?.userSaves || 0);
       if ((result.stats?.maxShotKmh || 0) > c.managerStats.bestKmh) {
@@ -2166,7 +2554,7 @@ export class UIController {
       autoSaveCareer(c);
 
       if (wonTrophy) {
-        audio.playTrophyFanfare();
+        trophyCeremonyTitle = comp.name;
         this.grantAchievement('euro_champion');
       }
 
@@ -2203,7 +2591,7 @@ export class UIController {
       autoSaveCareer(c);
 
       if (wonTrophy) {
-        audio.playTrophyFanfare();
+        trophyCeremonyTitle = cupInfo.name;
         this.grantAchievement('cup_champion');
       }
 
@@ -2235,7 +2623,7 @@ export class UIController {
       });
       autoSaveCareer(c);
       if (scRes.won) {
-        audio.playTrophyFanfare();
+        trophyCeremonyTitle = ctx.supercupTitle;
         this.grantAchievement('cup_champion');
       }
       $('end-subtitle').textContent = scRes.won
@@ -2264,7 +2652,7 @@ export class UIController {
       autoSaveCareer(c);
 
       if (won && c.stage === 'season_end') {
-        audio.playTrophyFanfare();
+        trophyCeremonyTitle = 'Ascenso a 1ª División';
         this.grantAchievement('promotion_hero');
       }
 
@@ -2294,7 +2682,7 @@ export class UIController {
 
       const wonTrophy = cup.tournament.champion === cup.userTeamId;
       if (wonTrophy) {
-        audio.playTrophyFanfare();
+        trophyCeremonyTitle = comp.name;
         this.grantAchievement('euro_champion');
       }
 
@@ -2309,6 +2697,35 @@ export class UIController {
       $('btn-end-next').onclick = () => {
         $('modal-match-end').classList.remove('open');
         this.renderEuroCupHub();
+      };
+    } else if (ctx.source === 'intl_cup') {
+      const cup = this.state.intlCup;
+      const comp = INTERNATIONAL_COMPETITIONS[cup.compId];
+      const pending = findTeamMatchInIntlStage(cup.tournament, cup.userTeamId);
+      const { results: stageResults } = resolveIntlStage(cup.tournament, pending ? {
+        match: pending.match,
+        homeGoals: result.homeGoals,
+        awayGoals: result.awayGoals
+      } : null);
+      saveIntlCup(cup);
+
+      const wonTrophy = cup.tournament.champion === cup.userTeamId;
+      if (wonTrophy) {
+        trophyCeremonyTitle = comp.name;
+        this.grantAchievement('euro_champion');
+      }
+
+      $('end-subtitle').textContent = wonTrophy
+        ? `🏆 ¡CAMPEÓN DE ${comp.name.toUpperCase()}!`
+        : `${comp.icon} ${comp.name} · ${ctx.stageLabel}`;
+      resList.style.display = 'block';
+      resList.innerHTML = `<div style="font-weight:800;margin-bottom:5px;color:var(--muted);">Resultados · ${ctx.stageLabel}</div>` +
+        stageResults.map(m => `<div class="mini-res-row"><span>${TEAM_MAP[m.home].name} vs ${TEAM_MAP[m.away].name}</span><strong>${m.homeGoals} - ${m.awayGoals}</strong></div>`).join('');
+
+      actions.innerHTML = `<button class="btn-intl" id="btn-end-next">${wonTrophy ? 'Ver Trofeo y Cuadro 🏆' : 'Volver al Torneo →'}</button>`;
+      $('btn-end-next').onclick = () => {
+        $('modal-match-end').classList.remove('open');
+        this.renderIntlHub();
       };
     } else if (ctx.source === 'survival') {
       const run = this.state.survivalRun;
@@ -2407,7 +2824,54 @@ export class UIController {
       };
     }
 
-    $('modal-match-end').classList.add('open');
+    // Añadir botón Compartir Resultado PNG en todos los partidos (#8)
+    const shareBtn = document.createElement('button');
+    shareBtn.type = 'button';
+    shareBtn.className = 'btn-secondary';
+    shareBtn.textContent = '📸 Compartir';
+    shareBtn.onclick = async () => {
+      audio.playClick(600);
+      shareBtn.disabled = true;
+      shareBtn.textContent = '⏳ Creando...';
+      try {
+        const res = await shareMatchCard({
+          homeTeam: ctx.homeTeam,
+          awayTeam: ctx.awayTeam,
+          homeGoals: result.homeGoals,
+          awayGoals: result.awayGoals,
+          matchLabel: ctx.matchLabel || 'STRIKE11 2026/27',
+          headline: $('end-title').textContent,
+          subtitle: $('end-subtitle').textContent,
+          stats: result.stats,
+          trophyTitle: trophyCeremonyTitle
+        });
+        if (res.ok) {
+          this.showToast(res.method === 'share' ? '📸 Tarjeta compartida' : '📸 Tarjeta PNG descargada');
+        }
+      } catch (_) {
+        this.showToast('⚠️ No se pudo generar la imagen');
+      } finally {
+        shareBtn.disabled = false;
+        shareBtn.textContent = '📸 Compartir';
+      }
+    };
+    actions.appendChild(shareBtn);
+
+    // Sincronizar perfil global (logros, mapa de calor, récords, mundial) con Supabase
+    pushProfileToCloud();
+
+    // Si ganó un trofeo, lanzar Ceremonia de Trofeo animada en el estadio antes del modal (#8)
+    if (trophyCeremonyTitle) {
+      const userTeam = ctx.userSide === 'home' ? ctx.homeTeam : ctx.awayTeam;
+      this.engine.startTrophyCeremony({
+        title: trophyCeremonyTitle,
+        team: userTeam,
+        duration: 2.9,
+        onDone: () => $('modal-match-end').classList.add('open')
+      });
+    } else {
+      $('modal-match-end').classList.add('open');
+    }
   }
 
   /* ==================== SAVES MODAL ==================== */
@@ -2555,6 +3019,12 @@ export class UIController {
         const tab = b.dataset.atab;
         $('ach-tab-achievements').style.display = tab === 'achievements' ? 'block' : 'none';
         $('ach-tab-cosmetics').style.display = tab === 'cosmetics' ? 'block' : 'none';
+        if ($('ach-tab-heatmap')) {
+          $('ach-tab-heatmap').style.display = tab === 'heatmap' ? 'block' : 'none';
+          if (tab === 'heatmap' && $('vitrina-heatmap-slot')) {
+            $('vitrina-heatmap-slot').innerHTML = renderHeatmapCardHTML();
+          }
+        }
       };
     });
     $('btn-open-club-upgrades').onclick = () => {
@@ -2571,8 +3041,202 @@ export class UIController {
         const tab = b.dataset.ctab;
         $('club-tab-upgrades').style.display = tab === 'upgrades' ? 'block' : 'none';
         $('club-tab-specialists').style.display = tab === 'specialists' ? 'block' : 'none';
+        if ($('club-tab-market')) $('club-tab-market').style.display = tab === 'market' ? 'block' : 'none';
       };
     });
+
+    // Ajustes (Audio SFX/Ambiente, Ahorro Batería, Daltónico y PWA Offline)
+    const openSet = () => { audio.playClick(540); this.openSettingsModal(); };
+    if ($('btn-open-settings')) $('btn-open-settings').onclick = openSet;
+    if ($('btn-match-settings')) $('btn-match-settings').onclick = openSet;
+    if ($('btn-close-settings')) {
+      $('btn-close-settings').onclick = () => {
+        $('modal-settings').classList.remove('open');
+        pushProfileToCloud();
+      };
+    }
+    if ($('set-sfx-vol')) {
+      $('set-sfx-vol').oninput = e => {
+        const pct = Number(e.target.value);
+        if ($('set-sfx-val')) $('set-sfx-val').textContent = `${pct}%`;
+        const next = saveUserSettings({ sfxVolume: pct / 100 });
+        audio.setVolumes(next);
+      };
+      $('set-sfx-vol').onchange = () => audio.playClick(620);
+    }
+    if ($('set-amb-vol')) {
+      $('set-amb-vol').oninput = e => {
+        const pct = Number(e.target.value);
+        if ($('set-amb-val')) $('set-amb-val').textContent = `${pct}%`;
+        const next = saveUserSettings({ ambientVolume: pct / 100 });
+        audio.setVolumes(next);
+      };
+    }
+    if ($('btn-toggle-lowpower')) {
+      $('btn-toggle-lowpower').onclick = () => {
+        const cur = getUserSettings();
+        const next = saveUserSettings({ lowPowerMode: !cur.lowPowerMode });
+        audio.playClick(540);
+        this.engine.settings = next;
+        if (this.engine.running) this.engine.resize();
+        this.openSettingsModal();
+        this.showToast(next.lowPowerMode ? '🔋 Ahorro de batería activado' : '⚡ Gráficos completos activados');
+      };
+    }
+    if ($('btn-toggle-colorblind')) {
+      $('btn-toggle-colorblind').onclick = () => {
+        const cur = getUserSettings();
+        const next = saveUserSettings({ colorblindMode: !cur.colorblindMode });
+        audio.playClick(540);
+        this.engine.settings = next;
+        this.openSettingsModal();
+        this.showToast(next.colorblindMode ? '👁️ Modo Daltónico (Alto Contraste) activado' : '👁️ Colores estándar restaurados');
+      };
+    }
+
+    // Mundial 2026 & Eurocopa (Selecciones Nacionales)
+    if ($('btn-open-intl')) {
+      $('btn-open-intl').onclick = () => {
+        audio.playClick(580);
+        if (this.state.intlCup) this.renderIntlHub();
+        else {
+          this.renderIntlSetup();
+          this.showView('view-intl-setup');
+        }
+      };
+    }
+    if ($('btn-back-home-intl')) $('btn-back-home-intl').onclick = () => this.renderHome();
+    if ($('btn-intl-hub-home')) $('btn-intl-hub-home').onclick = () => this.renderHome();
+    if ($('intl-setup-comp-seg')) {
+      $('intl-setup-comp-seg').querySelectorAll('button').forEach(b => {
+        b.onclick = () => {
+          audio.playClick(540);
+          this.state.intlSetupComp = b.dataset.comp;
+          this.renderIntlSetup();
+        };
+      });
+    }
+    if ($('intl-setup-diff-seg')) {
+      $('intl-setup-diff-seg').querySelectorAll('button').forEach(b => {
+        b.onclick = () => {
+          audio.playClick(540);
+          this.state.intlSetupDiff = b.dataset.diff;
+          this.renderIntlSetup();
+        };
+      });
+    }
+    if ($('intl-search')) {
+      $('intl-search').oninput = e => {
+        this.state.intlSetupSearch = e.target.value;
+        this.renderIntlSetup();
+      };
+    }
+    if ($('btn-confirm-intl')) {
+      $('btn-confirm-intl').onclick = () => {
+        const team = TEAM_MAP[this.state.intlSetupTeamId];
+        if (!team) return;
+        this.state.intlCup = createInternationalCup(
+          this.state.intlSetupComp,
+          team.id,
+          this.state.intlSetupDiff
+        );
+        saveIntlCup(this.state.intlCup);
+        pushProfileToCloud();
+        audio.playPerfectLock();
+        this.renderIntlHub();
+        this.showToast(`🌍 Sorteo de ${INTERNATIONAL_COMPETITIONS[this.state.intlSetupComp].name} completado`);
+      };
+    }
+    if ($('btn-play-intl-match')) {
+      $('btn-play-intl-match').onclick = () => {
+        const cup = this.state.intlCup;
+        if (!cup) return;
+        const pending = findTeamMatchInIntlStage(cup.tournament, cup.userTeamId);
+        if (!pending) return;
+        const userSide = pending.match.home === cup.userTeamId ? 'home' : 'away';
+        this.launchMatch({
+          source: 'intl_cup',
+          mode: pending.isKnockout ? 'knockout' : 'league',
+          homeTeam: TEAM_MAP[pending.match.home],
+          awayTeam: TEAM_MAP[pending.match.away],
+          userSide,
+          compId: cup.compId,
+          stageLabel: pending.stageLabel,
+          competitionTheme: cup.compId,
+          matchLabel: `${pending.compInfo.abbr} · ${pending.stageLabel}`,
+          difficulty: cup.difficulty
+        });
+      };
+    }
+    if ($('btn-sim-intl-rest')) {
+      $('btn-sim-intl-rest').onclick = () => {
+        const cup = this.state.intlCup;
+        if (!cup) return;
+        while (getIntlStage(cup.tournament) !== 'finished') {
+          resolveIntlStage(cup.tournament, null);
+        }
+        saveIntlCup(cup);
+        pushProfileToCloud();
+        this.renderIntlHub();
+        this.showToast(`🏆 Campeón: ${TEAM_MAP[cup.tournament.champion].name}`);
+      };
+    }
+    const resetIntl = () => {
+      this.renderIntlSetup();
+      this.showView('view-intl-setup');
+    };
+    if ($('btn-reset-intl')) {
+      $('btn-reset-intl').onclick = () => {
+        this.showConfirm('Nuevo Torneo de Selecciones', '¿Sortear un nuevo Mundial o Eurocopa? Se sustituirá el torneo actual.', resetIntl);
+      };
+    }
+    if ($('btn-new-intl-done')) $('btn-new-intl-done').onclick = resetIntl;
+
+    // Recuperar contraseña en Auth (#9)
+    if ($('btn-auth-forgot')) {
+      $('btn-auth-forgot').onclick = async () => {
+        const email = $('auth-email').value.trim();
+        const fb = $('auth-feedback');
+        fb.style.display = 'none';
+        try {
+          await cloudService.sendPasswordReset(email);
+          fb.className = 'auth-feedback ok';
+          fb.textContent = '📧 ¡Enlace enviado! Revisa tu correo (y Spam) para elegir una nueva contraseña.';
+          fb.style.display = 'block';
+        } catch (err) {
+          fb.className = 'auth-feedback err';
+          fb.textContent = err?.message || 'Introduce tu email para recuperar la contraseña.';
+          fb.style.display = 'block';
+        }
+      };
+    }
+    if ($('btn-close-auth-recovery')) {
+      $('btn-close-auth-recovery').onclick = () => $('modal-auth').classList.remove('open');
+    }
+    if ($('auth-recovery-form')) {
+      $('auth-recovery-form').onsubmit = async e => {
+        e.preventDefault();
+        const pw = $('auth-new-password').value;
+        const fb = $('auth-recovery-feedback');
+        const btn = $('btn-auth-save-password');
+        fb.style.display = 'none';
+        btn.disabled = true;
+        try {
+          await cloudService.updatePassword(pw);
+          fb.className = 'auth-feedback ok';
+          fb.textContent = '✅ Contraseña actualizada correctamente.';
+          fb.style.display = 'block';
+          this.showToast('🔑 Contraseña actualizada');
+          setTimeout(() => $('modal-auth').classList.remove('open'), 1100);
+        } catch (err) {
+          fb.className = 'auth-feedback err';
+          fb.textContent = err?.message || 'Error al actualizar la contraseña.';
+          fb.style.display = 'block';
+        } finally {
+          btn.disabled = false;
+        }
+      };
+    }
     $('btn-account').onclick = () => { audio.playClick(560); this.openAuthModal('login'); };
     $('btn-home-account').onclick = () => { audio.playClick(560); this.openAuthModal('login'); };
     $('btn-close-auth-guest').onclick = () => $('modal-auth').classList.remove('open');

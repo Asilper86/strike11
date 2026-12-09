@@ -21,6 +21,7 @@ import { CLUBS_BUNDESLIGA2 } from './clubs-bundesliga2.js';
 import { CLUBS_LIGUE1 } from './clubs-ligue1.js';
 import { CLUBS_LIGUE2 } from './clubs-ligue2.js';
 import { CLUBS_EUROPE } from './clubs-europe.js';
+import { NATIONAL_TEAMS, INTERNATIONAL_COMPETITIONS } from './national-teams.js';
 
 export {
   COUNTRIES,
@@ -32,7 +33,9 @@ export {
   ALL_LEAGUE_ORDER,
   EUROPEAN_COMPETITIONS,
   EUROPE_ORDER,
-  DIFFICULTY_PRESETS
+  DIFFICULTY_PRESETS,
+  NATIONAL_TEAMS,
+  INTERNATIONAL_COMPETITIONS
 };
 
 export const CLUBS_BY_LEAGUE = {
@@ -63,7 +66,7 @@ export const ALL_CLUBS = [
   ...CLUBS_EUROPE
 ];
 
-export const TEAM_MAP = Object.fromEntries(ALL_CLUBS.map(club => [club.id, club]));
+export const TEAM_MAP = Object.fromEntries([...ALL_CLUBS, ...NATIONAL_TEAMS].map(team => [team.id, team]));
 
 /**
  * Clasificados iniciales 2026/27 a Competiciones Europeas:
@@ -102,5 +105,8 @@ export const INITIAL_EUROPEAN_SEEDS_2026 = {
 export function getClubLeagueInfo(teamId) {
   const club = TEAM_MAP[teamId];
   if (!club) return null;
+  if (club.isNational) {
+    return { id: 'international', name: 'Selección Nacional', shortName: club.confed || 'Selección', flag: club.flag || '🌍', accent: '#f59e0b', tier: 1 };
+  }
   return LEAGUES[club.league] || { id: 'europe', name: 'Resto de Europa', shortName: 'Europa', flag: '🌍', accent: '#38bdf8', tier: 1 };
 }

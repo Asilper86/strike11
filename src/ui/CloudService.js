@@ -92,6 +92,7 @@ class CloudService {
         const params = new URLSearchParams(window.location.hash.slice(1));
         const access_token = params.get('access_token');
         const refresh_token = params.get('refresh_token');
+        const hashType = params.get('type') || '';
         const expires_in = Number(params.get('expires_in') || 3600);
         if (access_token) {
           const user = await this.fetchUserWithToken(access_token);
@@ -105,7 +106,7 @@ class CloudService {
             try {
               window.history.replaceState(null, '', window.location.pathname + window.location.search);
             } catch (_) {}
-            return { restoredFromHash: true };
+            return { restoredFromHash: true, isRecovery: hashType === 'recovery' };
           }
         }
       }
@@ -239,6 +240,52 @@ class CloudService {
       user: data.user
     });
     return { loggedIn: true };
+  }
+
+  async sendPasswordReset(email) {
+    const cleanEmail = String(email || '').trim().toLowerCase();
+    if (!cleanEmail || !cleanEmail.includes('@')) {
+      throw new Error('Introduce tu correo electrónico primero.');
+    }
+    const redirectUrl = typeof window !== 'undefined'
+      ? `${window.location.origin}${window.location.pathname}`
+      : 'https://asilper86.github.io/strike11/';
+
+    const res = await fetch(`${SUPABASE_URL}/auth/v1/recover?redirect_to=${encodeURIComponent(redirectUrl)}`, {
+      method: 'POST',
+      headers: {
+        apikey: SUPABASE_KEY,
+        'Content-Type': 'application/json'
+      },
+      body: JSON.stringify({ email: cleanEmail })
+    });
+    if (!res.ok) {
+      const data = await res.json().catch(() => ({}));
+      throw new Error(translateAuthError(data.msg || data.error_description || data.error || data.message));
+    }
+    return { sent: true };
+  }
+
+  async updatePassword(newPassword) {
+    const ok = await this.ensureValidToken();
+    if (!ok) throw new Error('Sesión no válida. Vuelve a abrir el enlace de tu email.');
+    if (!newPassword || newPassword.length < 6) {
+      throw new Error('La nueva contraseña debe tener al menos 6 caracteres.');
+    }
+    const res = await fetch(`${SUPABASE_URL}/auth/v1/user`, {
+      method: 'PUT',
+      headers: {
+        apikey: SUPABASE_KEY,
+        Authorization: `Bearer ${this.session.access_token}`,
+        'Content-Type': 'application/json'
+      },
+      body: JSON.stringify({ password: newPassword })
+    });
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok) {
+      throw new Error(translateAuthError(data.msg || data.error_description || data.error || data.message));
+    }
+    return { updated: true };
   }
 
   async signOut() {

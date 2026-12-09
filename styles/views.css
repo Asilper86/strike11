@@ -1270,3 +1270,216 @@ table.standings.compact-group th { padding: 7px 5px; }
   flex-wrap: wrap;
   margin-bottom: 10px;
 }
+
+
+/* ==================== SELECCIONES, HEATMAP, AJUSTES, DALTÓNICO Y AHORRO ==================== */
+.national-flag-badge {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 50%;
+  background: radial-gradient(circle at 30% 30%, rgba(255,255,255,0.18), rgba(15,23,42,0.88));
+  border: 1.5px solid rgba(255,255,255,0.28);
+  box-shadow: 0 2px 6px rgba(0,0,0,0.35);
+  flex-shrink: 0;
+}
+
+.btn-intl {
+  background: linear-gradient(135deg, #f59e0b 0%, #d97706 55%, #0284c7 100%);
+  color: #fff;
+  border: 1px solid rgba(253, 224, 71, 0.42);
+  box-shadow: 0 8px 22px rgba(245, 158, 11, 0.28);
+}
+.btn-intl:hover { filter: brightness(1.08); transform: translateY(-1px); }
+
+/* Mapa de Calor (Libreta del Portero) */
+.heatmap-notebook-card {
+  background: rgba(15, 23, 42, 0.56);
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  padding: 12px;
+  margin-bottom: 14px;
+}
+.heatmap-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+  margin-bottom: 10px;
+}
+.hm-totals {
+  font-size: 0.74rem;
+  color: var(--muted);
+  font-weight: 700;
+}
+.heatmap-dual-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
+@media (max-width: 600px) {
+  .heatmap-dual-grid { grid-template-columns: 1fr; }
+}
+.hm-col-title {
+  font-size: 0.74rem;
+  font-weight: 700;
+  color: #e2e8f0;
+  margin-bottom: 6px;
+}
+.heatmap-goal-frame {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 4px;
+  padding: 6px;
+  border: 2px solid rgba(255, 255, 255, 0.45);
+  border-bottom: 2px dashed rgba(34, 197, 94, 0.5);
+  border-radius: 8px 8px 3px 3px;
+  background: rgba(2, 6, 23, 0.6);
+}
+.heatmap-cell {
+  border-radius: 6px;
+  padding: 6px 4px;
+  text-align: center;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 1px;
+  border: 1px solid rgba(255, 255, 255, 0.08);
+}
+.heatmap-cell .hm-zone { font-size: 0.62rem; color: #cbd5e1; text-transform: uppercase; letter-spacing: 0.02em; }
+.heatmap-cell strong { font-size: 0.92rem; color: #fff; font-family: 'Barlow Condensed', sans-serif; letter-spacing: 0.02em; }
+.heatmap-cell small { font-size: 0.64rem; color: rgba(226, 232, 240, 0.75); }
+
+/* Especialistas forma + mercado */
+.spec-form-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  font-size: 0.68rem;
+  font-weight: 700;
+  padding: 2px 7px;
+  border-radius: 99px;
+  margin-left: 4px;
+  background: rgba(255, 255, 255, 0.08);
+  color: #e2e8f0;
+}
+.spec-form-pill.form-hot { background: rgba(249, 115, 22, 0.22); color: #fdba74; border: 1px solid rgba(249, 115, 22, 0.4); }
+.spec-form-pill.form-cold { background: rgba(56, 189, 248, 0.18); color: #bae6fd; border: 1px solid rgba(56, 189, 248, 0.35); }
+.spec-star-tag {
+  display: inline-block;
+  font-size: 0.64rem;
+  font-weight: 800;
+  padding: 1px 6px;
+  border-radius: 99px;
+  background: rgba(250, 204, 21, 0.2);
+  color: #fde047;
+  border: 1px solid rgba(250, 204, 21, 0.45);
+  margin-left: 5px;
+}
+
+/* Modal de Ajustes (Audio / Rendimiento / Daltónico) */
+.settings-list {
+  display: grid;
+  gap: 10px;
+  margin: 10px 0 14px;
+  text-align: left;
+}
+.setting-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 10px 12px;
+  border-radius: 12px;
+  background: rgba(255, 255, 255, 0.04);
+  border: 1px solid var(--border);
+}
+.setting-copy strong { display: block; font-size: 0.86rem; color: #f8fafc; }
+.setting-copy small { display: block; font-size: 0.74rem; color: var(--muted); margin-top: 2px; }
+.vol-slider-wrap {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 135px;
+}
+.vol-slider-wrap input[type="range"] {
+  width: 96px;
+  accent-color: var(--accent, #ff4d1c);
+  cursor: pointer;
+}
+.vol-slider-wrap span {
+  font-size: 0.74rem;
+  font-weight: 700;
+  color: #e2e8f0;
+  min-width: 34px;
+  text-align: right;
+}
+.toggle-pill-btn {
+  min-width: 72px;
+  padding: 7px 12px;
+  border-radius: 99px;
+  font-size: 0.76rem;
+  font-weight: 800;
+  border: 1px solid var(--border);
+  background: rgba(255, 255, 255, 0.06);
+  color: var(--muted);
+  cursor: pointer;
+}
+.toggle-pill-btn.active {
+  background: rgba(34, 197, 94, 0.22);
+  border-color: rgba(34, 197, 94, 0.55);
+  color: #86efac;
+}
+html.colorblind-mode .toggle-pill-btn.active {
+  background: rgba(0, 114, 178, 0.34);
+  border-color: #56B4E9;
+  color: #bae6fd;
+}
+
+/* Auth forgot password link */
+.auth-forgot-link {
+  background: none;
+  border: none;
+  color: #93c5fd;
+  font-size: 0.78rem;
+  font-weight: 600;
+  text-decoration: underline;
+  cursor: pointer;
+  padding: 4px 0;
+  text-align: right;
+  justify-self: end;
+}
+.auth-forgot-link:hover { color: #dbeafe; }
+
+/* Modo Daltónico (Okabe-Ito alto contraste + símbolos ✓/✕) */
+html.colorblind-mode .kick-dot.goal {
+  background: #0072B2 !important;
+  border-color: #56B4E9 !important;
+  box-shadow: 0 0 8px rgba(86, 180, 233, 0.75) !important;
+}
+html.colorblind-mode .kick-dot.miss {
+  background: #D55E00 !important;
+  border-color: #F0E442 !important;
+}
+html.colorblind-mode .zone-bar.z-champions,
+html.colorblind-mode .legend-dot.z-champions { background: #0072B2 !important; }
+html.colorblind-mode .zone-bar.z-promo,
+html.colorblind-mode .legend-dot.z-promo { background: #56B4E9 !important; }
+html.colorblind-mode .zone-bar.z-relegation,
+html.colorblind-mode .legend-dot.z-relegation { background: #D55E00 !important; }
+html.colorblind-mode .zone-bar.z-playoff,
+html.colorblind-mode .legend-dot.z-playoff { background: #F0E442 !important; }
+
+/* Modo Ahorro de Batería (pausa animaciones CSS pesadas de fondo) */
+html.low-power-mode .ember-ambient-bg,
+html.low-power-mode .hero-ember-glow {
+  display: none !important;
+}
+html.low-power-mode .kinetic-ticker-track {
+  animation: none !important;
+}
+html.low-power-mode * {
+  transition-duration: 0.05s !important;
+}

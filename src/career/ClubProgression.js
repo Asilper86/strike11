@@ -75,6 +75,9 @@ export function getClubRatingBonus(career) {
   for (const def of CLUB_UPGRADE_CATALOG) {
     total += (u[def.id] || 0) * def.ratingPerLevel;
   }
+  if (career.signedKeeper?.ratingBonus) {
+    total += career.signedKeeper.ratingBonus;
+  }
   return Math.round(total);
 }
 

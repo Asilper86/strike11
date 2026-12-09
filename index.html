@@ -14,7 +14,7 @@
   <link rel="manifest" href="./manifest.json">
   <link rel="stylesheet" href="./styles/tokens.css">
   <link rel="stylesheet" href="./styles/base.css">
-  <link rel="stylesheet" href="./styles/views.css">
+  <link rel="stylesheet" href="./styles/views.css?v=430">
   <link rel="stylesheet" href="./styles/match.css">
   <link rel="stylesheet" href="./styles/themes.css">
 </head>
@@ -45,6 +45,7 @@
       <button class="icon-btn" id="btn-open-saves" aria-label="Guardados">
         <span>💾</span><span class="btn-label-sm">Guardados</span>
       </button>
+      <button class="icon-btn icon-only" id="btn-open-settings" aria-label="Ajustes de audio, gráficos y accesibilidad" title="Ajustes">⚙️</button>
       <button class="icon-btn icon-only" id="btn-sound" aria-label="Silenciar o activar sonido">🔊</button>
     </div>
   </header>
@@ -100,6 +101,13 @@
           <span class="cta-copy">
             <strong>Copa Europea</strong>
             <small>Champions · Europa · Conference</small>
+          </span>
+        </button>
+        <button class="btn-intl hero-cta-sub" id="btn-open-intl">
+          <span class="cta-icon">🌍</span>
+          <span class="cta-copy">
+            <strong>Mundial &amp; Eurocopa</strong>
+            <small>32 Selecciones · Grupos y Final</small>
           </span>
         </button>
         <button class="btn-secondary hero-cta-sub" id="btn-open-quick">
@@ -489,6 +497,94 @@
     </div>
   </section>
 
+  <!-- ==================== CONFIGURAR MUNDIAL / EUROCOPA (SELECCIONES) ==================== -->
+  <section id="view-intl-setup" class="view has-sticky-footer">
+    <div class="glass-card">
+      <div class="section-header">
+        <div>
+          <span class="section-kicker">Torneo Internacional de Selecciones</span>
+          <h3>🌍 Mundial 2026 &amp; Eurocopa</h3>
+        </div>
+        <button class="btn-ghost btn-compact" id="btn-back-home-intl">← Volver</button>
+      </div>
+
+      <div class="setup-controls">
+        <div class="setup-options-row">
+          <div class="opt-group">
+            <div class="field-label">1. Competición Internacional</div>
+            <div class="segmented segmented-full" id="intl-setup-comp-seg">
+              <button type="button" class="active" data-comp="worldcup">🌍 Mundial 2026 (32)</button>
+              <button type="button" data-comp="euro">🇪🇺 Eurocopa (24)</button>
+            </div>
+          </div>
+          <div class="opt-group">
+            <div class="field-label">Dificultad Base (Adaptativa)</div>
+            <div class="segmented segmented-full" id="intl-setup-diff-seg">
+              <button type="button" data-diff="normal">Normal</button>
+              <button type="button" class="active" data-diff="pro">Pro</button>
+              <button type="button" data-diff="legend">Leyenda</button>
+            </div>
+          </div>
+        </div>
+        <div class="setup-search-wrap">
+          <div class="field-label">2. Elige tu selección nacional</div>
+          <input type="search" id="intl-search" placeholder="Buscar selección (España, Argentina, Brasil, Francia...)" autocomplete="off">
+        </div>
+      </div>
+
+      <div class="league-tabs-scroll" id="intl-confed-tabs" style="margin-bottom:10px;"></div>
+      <div id="intl-team-grid" class="team-grid"></div>
+    </div>
+
+    <div class="sticky-action-bar">
+      <div class="sticky-bar-inner">
+        <div id="intl-selected-preview" class="selected-preview">Elige una selección para el sorteo</div>
+        <button class="btn-intl sticky-cta" id="btn-confirm-intl" disabled>🌍 Sortear Grupos →</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- ==================== HUB MUNDIAL / EUROCOPA ==================== -->
+  <section id="view-intl-hub" class="view">
+    <div class="league-top">
+      <div class="next-match-card" id="intl-cup-match-card">
+        <div class="match-card-head">
+          <span id="intl-cup-comp-badge" class="match-comp-pill">Copa del Mundo 2026</span>
+          <span id="intl-cup-stage-badge" class="match-round-pill">Grupos · J1</span>
+        </div>
+        <div class="matchup-row" id="intl-cup-next-matchup"></div>
+        <div class="match-stadium-line" id="intl-cup-match-stadium"></div>
+        <div class="adaptive-meter-strip" id="intl-cup-adaptive-strip" style="display:none;"></div>
+        <div class="match-card-cta">
+          <button class="btn-intl" id="btn-play-intl-match" style="width:100%;">🌍 Jugar Partido Internacional</button>
+          <button class="btn-secondary" id="btn-sim-intl-rest" style="display:none;width:100%;">⏩ Simular Resto del Torneo</button>
+          <button class="btn-gold" id="btn-new-intl-done" style="display:none;width:100%;">🌍 Nuevo Torneo de Selecciones</button>
+        </div>
+      </div>
+
+      <div class="glass-card club-summary-card">
+        <div class="club-summary-head">
+          <div class="club-identity">
+            <div id="intl-cup-user-shield"></div>
+            <div class="club-identity-text">
+              <strong id="intl-cup-user-name">Selección</strong>
+              <small id="intl-cup-user-meta">Torneo Internacional 2026</small>
+            </div>
+          </div>
+          <div class="club-header-btns">
+            <button class="btn-ghost btn-compact" id="btn-intl-hub-home">Inicio</button>
+            <button class="btn-danger btn-compact" id="btn-reset-intl">Nuevo</button>
+          </div>
+        </div>
+        <div class="objective-strip" id="intl-cup-status-strip">Fase de Grupos</div>
+      </div>
+    </div>
+
+    <div class="glass-card hub-main-card">
+      <div id="standalone-intl-content"></div>
+    </div>
+  </section>
+
   <!-- ==================== MODO SUPERVIVENCIA ==================== -->
   <section id="view-survival" class="view">
     <div class="glass-card" id="survival-setup-card">
@@ -691,6 +787,7 @@
           <button class="dive-btn" id="btn-dive-right" disabled>➡ Der</button>
         </div>
         <button class="icon-btn" id="btn-match-replay" style="display:none;" title="Repetición en cámara lenta">📹</button>
+        <button class="icon-btn" id="btn-match-settings" aria-label="Ajustes" title="Ajustes">⚙️</button>
         <button class="icon-btn" id="btn-match-sound" aria-label="Sonido">🔊</button>
         <button class="btn-ghost" id="btn-exit-match" style="padding:10px 12px;">Salir</button>
       </div>
@@ -752,12 +849,30 @@
           <label class="field-label" for="auth-password">Contraseña</label>
           <input type="password" id="auth-password" placeholder="Mínimo 6 caracteres" required minlength="6" autocomplete="current-password">
         </div>
+        <button type="button" class="auth-forgot-link" id="btn-auth-forgot">¿Olvidaste tu contraseña?</button>
         <div id="auth-feedback" class="auth-feedback" style="display:none;"></div>
         <button type="submit" class="btn-primary" id="btn-auth-submit" style="width:100%;">🔥 Entrar y Sincronizar</button>
       </form>
 
       <div class="modal-actions">
         <button type="button" class="btn-ghost btn-compact" id="btn-close-auth-guest">Seguir como invitado</button>
+      </div>
+    </div>
+
+    <div id="auth-recovery-panel" style="display:none;">
+      <div class="event-modal-badge">🔑 NUEVA CONTRASEÑA</div>
+      <h3>Restablecer Contraseña</h3>
+      <p style="margin-bottom:10px;">Introduce tu nueva contraseña para completar la recuperación de tu cuenta STRIKE11.</p>
+      <form id="auth-recovery-form" class="auth-form">
+        <div class="auth-field">
+          <label class="field-label" for="auth-new-password">Nueva contraseña</label>
+          <input type="password" id="auth-new-password" placeholder="Mínimo 6 caracteres" required minlength="6" autocomplete="new-password">
+        </div>
+        <div id="auth-recovery-feedback" class="auth-feedback" style="display:none;"></div>
+        <button type="submit" class="btn-primary" id="btn-auth-save-password" style="width:100%;">✓ Guardar Nueva Contraseña</button>
+      </form>
+      <div class="modal-actions">
+        <button type="button" class="btn-ghost btn-compact" id="btn-close-auth-recovery">Cerrar</button>
       </div>
     </div>
 
@@ -833,14 +948,22 @@
     <div class="segmented segmented-full" id="club-modal-tabs" style="margin-bottom:10px;">
       <button type="button" class="active" data-ctab="upgrades">⚡ Mejoras</button>
       <button type="button" data-ctab="specialists">👥 5 Lanzadores</button>
+      <button type="button" data-ctab="market">🌟 Mercado</button>
     </div>
     <div id="club-tab-upgrades">
       <p id="upgrades-modal-sub" style="margin-bottom:10px;">Invierte las primas de victorias y títulos para hacer crecer la valoración real (★) de tu club.</p>
       <div class="upgrades-grid" id="upgrades-list"></div>
     </div>
     <div id="club-tab-specialists" style="display:none;">
-      <p style="margin-bottom:10px;">Ordena tus 5 especialistas de penaltis. Cada uno activa su rasgo único en su lanzamiento.</p>
+      <p style="margin-bottom:10px;">Ordena tus 5 especialistas de penaltis. Acumulan goles, rachas de forma (🔥/🧊) y rasgos únicos.</p>
       <div class="upgrades-grid" id="specialists-list"></div>
+    </div>
+    <div id="club-tab-market" style="display:none;">
+      <p style="margin-bottom:8px;">Ficha lanzadores estrella o un portero parapenaltis con tu presupuesto del club.</p>
+      <div class="field-label" style="text-align:left;margin:4px 0;">🧤 Portero Parapenaltis</div>
+      <div class="upgrades-grid" id="keeper-market-list" style="margin-bottom:10px;"></div>
+      <div class="field-label" style="text-align:left;margin:4px 0;">🌟 Lanzadores Estrella (reemplaza el turno elegido)</div>
+      <div class="upgrades-grid" id="specialist-market-list"></div>
     </div>
     <div class="modal-actions">
       <button class="btn-ghost" id="btn-close-upgrades">Cerrar</button>
@@ -856,6 +979,7 @@
     <div class="segmented segmented-full" id="ach-modal-tabs" style="margin-bottom:10px;">
       <button type="button" class="active" data-atab="achievements">🏅 Logros</button>
       <button type="button" data-atab="cosmetics">🎨 Balones y Guantes</button>
+      <button type="button" data-atab="heatmap">📓 Libreta</button>
     </div>
     <div id="ach-tab-achievements">
       <p id="ach-modal-sub" style="margin-bottom:10px;">0 / 13 logros conseguidos</p>
@@ -868,8 +992,60 @@
       <div class="field-label" style="text-align:left;margin:6px 0 4px;">🧤 Guantes de Portero</div>
       <div class="ach-grid" id="glove-skins-list"></div>
     </div>
+    <div id="ach-tab-heatmap" style="display:none;">
+      <p style="margin-bottom:8px;">Tu mapa de calor histórico de tiros y paradas. Los porteros élite también estudian tus zonas favoritas.</p>
+      <div id="vitrina-heatmap-slot"></div>
+    </div>
     <div class="modal-actions">
       <button class="btn-ghost" id="btn-close-achievements">Cerrar</button>
+    </div>
+  </div>
+</div>
+
+<!-- MODAL AJUSTES (AUDIO, RENDIMIENTO, DALTÓNICO Y OFFLINE PWA) -->
+<div class="modal-backdrop" id="modal-settings">
+  <div class="modal-box">
+    <div class="event-modal-badge">⚙️ AJUSTES STRIKE11</div>
+    <h3>Audio, Gráficos y Accesibilidad</h3>
+    <div class="settings-list">
+      <div class="setting-row">
+        <div class="setting-copy">
+          <strong>🔊 Efectos (SFX)</strong>
+          <small>Disparos, silbato, palos, paradas y red</small>
+        </div>
+        <div class="vol-slider-wrap">
+          <input type="range" id="set-sfx-vol" min="0" max="100" value="85">
+          <span id="set-sfx-val">85%</span>
+        </div>
+      </div>
+      <div class="setting-row">
+        <div class="setting-copy">
+          <strong>🏟️ Ambiente de Estadio</strong>
+          <small>Grada continua, lluvia, viento y pitidos visitante</small>
+        </div>
+        <div class="vol-slider-wrap">
+          <input type="range" id="set-amb-vol" min="0" max="100" value="55">
+          <span id="set-amb-val">55%</span>
+        </div>
+      </div>
+      <div class="setting-row">
+        <div class="setting-copy">
+          <strong>🔋 Modo Ahorro de Batería</strong>
+          <small>Gráficos ligeros (menos partículas) para móviles</small>
+        </div>
+        <button type="button" class="toggle-pill-btn" id="btn-toggle-lowpower">OFF</button>
+      </div>
+      <div class="setting-row">
+        <div class="setting-copy">
+          <strong>👁️ Modo Daltónico (Alto Contraste)</strong>
+          <small>Paleta Azul / Naranja accesible en medidores y puntos</small>
+        </div>
+        <button type="button" class="toggle-pill-btn" id="btn-toggle-colorblind">OFF</button>
+      </div>
+    </div>
+    <div class="saves-cloud-bar" id="settings-pwa-status">📶 PWA lista para jugar offline (metro / avión) y sincronizar al reconectar.</div>
+    <div class="modal-actions">
+      <button type="button" class="btn-primary" id="btn-close-settings">Guardar y Cerrar</button>
     </div>
   </div>
 </div>
@@ -879,12 +1055,24 @@
 <script type="importmap">
   {
     "imports": {
-      "./src/data/clubs-championship.js": "./src/data/clubs-championship.js?v=421",
-      "./src/data/badges.js": "./src/data/badges.js?v=421",
-      "./src/ui/Storage.js": "./src/ui/Storage.js?v=421"
+      "./src/data/index.js": "./src/data/index.js?v=430",
+      "./src/data/clubs-championship.js": "./src/data/clubs-championship.js?v=430",
+      "./src/data/badges.js": "./src/data/badges.js?v=430",
+      "./src/data/extras.js": "./src/data/extras.js?v=430",
+      "./src/data/kits.js": "./src/data/kits.js?v=430",
+      "./src/career/CareerManager.js": "./src/career/CareerManager.js?v=430",
+      "./src/career/ClubProgression.js": "./src/career/ClubProgression.js?v=430",
+      "./src/career/EuropeanEngine.js": "./src/career/EuropeanEngine.js?v=430",
+      "./src/engine/AudioEngine.js": "./src/engine/AudioEngine.js?v=430",
+      "./src/engine/PenaltyEngine.js": "./src/engine/PenaltyEngine.js?v=430",
+      "./src/engine/Renderer.js": "./src/engine/Renderer.js?v=430",
+      "./src/ui/Shields.js": "./src/ui/Shields.js?v=430",
+      "./src/ui/Storage.js": "./src/ui/Storage.js?v=430",
+      "./src/ui/CloudService.js": "./src/ui/CloudService.js?v=430",
+      "./src/ui/UIController.js": "./src/ui/UIController.js?v=430"
     }
   }
 </script>
-<script type="module" src="./src/main.js?v=421"></script>
+<script type="module" src="./src/main.js?v=430"></script>
 </body>
 </html>

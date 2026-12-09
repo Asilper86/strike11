@@ -74,8 +74,16 @@ export function createFallbackSVG(team, size = 30) {
 
 export function createShieldSVG(team, size = 30) {
   if (!team) return '';
-  const url = badgeService.getBadgeUrl(team.id);
   const h = Math.round(size * 1.1);
+
+  if (team.isNational && team.flag) {
+    const fontSize = Math.max(13, Math.round(size * 0.66));
+    return `<span class="club-badge national-flag-badge" style="width:${size}px;height:${h}px;--nat-p:${team.primary};--nat-s:${team.secondary};" title="${team.name}">
+      <span class="national-flag-emoji" style="font-size:${fontSize}px;line-height:1;">${team.flag}</span>
+    </span>`;
+  }
+
+  const url = badgeService.getBadgeUrl(team.id);
 
   if (url) {
     return `<span class="club-badge" data-club-badge="${team.id}" data-badge-size="${size}" data-badge-loaded="${url}" style="width:${size}px;height:${h}px;">

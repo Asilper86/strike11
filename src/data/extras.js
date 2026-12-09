@@ -16,6 +16,80 @@ export const SPECIALIST_TRAITS = [
   { id: 'clutch', icon: '🧊', label: 'Sangre Fría', desc: '+Zona verde y calma en tiros decisivos' }
 ];
 
+export const STAR_SPECIALISTS_MARKET = [
+  {
+    id: 'star_cannon',
+    name: 'Viktor Kovačević',
+    number: '9',
+    cost: 6.5,
+    traitId: 'cannon',
+    tier: 'ESTRELLA',
+    bonusPower: 0.13,
+    desc: 'Misil imparable (+13% potencia y velocidad de balón)'
+  },
+  {
+    id: 'star_sniper',
+    name: 'Álvaro Valdés',
+    number: '10',
+    cost: 7.0,
+    traitId: 'sniper',
+    tier: 'ESTRELLA',
+    bonusSpread: 0.54,
+    desc: 'Precisión quirúrgica (-46% dispersión hacia escuadras)'
+  },
+  {
+    id: 'star_panenka',
+    name: 'Andrea Bellini',
+    number: '21',
+    cost: 6.0,
+    traitId: 'panenka',
+    tier: 'ESTRELLA',
+    bonusPanenka: 0.34,
+    desc: 'Genio del toque picado (engaña casi siempre al portero)'
+  },
+  {
+    id: 'star_feint',
+    name: 'Thiago Mendonça',
+    number: '11',
+    cost: 6.5,
+    traitId: 'feint',
+    tier: 'ESTRELLA',
+    bonusFeint: 0.18,
+    desc: 'Paradinha eléctrica que descoloca a porteros élite'
+  },
+  {
+    id: 'star_clutch',
+    name: 'Soren Lindqvist',
+    number: '8',
+    cost: 7.5,
+    traitId: 'clutch',
+    tier: 'ESTRELLA',
+    bonusClutch: 0.048,
+    desc: 'Hielo puro: zona verde ampliada en muerte súbita'
+  }
+];
+
+export const KEEPER_SPECIALISTS_MARKET = [
+  {
+    id: 'gk_wall',
+    name: 'Jan Oblakovic',
+    icon: '🧤',
+    cost: 8.5,
+    ratingBonus: 2,
+    reachBonus: 0.14,
+    desc: 'Portero parapenaltis élite (+2★ club y +14% alcance de guantes)'
+  },
+  {
+    id: 'gk_mind',
+    name: 'Emiliano "El Loco" Paz',
+    icon: '🔥',
+    cost: 11.0,
+    ratingBonus: 3,
+    reachBonus: 0.20,
+    desc: 'Especialista mundial en tandas (+3★ club, +20% alcance y lectura superior)'
+  }
+];
+
 const FIRST_NAMES = ['Lucas', 'Mateo', 'Hugo', 'Leo', 'Marco', 'Dani', 'Nico', 'Bruno', 'Enzo', 'Alex', 'Samu', 'Gabi', 'Kilian', 'Jude', 'Luka', 'Florian', 'Rafael', 'Noah'];
 const LAST_NAMES = ['Vega', 'Silva', 'Méndez', 'Costa', 'Rossi', 'Keller', 'Moreau', 'Santos', 'Navarro', 'Bauer', 'Conti', 'Reyes', 'Serrano', 'Ferreira', 'Molina', 'Vidal', 'Pardo', 'Alonso'];
 const SHIRT_NUMBERS = ['9', '10', '7', '11', '8'];
@@ -30,18 +104,36 @@ function hashString(str = 's11') {
 }
 
 /**
- * Genera 5 especialistas consistentes por club (ordenables por el usuario en Modo Carrera)
+ * Genera 5 especialistas consistentes por club (ordenables y ampliables con fichajes/estadísticas en Carrera)
  */
-export function getClubSpecialists(teamId = 'rma', customOrder = null) {
+export function getClubSpecialists(teamId = 'rma', customOrder = null, careerExtras = null) {
   const seed = hashString(teamId);
+  const signedMap = careerExtras?.signedSpecialists || {};
+  const statsMap = careerExtras?.specialistStats || {};
+
   const baseList = SPECIALIST_TRAITS.map((trait, i) => {
+    const signed = signedMap[i];
     const fn = FIRST_NAMES[(seed + i * 7) % FIRST_NAMES.length];
     const ln = LAST_NAMES[(seed + i * 11 + 3) % LAST_NAMES.length];
+    const activeTrait = signed
+      ? (SPECIALIST_TRAITS.find(t => t.id === signed.traitId) || trait)
+      : trait;
+    const st = statsMap[i] || { goals: 0, shots: 0, streak: 0 };
+    const form = st.streak >= 2
+      ? { id: 'hot', icon: '🔥', label: 'En racha' }
+      : st.streak <= -2
+        ? { id: 'cold', icon: '🧊', label: 'Frío' }
+        : { id: 'steady', icon: '⚖️', label: 'Estable' };
+
     return {
       slot: i,
-      number: SHIRT_NUMBERS[i],
-      name: `${fn} ${ln}`,
-      trait
+      number: signed ? signed.number : SHIRT_NUMBERS[i],
+      name: signed ? signed.name : `${fn} ${ln}`,
+      isStar: Boolean(signed),
+      starData: signed || null,
+      trait: activeTrait,
+      stats: st,
+      form
     };
   });
 
@@ -49,6 +141,67 @@ export function getClubSpecialists(teamId = 'rma', customOrder = null) {
     return customOrder.map(idx => baseList[idx] || baseList[0]);
   }
   return baseList;
+}
+
+export function ensureSpecialistCareerState(career) {
+  if (!career) return;
+  if (!Array.isArray(career.specialistOrder) || career.specialistOrder.length !== 5) {
+    career.specialistOrder = [0, 1, 2, 3, 4];
+  }
+  if (!career.specialistStats || typeof career.specialistStats !== 'object') {
+    career.specialistStats = {};
+  }
+  if (!career.signedSpecialists || typeof career.signedSpecialists !== 'object') {
+    career.signedSpecialists = {};
+  }
+  if (career.signedKeeper === undefined) {
+    career.signedKeeper = null;
+  }
+}
+
+export function recordSpecialistKickResult(career, slotIdx, scored) {
+  if (!career || typeof slotIdx !== 'number') return;
+  ensureSpecialistCareerState(career);
+  const cur = career.specialistStats[slotIdx] || { goals: 0, shots: 0, streak: 0 };
+  cur.shots = (cur.shots || 0) + 1;
+  if (scored) {
+    cur.goals = (cur.goals || 0) + 1;
+    cur.streak = cur.streak >= 0 ? cur.streak + 1 : 1;
+  } else {
+    cur.streak = cur.streak <= 0 ? cur.streak - 1 : -1;
+  }
+  career.specialistStats[slotIdx] = cur;
+}
+
+export function signMarketSpecialist(career, marketId, targetSlot = 0) {
+  if (!career) return { ok: false, reason: 'Sin carrera activa' };
+  ensureSpecialistCareerState(career);
+  const def = STAR_SPECIALISTS_MARKET.find(m => m.id === marketId);
+  if (!def) return { ok: false, reason: 'Especialista no encontrado' };
+  if ((career.clubBudget || 0) < def.cost) {
+    return { ok: false, reason: `Necesitas ${def.cost.toFixed(1)} M€` };
+  }
+  const alreadySigned = Object.values(career.signedSpecialists).some(s => s && s.id === def.id);
+  if (alreadySigned) return { ok: false, reason: 'Ya forma parte de tu plantilla' };
+
+  career.clubBudget = Number((career.clubBudget - def.cost).toFixed(1));
+  career.signedSpecialists[targetSlot] = { ...def };
+  career.specialistStats[targetSlot] = { goals: 0, shots: 0, streak: 1 };
+  return { ok: true, def, slot: targetSlot };
+}
+
+export function signMarketKeeper(career, gkId) {
+  if (!career) return { ok: false, reason: 'Sin carrera activa' };
+  ensureSpecialistCareerState(career);
+  const def = KEEPER_SPECIALISTS_MARKET.find(k => k.id === gkId);
+  if (!def) return { ok: false, reason: 'Portero no encontrado' };
+  if (career.signedKeeper?.id === def.id) return { ok: false, reason: 'Ya es tu portero titular' };
+  if ((career.clubBudget || 0) < def.cost) {
+    return { ok: false, reason: `Necesitas ${def.cost.toFixed(1)} M€` };
+  }
+  career.clubBudget = Number((career.clubBudget - def.cost).toFixed(1));
+  career.signedKeeper = { ...def };
+  return { ok: true, def };
 }
 
 /* ==================== 2. COSMÉTICOS DESBLOQUEABLES (BALONES Y GUANTES) ==================== */

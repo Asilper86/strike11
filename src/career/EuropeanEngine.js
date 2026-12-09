@@ -33,7 +33,7 @@ export function createEuropeanTournament(compId, teamIds) {
   // Relleno de seguridad si llegaran menos equipos de los esperados
   if (uniqueIds.length < targetSize) {
     const fallback = Object.keys(TEAM_MAP)
-      .filter(id => !uniqueIds.includes(id))
+      .filter(id => !uniqueIds.includes(id) && !TEAM_MAP[id]?.isNational)
       .sort((a, b) => (TEAM_MAP[b]?.rating || 75) - (TEAM_MAP[a]?.rating || 75));
     while (uniqueIds.length < targetSize && fallback.length) {
       uniqueIds.push(fallback.shift());

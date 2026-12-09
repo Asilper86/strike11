@@ -860,6 +860,9 @@ export function advanceCareerSeason(career, { acceptedOffer = null } = {}) {
     career.clubBudget = acceptedOffer.budget || 8.0;
     career.clubUpgrades = { strikers: 0, keeper: 0, mentality: 0, stadium: 0 };
     career.specialistOrder = [0, 1, 2, 3, 4];
+    career.specialistStats = {};
+    career.signedSpecialists = {};
+    career.signedKeeper = null;
   } else {
     career.userLeague = sum.nextUserLeague;
   }

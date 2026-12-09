@@ -55,7 +55,17 @@ const CURATED_AWAY_KITS = {
   ajx: { primary: '#1e3a8a', secondary: '#facc15', pattern: 'stripes', shorts: '#1e3a8a', socks: '#1e3a8a', gk: '#4ade80' },
   fey: { primary: '#065f46', secondary: '#ffffff', pattern: 'solid', shorts: '#064e3b', socks: '#065f46', gk: '#facc15' },
   gal: { primary: '#f8fafc', secondary: '#a90432', pattern: 'sash', shorts: '#f8fafc', socks: '#a90432', gk: '#38bdf8' },
-  fen: { primary: '#f8fafc', secondary: '#002d72', pattern: 'sleeves', shorts: '#002d72', socks: '#f8fafc', gk: '#22c55e' }
+  fen: { primary: '#f8fafc', secondary: '#002d72', pattern: 'sleeves', shorts: '#002d72', socks: '#f8fafc', gk: '#22c55e' },
+  // Selecciones Nacionales
+  nt_esp: { primary: '#fef08a', secondary: '#c8102e', pattern: 'sleeves', shorts: '#1d4ed8', socks: '#fef08a', gk: '#22c55e' },
+  nt_arg: { primary: '#1e3a8a', secondary: '#75aadb', pattern: 'solid', shorts: '#1e3a8a', socks: '#1e3a8a', gk: '#f97316' },
+  nt_fra: { primary: '#f8fafc', secondary: '#1d4ed8', pattern: 'stripes', shorts: '#1d4ed8', socks: '#f8fafc', gk: '#22c55e' },
+  nt_bra: { primary: '#002776', secondary: '#ffdf00', pattern: 'sleeves', shorts: '#f8fafc', socks: '#002776', gk: '#f97316' },
+  nt_eng: { primary: '#1e1b4b', secondary: '#facc15', pattern: 'solid', shorts: '#1e1b4b', socks: '#1e1b4b', gk: '#38bdf8' },
+  nt_ger: { primary: '#be185d', secondary: '#1e1b4b', pattern: 'hoops', shorts: '#1e1b4b', socks: '#be185d', gk: '#22c55e' },
+  nt_por: { primary: '#f8fafc', secondary: '#1d4ed8', pattern: 'sash', shorts: '#1d4ed8', socks: '#f8fafc', gk: '#facc15' },
+  nt_ita: { primary: '#f8fafc', secondary: '#0064b1', pattern: 'sleeves', shorts: '#0064b1', socks: '#f8fafc', gk: '#f97316' },
+  nt_ned: { primary: '#0f172a', secondary: '#f97316', pattern: 'sleeves', shorts: '#0f172a', socks: '#0f172a', gk: '#38bdf8' }
 };
 
 function hexToRgb(hex = '#ffffff') {

@@ -1,5 +1,8 @@
+import { getUserSettings } from './UserProfileStore.js';
+
 /**
- * Motor de Audio Sintetizado Broadcast (Web Audio API — compatible con iOS/Android/Desktop)
+ * Motor de Audio Sintetizado Broadcast (Web Audio API — iOS/Android/Desktop)
+ * - Mezclador independiente: Efectos (SFX) y Ambiente de Estadio (Grada, Lluvia, Viento, Pitidos)
  */
 const MUTE_KEY = 'strike11_muted_v5';
 const LEGACY_MUTE_KEY = 'once_metros_muted_v4';
@@ -7,7 +10,14 @@ const LEGACY_MUTE_KEY = 'once_metros_muted_v4';
 export class AudioEngine {
   constructor() {
     this.ctx = null;
+    this.sfxBus = null;
+    this.ambientBus = null;
+    this.ambienceNodes = null;
     this.muted = false;
+    const s = getUserSettings();
+    this.sfxVolume = s.sfxVolume;
+    this.ambientVolume = s.ambientVolume;
+
     try {
       const saved = localStorage.getItem(MUTE_KEY) ?? localStorage.getItem(LEGACY_MUTE_KEY);
       this.muted = saved === '1';
@@ -16,7 +26,10 @@ export class AudioEngine {
     const unlock = () => {
       if (!this.ctx) {
         const AC = window.AudioContext || window.webkitAudioContext;
-        if (AC) this.ctx = new AC();
+        if (AC) {
+          this.ctx = new AC();
+          this.setupBuses();
+        }
       }
       if (this.ctx && this.ctx.state === 'suspended') {
         this.ctx.resume().catch(() => {});
@@ -28,12 +41,37 @@ export class AudioEngine {
     });
   }
 
+  setupBuses() {
+    if (!this.ctx) return;
+    this.sfxBus = this.ctx.createGain();
+    this.ambientBus = this.ctx.createGain();
+    this.sfxBus.connect(this.ctx.destination);
+    this.ambientBus.connect(this.ctx.destination);
+    this.applyVolumes();
+  }
+
+  applyVolumes() {
+    if (!this.ctx || !this.sfxBus || !this.ambientBus) return;
+    const t = this.ctx.currentTime;
+    const sfxVal = this.muted ? 0 : this.sfxVolume;
+    const ambVal = this.muted ? 0 : this.ambientVolume;
+    this.sfxBus.gain.setTargetAtTime(sfxVal, t, 0.04);
+    this.ambientBus.gain.setTargetAtTime(ambVal, t, 0.08);
+  }
+
+  setVolumes({ sfxVolume, ambientVolume }) {
+    if (typeof sfxVolume === 'number') this.sfxVolume = Math.max(0, Math.min(1, sfxVolume));
+    if (typeof ambientVolume === 'number') this.ambientVolume = Math.max(0, Math.min(1, ambientVolume));
+    this.applyVolumes();
+  }
+
   ensure() {
     if (this.muted) return null;
     if (!this.ctx) {
       const AC = window.AudioContext || window.webkitAudioContext;
       if (!AC) return null;
       this.ctx = new AC();
+      this.setupBuses();
     }
     if (this.ctx.state === 'suspended') {
       this.ctx.resume().catch(() => {});
@@ -41,13 +79,136 @@ export class AudioEngine {
     return this.ctx;
   }
 
+  getSfxOut() {
+    return this.sfxBus || this.ctx.destination;
+  }
+
   toggleMute() {
     this.muted = !this.muted;
     try {
       localStorage.setItem(MUTE_KEY, this.muted ? '1' : '0');
     } catch (_) {}
+    this.applyVolumes();
     return this.muted;
   }
+
+  /* ==================== AMBIENTE CONTINUO DE ESTADIO ==================== */
+  startStadiumAmbience({ atmosphere = 'night', windSpeed = 0 } = {}) {
+    this.stopStadiumAmbience();
+    const ctx = this.ensure();
+    if (!ctx || !this.ambientBus) return;
+    const t = ctx.currentTime;
+
+    // 1. Murmullo continuo de grada (pink/brown noise loop 3s)
+    const dur = 3.0;
+    const len = Math.floor(ctx.sampleRate * dur);
+    const crowdBuf = ctx.createBuffer(1, len, ctx.sampleRate);
+    const cd = crowdBuf.getChannelData(0);
+    let b0 = 0, b1 = 0, b2 = 0;
+    for (let i = 0; i < len; i++) {
+      const w = Math.random() * 2 - 1;
+      b0 = 0.996 * b0 + w * 0.024;
+      b1 = 0.982 * b1 + w * 0.028;
+      b2 = 0.945 * b2 + w * 0.036;
+      const env = 0.92 + 0.08 * Math.sin((i / len) * Math.PI * 2);
+      cd[i] = (b0 + b1 + b2) * 0.65 * env;
+    }
+
+    const crowdSrc = ctx.createBufferSource();
+    crowdSrc.buffer = crowdBuf;
+    crowdSrc.loop = true;
+
+    const crowdFilt = ctx.createBiquadFilter();
+    crowdFilt.type = 'bandpass';
+    crowdFilt.frequency.setValueAtTime(520, t);
+    crowdFilt.Q.setValueAtTime(0.8, t);
+
+    const crowdGain = ctx.createGain();
+    crowdGain.gain.setValueAtTime(0.001, t);
+    crowdGain.gain.linearRampToValueAtTime(0.11, t + 0.8);
+
+    crowdSrc.connect(crowdFilt).connect(crowdGain).connect(this.ambientBus);
+    crowdSrc.start(t);
+
+    // 2. Capa opcional de lluvia o viento fuerte
+    let weatherSrc = null;
+    let weatherGain = null;
+    const hasRain = atmosphere === 'drizzle';
+    const hasWind = Math.abs(windSpeed) >= 12 || atmosphere === 'snow';
+    if (hasRain || hasWind) {
+      const wBuf = ctx.createBuffer(1, len, ctx.sampleRate);
+      const wd = wBuf.getChannelData(0);
+      for (let i = 0; i < len; i++) {
+        wd[i] = (Math.random() * 2 - 1) * (hasRain ? 0.55 : 0.35);
+      }
+      weatherSrc = ctx.createBufferSource();
+      weatherSrc.buffer = wBuf;
+      weatherSrc.loop = true;
+
+      const wFilt = ctx.createBiquadFilter();
+      wFilt.type = hasRain ? 'highpass' : 'bandpass';
+      wFilt.frequency.setValueAtTime(hasRain ? 2400 : 380, t);
+      if (!hasRain) wFilt.Q.setValueAtTime(2.2, t);
+
+      weatherGain = ctx.createGain();
+      weatherGain.gain.setValueAtTime(0.001, t);
+      weatherGain.gain.linearRampToValueAtTime(hasRain ? 0.055 : 0.045, t + 1.0);
+
+      weatherSrc.connect(wFilt).connect(weatherGain).connect(this.ambientBus);
+      weatherSrc.start(t);
+    }
+
+    this.ambienceNodes = { crowdSrc, crowdFilt, crowdGain, weatherSrc, weatherGain };
+  }
+
+  setAmbienceIntensity(tension = 0) {
+    if (!this.ambienceNodes || !this.ctx) return;
+    const t = this.ctx.currentTime;
+    const clamped = Math.max(0, Math.min(1, tension));
+    this.ambienceNodes.crowdGain.gain.setTargetAtTime(0.10 + clamped * 0.14, t, 0.25);
+    this.ambienceNodes.crowdFilt.frequency.setTargetAtTime(500 + clamped * 480, t, 0.25);
+  }
+
+  stopStadiumAmbience() {
+    if (!this.ambienceNodes) return;
+    const { crowdSrc, weatherSrc, crowdGain, weatherGain } = this.ambienceNodes;
+    this.ambienceNodes = null;
+    try {
+      const t = this.ctx?.currentTime || 0;
+      if (crowdGain) crowdGain.gain.setTargetAtTime(0.0001, t, 0.08);
+      if (weatherGain) weatherGain.gain.setTargetAtTime(0.0001, t, 0.08);
+      setTimeout(() => {
+        try { crowdSrc?.stop(); crowdSrc?.disconnect(); } catch (_) {}
+        try { weatherSrc?.stop(); weatherSrc?.disconnect(); } catch (_) {}
+      }, 220);
+    } catch (_) {}
+  }
+
+  /**
+   * Pitidos de la grada local cuando tiras como visitante en un estadio rival
+   */
+  playAwayWhistles() {
+    const ctx = this.ensure();
+    if (!ctx || this.ambientVolume <= 0.02) return;
+    const t = ctx.currentTime;
+    const freqs = [1840, 2120, 2410];
+    freqs.forEach((f, idx) => {
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+      osc.type = 'sine';
+      const st = t + idx * 0.08;
+      osc.frequency.setValueAtTime(f + Math.random() * 140, st);
+      osc.frequency.linearRampToValueAtTime(f - 190, st + 0.55);
+      gain.gain.setValueAtTime(0.001, st);
+      gain.gain.linearRampToValueAtTime(0.028, st + 0.08);
+      gain.gain.exponentialRampToValueAtTime(0.0008, st + 0.62);
+      osc.connect(gain).connect(this.ambientBus || ctx.destination);
+      osc.start(st);
+      osc.stop(st + 0.66);
+    });
+  }
+
+  /* ==================== EFECTOS DE SONIDO (SFX) ==================== */
 
   playClick(freq = 540) {
     const ctx = this.ensure();
@@ -60,7 +221,7 @@ export class AudioEngine {
     osc.frequency.exponentialRampToValueAtTime(freq * 1.32, t + 0.042);
     gain.gain.setValueAtTime(0.08, t);
     gain.gain.exponentialRampToValueAtTime(0.001, t + 0.055);
-    osc.connect(gain).connect(ctx.destination);
+    osc.connect(gain).connect(this.getSfxOut());
     osc.start(t);
     osc.stop(t + 0.06);
   }
@@ -77,7 +238,7 @@ export class AudioEngine {
       osc.frequency.setValueAtTime(f, st);
       gain.gain.setValueAtTime(0.085, st);
       gain.gain.exponentialRampToValueAtTime(0.001, st + 0.14);
-      osc.connect(gain).connect(ctx.destination);
+      osc.connect(gain).connect(this.getSfxOut());
       osc.start(st);
       osc.stop(st + 0.15);
     });
@@ -95,7 +256,7 @@ export class AudioEngine {
       osc.frequency.exponentialRampToValueAtTime(34, t + delay + 0.15);
       gain.gain.setValueAtTime(idx === 0 ? 0.14 : 0.1, t + delay);
       gain.gain.exponentialRampToValueAtTime(0.001, t + delay + 0.17);
-      osc.connect(gain).connect(ctx.destination);
+      osc.connect(gain).connect(this.getSfxOut());
       osc.start(t + delay);
       osc.stop(t + delay + 0.18);
     });
@@ -118,7 +279,7 @@ export class AudioEngine {
     gain.gain.linearRampToValueAtTime(0.105, t + 0.028);
     gain.gain.setValueAtTime(0.105, t + 0.22);
     gain.gain.exponentialRampToValueAtTime(0.001, t + 0.36);
-    osc.connect(gain).connect(ctx.destination);
+    osc.connect(gain).connect(this.getSfxOut());
     osc.start(t);
     lfo.start(t);
     osc.stop(t + 0.38);
@@ -138,7 +299,7 @@ export class AudioEngine {
     osc.frequency.exponentialRampToValueAtTime(isPanenka ? 75 : 32, t + 0.15);
     gain.gain.setValueAtTime(0.24 + p * 0.2, t);
     gain.gain.exponentialRampToValueAtTime(0.001, t + 0.17);
-    osc.connect(gain).connect(ctx.destination);
+    osc.connect(gain).connect(this.getSfxOut());
     osc.start(t);
     osc.stop(t + 0.18);
 
@@ -155,7 +316,7 @@ export class AudioEngine {
     filt.frequency.setValueAtTime(isPanenka ? 1400 : (920 + p * 560), t);
     const ng = ctx.createGain();
     ng.gain.setValueAtTime(0.16 + p * 0.15, t);
-    src.connect(filt).connect(ng).connect(ctx.destination);
+    src.connect(filt).connect(ng).connect(this.getSfxOut());
     src.start(t);
   }
 
@@ -170,7 +331,7 @@ export class AudioEngine {
       osc.frequency.setValueAtTime(f, t);
       gain.gain.setValueAtTime(0.22 / (i + 1), t);
       gain.gain.exponentialRampToValueAtTime(0.001, t + 0.68);
-      osc.connect(gain).connect(ctx.destination);
+      osc.connect(gain).connect(this.getSfxOut());
       osc.start(t);
       osc.stop(t + 0.7);
     });
@@ -180,7 +341,6 @@ export class AudioEngine {
     const ctx = this.ensure();
     if (!ctx) return;
     const t = ctx.currentTime;
-    // Glove slap impact
     const len = Math.floor(ctx.sampleRate * 0.18);
     const buf = ctx.createBuffer(1, len, ctx.sampleRate);
     const d = buf.getChannelData(0);
@@ -194,10 +354,9 @@ export class AudioEngine {
     filt.frequency.setValueAtTime(640, t);
     const gain = ctx.createGain();
     gain.gain.setValueAtTime(0.45, t);
-    src.connect(filt).connect(gain).connect(ctx.destination);
+    src.connect(filt).connect(gain).connect(this.getSfxOut());
     src.start(t);
 
-    // Subtle crowd reaction gasp/applause
     const gLen = Math.floor(ctx.sampleRate * 0.72);
     const gBuf = ctx.createBuffer(1, gLen, ctx.sampleRate);
     const gd = gBuf.getChannelData(0);
@@ -212,7 +371,7 @@ export class AudioEngine {
     gFilt.Q.setValueAtTime(1.1, t + 0.05);
     const gGain = ctx.createGain();
     gGain.gain.setValueAtTime(0.11, t + 0.05);
-    gSrc.connect(gFilt).connect(gGain).connect(ctx.destination);
+    gSrc.connect(gFilt).connect(gGain).connect(this.getSfxOut());
     gSrc.start(t + 0.05);
   }
 
@@ -233,7 +392,7 @@ export class AudioEngine {
     filt.frequency.setValueAtTime(1550, t);
     const gain = ctx.createGain();
     gain.gain.setValueAtTime(0.19, t);
-    src.connect(filt).connect(gain).connect(ctx.destination);
+    src.connect(filt).connect(gain).connect(this.getSfxOut());
     src.start(t);
   }
 
@@ -265,7 +424,7 @@ export class AudioEngine {
     gain.gain.linearRampToValueAtTime(isBig ? 0.34 : 0.28, t + 0.14);
     gain.gain.setValueAtTime(isBig ? 0.3 : 0.25, t + 0.95);
     gain.gain.exponentialRampToValueAtTime(0.001, t + dur);
-    src.connect(filt).connect(gain).connect(ctx.destination);
+    src.connect(filt).connect(gain).connect(this.getSfxOut());
     src.start(t);
 
     if (isBig) {
@@ -277,7 +436,7 @@ export class AudioEngine {
         og.gain.setValueAtTime(0.001, t + 0.06);
         og.gain.linearRampToValueAtTime(0.065, t + 0.14);
         og.gain.exponentialRampToValueAtTime(0.001, t + 0.62);
-        osc.connect(og).connect(ctx.destination);
+        osc.connect(og).connect(this.getSfxOut());
         osc.start(t + 0.06);
         osc.stop(t + 0.65);
       });
@@ -298,7 +457,7 @@ export class AudioEngine {
     filt.frequency.setValueAtTime(520, t);
     gain.gain.setValueAtTime(0.085, t);
     gain.gain.exponentialRampToValueAtTime(0.001, t + 0.6);
-    osc.connect(filt).connect(gain).connect(ctx.destination);
+    osc.connect(filt).connect(gain).connect(this.getSfxOut());
     osc.start(t);
     osc.stop(t + 0.62);
   }
@@ -307,19 +466,19 @@ export class AudioEngine {
     const ctx = this.ensure();
     if (!ctx) return;
     const t = ctx.currentTime;
-    const notes = [523.25, 659.25, 783.99, 1046.5];
+    const notes = [523.25, 659.25, 783.99, 1046.5, 1318.5];
     notes.forEach((f, idx) => {
       const osc = ctx.createOscillator();
       const gain = ctx.createGain();
       osc.type = 'triangle';
-      const st = t + idx * 0.11;
+      const st = t + idx * 0.105;
       osc.frequency.setValueAtTime(f, st);
       gain.gain.setValueAtTime(0.001, st);
-      gain.gain.linearRampToValueAtTime(0.12, st + 0.03);
-      gain.gain.exponentialRampToValueAtTime(0.001, st + 0.48);
-      osc.connect(gain).connect(ctx.destination);
+      gain.gain.linearRampToValueAtTime(0.13, st + 0.03);
+      gain.gain.exponentialRampToValueAtTime(0.001, st + 0.55);
+      osc.connect(gain).connect(this.getSfxOut());
       osc.start(st);
-      osc.stop(st + 0.5);
+      osc.stop(st + 0.58);
     });
   }
 }

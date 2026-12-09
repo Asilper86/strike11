@@ -1,5 +1,9 @@
 import { TEAM_MAP, ALL_LEAGUE_ORDER } from '../data/index.js';
 import { cloudService } from './CloudService.js';
+import { getUnlockedAchievements, getSurvivalBest, updateSurvivalBest } from '../career/ClubProgression.js';
+import { getEquippedCosmetics, getCompletedLegends, getDailyChallengeRecord } from '../data/extras.js';
+import { getUserSettings, saveUserSettings, getShotHeatmap, saveShotHeatmap } from '../engine/UserProfileStore.js';
+import { loadIntlCup, saveIntlCup } from '../career/InternationalEngine.js';
 
 const AUTO_KEY = 'strike11_career_auto_v6';
 const SLOT_PREFIX = 'strike11_career_slot_v6_';
@@ -342,10 +346,112 @@ export async function syncCloudSaves() {
     }
   }
 
+  // 3. Sincronizar Perfil Global ('profile'): logros, cosméticos, leyendas, reto diario, supervivencia, mapa de calor, ajustes y mundial
+  const profileMerged = await syncCloudProfile(cloudMap, differentUser);
+
   return {
     synced: true,
     updatedAuto,
-    uploadedLocal,
+    uploadedLocal: uploadedLocal || profileMerged.uploaded,
     autoCareer: loadAutoCareer()
   };
+}
+
+function mergeZoneCounts(a = {}, b = {}) {
+  const keys = ['tl', 'tc', 'tr', 'bl', 'bc', 'br'];
+  const out = {};
+  keys.forEach(k => { out[k] = Math.max(Number(a[k] || 0), Number(b[k] || 0)); });
+  return out;
+}
+
+export function collectLocalProfileSnapshot() {
+  return {
+    version: 1,
+    updatedAt: new Date().toISOString(),
+    achievements: getUnlockedAchievements(),
+    cosmetics: getEquippedCosmetics(),
+    survivalBest: getSurvivalBest(),
+    legendsDone: getCompletedLegends(),
+    dailyDone: getDailyChallengeRecord(),
+    heatmap: getShotHeatmap(),
+    settings: getUserSettings(),
+    intlCup: loadIntlCup()
+  };
+}
+
+export function pushProfileToCloud() {
+  if (!cloudService.isLoggedIn()) return;
+  const snap = collectLocalProfileSnapshot();
+  cloudService.upsertSave('profile', snap).catch(() => {});
+}
+
+async function syncCloudProfile(cloudMap, differentUser = false) {
+  const cloudEntry = cloudMap?.profile;
+  const cp = cloudEntry?.payload || null;
+  const lp = differentUser ? null : collectLocalProfileSnapshot();
+
+  if (!cp && !lp) return { uploaded: false };
+
+  const mergedAch = { ...(lp?.achievements || {}), ...(cp?.achievements || {}) };
+  const mergedLegends = { ...(lp?.legendsDone || {}), ...(cp?.legendsDone || {}) };
+  const mergedDaily = { ...(lp?.dailyDone || {}) };
+  Object.entries(cp?.dailyDone || {}).forEach(([k, v]) => {
+    if (!mergedDaily[k] || (v?.points || 0) > (mergedDaily[k]?.points || 0)) {
+      mergedDaily[k] = v;
+    }
+  });
+  const mergedBest = Math.max(Number(lp?.survivalBest || 0), Number(cp?.survivalBest || 0));
+  const mergedHeatmap = {
+    shots: mergeZoneCounts(lp?.heatmap?.shots, cp?.heatmap?.shots),
+    goals: mergeZoneCounts(lp?.heatmap?.goals, cp?.heatmap?.goals),
+    dives: mergeZoneCounts(lp?.heatmap?.dives, cp?.heatmap?.dives),
+    saves: mergeZoneCounts(lp?.heatmap?.saves, cp?.heatmap?.saves)
+  };
+
+  const cTime = getTimeMs(cp?.updatedAt || cloudEntry?.updated_at);
+  const lTime = getTimeMs(lp?.updatedAt);
+  const preferCloud = Boolean(cp && (!lp || cTime >= lTime));
+
+  const mergedCosmetics = preferCloud ? (cp.cosmetics || lp?.cosmetics) : (lp?.cosmetics || cp?.cosmetics);
+  const mergedSettings = preferCloud ? (cp.settings || lp?.settings) : (lp?.settings || cp?.settings);
+
+  const cIntlTime = getTimeMs(cp?.intlCup?.updatedAt);
+  const lIntlTime = getTimeMs(lp?.intlCup?.updatedAt);
+  const mergedIntl = cIntlTime > lIntlTime ? cp.intlCup : (lp?.intlCup || cp?.intlCup || null);
+
+  // Persistir perfil fusionado en local
+  try { localStorage.setItem('strike11_achievements_v1', JSON.stringify(mergedAch)); } catch (_) {}
+  try { localStorage.setItem('strike11_legends_done_v1', JSON.stringify(mergedLegends)); } catch (_) {}
+  try { localStorage.setItem('strike11_daily_done_v1', JSON.stringify(mergedDaily)); } catch (_) {}
+  if (mergedCosmetics) {
+    try { localStorage.setItem('strike11_cosmetics_v1', JSON.stringify(mergedCosmetics)); } catch (_) {}
+  }
+  updateSurvivalBest(mergedBest);
+  saveShotHeatmap(mergedHeatmap);
+  if (mergedSettings) saveUserSettings(mergedSettings);
+  if (mergedIntl) saveIntlCup(mergedIntl);
+
+  const mergedSnapshot = {
+    version: 1,
+    updatedAt: new Date().toISOString(),
+    achievements: mergedAch,
+    cosmetics: mergedCosmetics || getEquippedCosmetics(),
+    survivalBest: mergedBest,
+    legendsDone: mergedLegends,
+    dailyDone: mergedDaily,
+    heatmap: mergedHeatmap,
+    settings: mergedSettings || getUserSettings(),
+    intlCup: mergedIntl
+  };
+
+  const needsUpload = !cp || Object.keys(mergedAch).length > Object.keys(cp.achievements || {}).length
+    || Object.keys(mergedLegends).length > Object.keys(cp.legendsDone || {}).length
+    || mergedBest > Number(cp.survivalBest || 0)
+    || lTime > cTime;
+
+  if (needsUpload) {
+    await cloudService.upsertSave('profile', mergedSnapshot);
+    return { uploaded: true };
+  }
+  return { uploaded: false };
 }
