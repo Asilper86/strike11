@@ -86,6 +86,7 @@ export const OFFICIAL_BADGES = {
   pne: 'https://a.espncdn.com/i/teamlogos/soccer/500/394.png',
   pom: 'https://a.espncdn.com/i/teamlogos/soccer/500/385.png',
   car2: 'https://a.espncdn.com/i/teamlogos/soccer/500/347.png',
+  bol2: 'https://a.espncdn.com/i/teamlogos/soccer/500/358.png',
   cha: 'https://a.espncdn.com/i/teamlogos/soccer/500/372.png',
   lin: 'https://a.espncdn.com/i/teamlogos/soccer/500/314.png',
   int: 'https://a.espncdn.com/i/teamlogos/soccer/500/110.png',

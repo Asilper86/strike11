@@ -8,12 +8,125 @@ const LEGACY_AUTO_KEYS = ['once_metros_career_auto_v5', 'pf_pro_career_auto_v4']
 const LEGACY_SLOT_PREFIXES = ['once_metros_career_slot_v5_', 'pf_pro_career_slot_v4_'];
 const OWNER_UID_KEY = 'strike11_local_owner_uid_v1';
 
+const EN_LEAGUES = new Set(['premier', 'championship']);
+
+function replaceBolInMatch(m) {
+  if (!m || typeof m !== 'object') return false;
+  let changed = false;
+  if (m.home === 'bol') { m.home = 'bol2'; changed = true; }
+  if (m.away === 'bol') { m.away = 'bol2'; changed = true; }
+  if (m.winner === 'bol') { m.winner = 'bol2'; changed = true; }
+  return changed;
+}
+
+function replaceBolInArray(arr) {
+  if (!Array.isArray(arr)) return false;
+  let changed = false;
+  for (let i = 0; i < arr.length; i++) {
+    if (arr[i] === 'bol') {
+      arr[i] = 'bol2';
+      changed = true;
+    }
+  }
+  return changed;
+}
+
+/**
+ * Repara partidas guardadas previas a la corrección de colisión de ID ('bol'):
+ * Bolton Wanderers (Inglaterra) compartía ID 'bol' con Bologna (Italia),
+ * provocando que Bologna apareciera en Championship o ascendido a Premier League.
+ */
+export function repairCareerData(career) {
+  if (!career || typeof career !== 'object') return false;
+  let changed = false;
+
+  const isEnUser = EN_LEAGUES.has(career.userLeague);
+  if (isEnUser && career.userTeamId === 'bol') {
+    career.userTeamId = 'bol2';
+    changed = true;
+  }
+
+  for (const lg of EN_LEAGUES) {
+    if (career.rosters && Array.isArray(career.rosters[lg])) {
+      if (replaceBolInArray(career.rosters[lg])) changed = true;
+    }
+    if (career.schedules && Array.isArray(career.schedules[lg])) {
+      career.schedules[lg].forEach(round => {
+        if (Array.isArray(round)) {
+          round.forEach(m => { if (replaceBolInMatch(m)) changed = true; });
+        }
+      });
+    }
+  }
+
+  const enPo = career.playoffs?.en;
+  if (enPo) {
+    if (replaceBolInArray(enPo.directPromo)) changed = true;
+    if (replaceBolInArray(enPo.seeds)) changed = true;
+    if (Array.isArray(enPo.semis)) enPo.semis.forEach(m => { if (replaceBolInMatch(m)) changed = true; });
+    if (replaceBolInMatch(enPo.final)) changed = true;
+    if (enPo.winner === 'bol') { enPo.winner = 'bol2'; changed = true; }
+  }
+
+  if (career.nationalCup && career.nationalCup.countryId === 'en') {
+    if (replaceBolInArray(career.nationalCup.teams)) changed = true;
+    if (career.nationalCup.champion === 'bol') { career.nationalCup.champion = 'bol2'; changed = true; }
+    if (Array.isArray(career.nationalCup.rounds)) {
+      career.nationalCup.rounds.forEach(r => {
+        if (Array.isArray(r)) r.forEach(m => { if (replaceBolInMatch(m)) changed = true; });
+      });
+    }
+  }
+
+  if (career.seasonSummary) {
+    const sum = career.seasonSummary;
+    if (EN_LEAGUES.has(sum.userLeague) && sum.userTeamId === 'bol') { sum.userTeamId = 'bol2'; changed = true; }
+    for (const lg of EN_LEAGUES) {
+      if (sum.nextRosters && replaceBolInArray(sum.nextRosters[lg])) changed = true;
+      if (sum.leagueChampions && sum.leagueChampions[lg] === 'bol') { sum.leagueChampions[lg] = 'bol2'; changed = true; }
+    }
+    if (sum.countryMovements?.en) {
+      if (replaceBolInArray(sum.countryMovements.en.promoted)) changed = true;
+      if (replaceBolInArray(sum.countryMovements.en.relegated)) changed = true;
+    }
+    if (Array.isArray(sum.managerOffers)) {
+      sum.managerOffers.forEach(o => {
+        if (o && EN_LEAGUES.has(o.leagueId) && o.clubId === 'bol') { o.clubId = 'bol2'; changed = true; }
+      });
+    }
+    if (isEnUser) {
+      if (sum.countryTier1Champ === 'bol') { sum.countryTier1Champ = 'bol2'; changed = true; }
+      if (sum.countryTier1Runner === 'bol') { sum.countryTier1Runner = 'bol2'; changed = true; }
+      if (sum.cupChampion === 'bol') { sum.cupChampion = 'bol2'; changed = true; }
+    }
+  }
+
+  if (isEnUser && Array.isArray(career.supercups)) {
+    career.supercups.forEach(sc => {
+      if (sc && String(sc.id || '').startsWith('supercup_nat_') && replaceBolInMatch(sc)) changed = true;
+    });
+  }
+
+  if (Array.isArray(career.history)) {
+    career.history.forEach(rec => {
+      if (!rec) return;
+      if (EN_LEAGUES.has(rec.userLeague) && rec.userTeamId === 'bol') { rec.userTeamId = 'bol2'; changed = true; }
+      if (rec.leagueChampions?.premier === 'bol') { rec.leagueChampions.premier = 'bol2'; changed = true; }
+      if (rec.leagueChampions?.championship === 'bol') { rec.leagueChampions.championship = 'bol2'; changed = true; }
+    });
+  }
+
+  return changed;
+}
+
 export function validateCareer(obj) {
   if (!obj || typeof obj !== 'object') return false;
-  if (!obj.userTeamId || !TEAM_MAP[obj.userTeamId]) return false;
   if (!obj.userLeague || !ALL_LEAGUE_ORDER.includes(obj.userLeague)) return false;
   if (!obj.rosters || !obj.schedules || !obj.europe) return false;
-  return ALL_LEAGUE_ORDER.every(lg => Array.isArray(obj.rosters[lg]) && Array.isArray(obj.schedules[lg]));
+  if (!ALL_LEAGUE_ORDER.every(lg => Array.isArray(obj.rosters[lg]) && Array.isArray(obj.schedules[lg]))) return false;
+  repairCareerData(obj);
+  if (!obj.userTeamId || !TEAM_MAP[obj.userTeamId]) return false;
+  return true;
 }
 
 function getTimeMs(iso) {
