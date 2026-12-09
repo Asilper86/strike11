@@ -120,6 +120,89 @@ export function repairCareerData(career) {
     });
   }
 
+  // Reparación automática de partidas afectadas por el antiguo bucle de fin de partido en ceremonias
+  // (que inflaba el presupuesto a miles de M€ y duplicaba estadísticas de mánager / H2H / especialistas)
+  const seasonsDone = Array.isArray(career.history) ? career.history.length : 0;
+  const totalSeasons = Math.max(1, seasonsDone + 1);
+
+  if (typeof career.clubBudget === 'number' && (!Number.isFinite(career.clubBudget) || career.clubBudget > 220)) {
+    const baseCash = Math.min(36, 12 + seasonsDone * 2.5);
+    const cupBonus = career.nationalCup?.champion === career.userTeamId ? 8.5 : 0;
+    const euroBonus = (career.europe && Object.values(career.europe).some(t => t?.champion === career.userTeamId)) ? 12.0 : 0;
+    career.clubBudget = Number((baseCash + cupBonus + euroBonus).toFixed(1));
+    changed = true;
+  }
+
+  const maxRealisticMatches = totalSeasons * 44;
+  if (career.managerStats && typeof career.managerStats === 'object') {
+    const ms = career.managerStats;
+    if ((ms.played || 0) > maxRealisticMatches || (ms.wins || 0) > maxRealisticMatches) {
+      const curRounds = career.roundsPlayed?.[career.userLeague] || 0;
+      const estPlayed = Math.max(1, seasonsDone * 26 + curRounds + (career.cupStagesTriggered || 0) + (career.euroStagesTriggered || 0));
+      const winRatio = ms.played > 0 ? Math.min(0.88, Math.max(0.45, (ms.wins || 0) / ms.played)) : 0.72;
+      ms.played = estPlayed;
+      ms.wins = Math.round(estPlayed * winRatio);
+      ms.goals = Math.round(estPlayed * 4.1);
+      ms.saves = Math.round(estPlayed * 1.45);
+      changed = true;
+    }
+  }
+
+  if (career.h2h && typeof career.h2h === 'object') {
+    const maxVsOne = totalSeasons * 10;
+    for (const entry of Object.values(career.h2h)) {
+      if (!entry || typeof entry !== 'object') continue;
+      const tot = (entry.w || 0) + (entry.d || 0) + (entry.l || 0);
+      if (tot > maxVsOne) {
+        const cleanW = Math.min(entry.w || 0, Math.max(1, totalSeasons * 2));
+        const cleanD = Math.min(entry.d || 0, totalSeasons);
+        const cleanL = Math.min(entry.l || 0, totalSeasons * 2);
+        const cleanTot = Math.max(1, cleanW + cleanD + cleanL);
+        entry.w = cleanW;
+        entry.d = cleanD;
+        entry.l = cleanL;
+        entry.gf = Math.min(entry.gf || cleanTot * 4, cleanTot * 5);
+        entry.ga = Math.min(entry.ga || cleanTot * 3, cleanTot * 4);
+        changed = true;
+      }
+    }
+  }
+
+  if (career.specialistStats && typeof career.specialistStats === 'object') {
+    const maxKicks = totalSeasons * 45;
+    for (const st of Object.values(career.specialistStats)) {
+      if (!st || typeof st !== 'object') continue;
+      if ((st.taken || 0) > maxKicks) {
+        const rate = st.taken > 0 ? Math.min(0.95, Math.max(0.55, (st.goals || 0) / st.taken)) : 0.8;
+        st.taken = Math.max(5, totalSeasons * 16);
+        st.goals = Math.round(st.taken * rate);
+        st.streak = Math.min(st.streak || 0, 10);
+        changed = true;
+      }
+    }
+  }
+
+  if (career.records && typeof career.records === 'object') {
+    const maxStreak = totalSeasons * 24;
+    if ((career.records.longestWinStreak || 0) > maxStreak) {
+      career.records.longestWinStreak = Math.min(18, totalSeasons * 6);
+      changed = true;
+    }
+    if ((career.records.currentWinStreak || 0) > maxStreak) {
+      career.records.currentWinStreak = Math.min(8, career.records.longestWinStreak || 6);
+      changed = true;
+    }
+  }
+
+  if (Array.isArray(career.seasonMissions)) {
+    career.seasonMissions.forEach(m => {
+      if (m && typeof m.target === 'number' && typeof m.progress === 'number' && m.progress > m.target * 4) {
+        m.progress = m.target;
+        changed = true;
+      }
+    });
+  }
+
   return changed;
 }
 
@@ -184,7 +267,10 @@ export function loadAutoCareer() {
     const parsed = JSON.parse(raw);
     const repaired = repairCareerData(parsed);
     if (!validateCareer(parsed)) return null;
-    if (repaired) setLocalAutoRaw(parsed);
+    if (repaired) {
+      parsed.updatedAt = new Date().toISOString();
+      setLocalAutoRaw(parsed);
+    }
     return parsed;
   } catch (_) {
     return null;
@@ -201,7 +287,11 @@ export function readSlot(slotNum) {
     if (!parsed || !parsed.career) return null;
     const repaired = repairCareerData(parsed.career);
     if (!validateCareer(parsed.career)) return null;
-    if (repaired) setLocalSlotRaw(slotNum, parsed);
+    if (repaired) {
+      parsed.savedAt = new Date().toISOString();
+      parsed.career.updatedAt = parsed.savedAt;
+      setLocalSlotRaw(slotNum, parsed);
+    }
     return parsed;
   } catch (_) {
     return null;

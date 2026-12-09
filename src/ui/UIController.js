@@ -3336,6 +3336,7 @@ export class UIController {
 
   /* ==================== MATCH EXECUTION ==================== */
   launchMatch(ctx) {
+    this._matchEndHandled = false;
     const fullCtx = ctx.source?.startsWith('career_') && this.state.career
       ? { ...ctx, careerExtras: this.state.career }
       : ctx;
@@ -3406,7 +3407,10 @@ export class UIController {
   }
 
   handleMatchFinished(result) {
+    if (this._matchEndHandled) return;
+    this._matchEndHandled = true;
     const ctx = this.state.activeMatchContext;
+    if (!ctx) return;
     const uGoals = ctx.userSide === 'home' ? result.homeGoals : result.awayGoals;
     const cGoals = ctx.userSide === 'home' ? result.awayGoals : result.homeGoals;
     this.evaluateMatchAchievements(ctx, result, uGoals, cGoals);
