@@ -39,6 +39,7 @@ import {
 } from './NationalCupEngine.js';
 import { NATIONAL_CUPS } from '../data/derbies.js';
 import { ensureClubProgressionState } from './ClubProgression.js';
+import { ensureCareerExtrasState, generateSeasonMissions } from './CareerExtras.js';
 
 /**
  * Hitos de progreso de liga en los que se disputan las 6 rondas europeas:
@@ -142,6 +143,7 @@ export function createCareer({ leagueId, userTeamId, format = 'single', difficul
   };
   ensureClubProgressionState(career);
   ensureCareerEventsState(career);
+  ensureCareerExtrasState(career);
   career.pendingEvent = createIntroPressEvent(career);
   return career;
 }
@@ -940,6 +942,11 @@ export function advanceCareerSeason(career, { acceptedOffer = null } = {}) {
   }
 
   ensureCareerEventsState(career);
+  ensureCareerExtrasState(career);
+  career.positionHistory = [];
+  career.seasonMissions = generateSeasonMissions(career);
+  if (LEAGUES[career.userLeague]?.tier === 1) career.records.seasonsTier1 = (career.records.seasonsTier1 || 0) + 1;
+  else career.records.seasonsTier2 = (career.records.seasonsTier2 || 0) + 1;
   career.activeBuffs = [];
   career.streak = 0;
   career.clubPulse.morale = switchedClub ? 76 : Math.min(90, Math.max(62, Math.round((career.clubPulse.morale + 74) / 2)));

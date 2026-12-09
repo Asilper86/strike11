@@ -115,6 +115,19 @@ import {
   resolveCareerEventChoice
 } from '../career/CareerEvents.js';
 import {
+  TURF_PATTERNS,
+  NET_STYLES,
+  HOME_SHOW_OPTIONS,
+  hasAnyCareerTrophy,
+  ensureCareerExtrasState,
+  renderPositionChartHTML,
+  getTeamRecentForm,
+  renderFormDotsHTML,
+  updateCareerExtrasAfterMatch,
+  renderMissionsStripHTML,
+  renderRecordsWallHTML
+} from '../career/CareerExtras.js';
+import {
   resolveMatchKits,
   renderMiniKitSVG
 } from '../data/kits.js';
@@ -730,6 +743,10 @@ export class UIController {
       buffsEl.innerHTML = '';
     }
 
+    ensureCareerExtrasState(c);
+    const missionsSlot = $('hub-missions-slot');
+    if (missionsSlot) missionsSlot.innerHTML = renderMissionsStripHTML(c);
+
     // Next Match Card
     const nextAction = getNextUserAction(c);
     const card = $('hub-match-card');
@@ -745,8 +762,14 @@ export class UIController {
       const { homeKit, awayKit } = resolveMatchKits(hEff, aEff);
       const derby = findDerbyInfo(hEff.id, aEff.id);
       const derbyHtml = derby ? `<div style="grid-column:1/-1;text-align:center;"><span class="derby-callout-chip">${derby.badge}</span></div>` : '';
+      const rivalId = hEff.id === c.userTeamId ? aEff.id : hEff.id;
+      const h2h = c.h2h?.[rivalId];
+      const h2hHtml = h2h && h2h.played > 0
+        ? `<div style="grid-column:1/-1;text-align:center;"><span class="h2h-callout-chip">⚔️ Cara a cara: ${h2h.wins}G · ${h2h.draws}E · ${h2h.losses}P (Últ: ${h2h.lastScore})</span></div>`
+        : '';
       return `
       ${derbyHtml}
+      ${h2hHtml}
       <div class="matchup-team">
         <div class="matchup-crest-ring">${createShieldSVG(hEff, 42)}</div>
         <strong>${hEff.name}</strong>
@@ -930,8 +953,9 @@ export class UIController {
       const pos = i + 1;
       const z = getLeagueZoneInfo(lgId, pos);
       const isUser = r.id === c.userTeamId;
+      const form = getTeamRecentForm(c.schedules[lgId], r.id, 5);
       return `
-        <tr class="${isUser ? 'user-row' : ''}">
+        <tr class="club-row-clickable ${isUser ? 'user-row' : ''}" data-club-id="${r.id}" title="Ver ficha y cara a cara">
           <td class="col-pos">${z.cls ? `<span class="zone-bar ${z.cls}"></span>` : ''}${pos}</td>
           <td class="col-team">
             <div class="team-cell-flex">${createShieldSVG(r.team, 21)}<span>${r.team.name}</span></div>
@@ -943,9 +967,17 @@ export class UIController {
           <td class="col-extra">${r.gf}</td>
           <td class="col-extra">${r.gc}</td>
           <td>${r.dg > 0 ? '+' + r.dg : r.dg}</td>
+          <td class="col-form">${renderFormDotsHTML(form)}</td>
           <td class="col-pts"><span class="pts-chip">${r.pts}</span></td>
         </tr>`;
     }).join('');
+
+    $('standings-body').querySelectorAll('tr[data-club-id]').forEach(tr => {
+      tr.onclick = () => {
+        audio.playClick(560);
+        this.openClubProfileModal(tr.dataset.clubId, lgId);
+      };
+    });
 
     if (lg.tier === 1) {
       const uclEnd = lg.uclSpots;
@@ -1263,6 +1295,115 @@ export class UIController {
     });
     this.renderSpecialistsTab();
     this.renderSpecialistMarketTab();
+    this.renderStadiumCustomTab();
+  }
+
+  openClubProfileModal(teamId, leagueId) {
+    const c = this.state.career;
+    if (!c) return;
+    ensureCareerExtrasState(c);
+    const club = getEffectiveClub(c, teamId) || TEAM_MAP[teamId];
+    if (!club) return;
+    const lg = LEAGUES[leagueId] || LEAGUES[club.league];
+    const table = computeStandings(c.rosters[leagueId], c.schedules[leagueId]);
+    const idx = table.findIndex(r => r.id === teamId);
+    const row = table[idx];
+    const form = getTeamRecentForm(c.schedules[leagueId], teamId, 5);
+    const isUser = teamId === c.userTeamId;
+    const h2h = !isUser ? c.h2h?.[teamId] : null;
+    const euroComp = getClubEuropeanComp(c, teamId);
+
+    // Títulos ganados por este club en el historial de esta carrera
+    const clubTrophies = [];
+    (c.history || []).forEach(h => {
+      Object.entries(h.leagueChampions || {}).forEach(([lgK, champId]) => {
+        if (champId === teamId) clubTrophies.push(`${LEAGUES[lgK]?.shortName || lgK} ${h.season}`);
+      });
+      Object.entries(h.euroChampions || {}).forEach(([eK, champId]) => {
+        if (champId === teamId) clubTrophies.push(`${EUROPEAN_COMPETITIONS[eK]?.abbr || eK} ${h.season}`);
+      });
+      if (h.cupChampion === teamId) clubTrophies.push(`Copa ${h.season}`);
+    });
+
+    const h2hBlock = isUser
+      ? `<div class="saves-cloud-bar connected" style="margin-top:10px;">🏆 Este es tu club actual en Modo Carrera.</div>`
+      : h2h && h2h.played > 0
+        ? `<div class="club-h2h-box">
+             <div class="field-label" style="margin-bottom:6px;">⚔️ Tu Historial Cara a Cara vs ${club.abbr}</div>
+             <div class="club-stats-mini" style="margin-bottom:6px;">
+               <div class="stat-pill"><strong style="color:#86efac;">${h2h.wins}</strong><span>Victorias</span></div>
+               <div class="stat-pill"><strong style="color:#fde047;">${h2h.draws}</strong><span>Empates</span></div>
+               <div class="stat-pill"><strong style="color:#fca5a5;">${h2h.losses}</strong><span>Derrotas</span></div>
+               <div class="stat-pill"><strong>${h2h.gf}-${h2h.ga}</strong><span>Goles</span></div>
+             </div>
+             <small style="color:var(--muted);font-size:0.74rem;">Último enfrentamiento: <strong style="color:#fff;">${h2h.lastScore}</strong>${h2h.lastComp ? ` · ${h2h.lastComp}` : ''}</small>
+           </div>`
+        : `<div class="saves-cloud-bar" style="margin-top:10px;">⚔️ Aún no te has enfrentado a ${club.name} en esta carrera.</div>`;
+
+    $('club-profile-body').innerHTML = `
+      <div class="event-modal-badge">${lg ? `${lg.flag} ${lg.name.toUpperCase()}` : '🏟️ FICHA DE CLUB'}</div>
+      <div class="club-profile-hero">
+        <div class="matchup-crest-ring">${createShieldSVG(club, 46)}</div>
+        <div class="club-profile-meta">
+          <h3 style="margin:0;text-align:left;">${club.name}</h3>
+          <small>🏟️ ${club.stadium || 'Estadio'} · Valoración <strong style="color:#fde047;">★${club.rating}</strong></small>
+          <div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:5px;">
+            ${row ? `<span class="hm-pill hm-pill-fire">${idx + 1}º · ${row.pts} pts (${row.g}G-${row.e}E-${row.p}P)</span>` : ''}
+            ${euroComp ? `<span class="badge badge-${euroComp}">${EUROPEAN_COMPETITIONS[euroComp].icon} ${EUROPEAN_COMPETITIONS[euroComp].abbr}</span>` : ''}
+          </div>
+        </div>
+      </div>
+      <div class="club-profile-row">
+        <span class="field-label" style="margin:0;">📈 Racha Últimos 5 Partidos</span>
+        ${renderFormDotsHTML(form)}
+      </div>
+      ${h2hBlock}
+      ${clubTrophies.length ? `<div class="club-profile-trophies"><span class="field-label" style="margin-bottom:4px;">🏅 Títulos en esta Carrera</span><div class="hm-totals-pills">${clubTrophies.slice(0, 6).map(t => `<span class="hm-pill hm-pill-gold">🏆 ${t}</span>`).join('')}</div></div>` : ''}
+    `;
+    $('modal-club-profile').classList.add('open');
+  }
+
+  renderStadiumCustomTab() {
+    const c = this.state.career;
+    if (!c) return;
+    ensureCareerExtrasState(c);
+    const sc = c.stadiumCustom;
+    const hasTrophy = hasAnyCareerTrophy(c);
+
+    const renderGroup = (elId, items, activeId, key, checkLocked = null) => {
+      const el = $(elId);
+      if (!el) return;
+      el.innerHTML = items.map(it => {
+        const locked = checkLocked ? checkLocked(it) : false;
+        const active = !locked && activeId === it.id;
+        return `
+          <button type="button" class="stadium-opt-card ${active ? 'active' : ''} ${locked ? 'locked' : ''}" data-st-key="${key}" data-st-val="${it.id}">
+            <span class="st-opt-ico">${locked ? '🔒' : it.icon}</span>
+            <div class="st-opt-copy">
+              <strong>${it.name}${active ? ' ✓' : ''}</strong>
+              <small>${it.desc}</small>
+            </div>
+          </button>`;
+      }).join('');
+      el.querySelectorAll('.stadium-opt-card').forEach(btn => {
+        btn.onclick = () => {
+          const item = items.find(x => x.id === btn.dataset.stVal);
+          if (checkLocked && checkLocked(item)) {
+            this.showToast('🔒 Gana al menos 1 título en Carrera para desbloquear la Red de Oro');
+            return;
+          }
+          c.stadiumCustom[key] = item.id;
+          audio.playPerfectLock();
+          autoSaveCareer(c);
+          this.renderStadiumCustomTab();
+          this.showToast(`${item.icon} Estadio actualizado: ${item.name}`);
+        };
+      });
+    };
+
+    renderGroup('stadium-turf-list', TURF_PATTERNS, sc.turfPattern, 'turfPattern');
+    renderGroup('stadium-net-list', NET_STYLES, sc.netStyle, 'netStyle', it => Boolean(it.requiresTrophy && !hasTrophy));
+    renderGroup('stadium-show-list', HOME_SHOW_OPTIONS, sc.homeShow, 'homeShow');
   }
 
   renderSpecialistsTab() {
@@ -2231,7 +2372,7 @@ export class UIController {
           <div class="stat-pill"><strong>${ms.bestKmh > 0 ? ms.bestKmh : '--'}</strong><span>km/h Máx</span></div>
           <div class="stat-pill"><strong style="color:#facc15;">${totalTrophies}</strong><span>Títulos</span></div>
         </div>
-      </div>` + renderHeatmapCardHTML();
+      </div>` + renderPositionChartHTML(c) + renderRecordsWallHTML(c) + renderHeatmapCardHTML();
 
     if (!c.history.length) {
       box.innerHTML = statsHtml + `<p style="color:var(--muted);text-align:center;padding:18px 8px;font-size:0.86rem;line-height:1.5;">Aún no has completado ninguna temporada. Aquí aparecerán los campeones de las 5 Grandes Ligas, Champions, Europa, Conference, ascensos y tus trofeos al cerrar el curso ${formatSeasonLabel(c.seasonYear)}.</p>`;
@@ -2915,6 +3056,32 @@ export class UIController {
       };
     }
 
+    // Actualizar H2H, Gráfica de Evolución, Misiones de Directiva y Muro de Récords en Carrera
+    if (ctx.source?.startsWith('career_') && this.state.career) {
+      const c = this.state.career;
+      const rivalTeam = ctx.userSide === 'home' ? ctx.awayTeam : ctx.homeTeam;
+      const isFinalMatch = Boolean(
+        ctx.source === 'career_supercup' ||
+        /final/i.test(ctx.stageLabel || ctx.matchLabel || '')
+      );
+      const extrasRes = updateCareerExtrasAfterMatch(c, {
+        rivalId: rivalTeam?.id,
+        userGoals: uGoals,
+        rivalGoals: cGoals,
+        source: ctx.source,
+        compLabel: ctx.matchLabel || '',
+        stats: result.stats || {},
+        totalKicksInMatch: (result.homeKicks?.length || 0) + (result.awayKicks?.length || 0),
+        isFinal: isFinalMatch
+      });
+      if (extrasRes.completedMissions?.length) {
+        extrasRes.completedMissions.forEach(m => {
+          this.showToast(`🎯 ¡Misión cumplida: ${m.title}! (+${m.rewardBudget.toFixed(1)} M€)`);
+        });
+      }
+      autoSaveCareer(c);
+    }
+
     // Añadir botón Compartir Resultado PNG en todos los partidos (#8)
     const shareBtn = document.createElement('button');
     shareBtn.type = 'button';
@@ -3140,8 +3307,12 @@ export class UIController {
         $('club-tab-upgrades').style.display = tab === 'upgrades' ? 'block' : 'none';
         $('club-tab-specialists').style.display = tab === 'specialists' ? 'block' : 'none';
         if ($('club-tab-market')) $('club-tab-market').style.display = tab === 'market' ? 'block' : 'none';
+        if ($('club-tab-stadium')) $('club-tab-stadium').style.display = tab === 'stadium' ? 'block' : 'none';
       };
     });
+    if ($('btn-close-club-profile')) {
+      $('btn-close-club-profile').onclick = () => $('modal-club-profile').classList.remove('open');
+    }
 
     // Ajustes (Audio SFX/Ambiente, Ahorro Batería, Daltónico y PWA Offline)
     const openSet = () => { audio.playClick(540); this.openSettingsModal(); };

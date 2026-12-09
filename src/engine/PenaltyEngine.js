@@ -386,6 +386,7 @@ export class PenaltyEngine {
     this.specialistKickLog = [];
     this.lastOutcomeWasSave = false;
     this.signedKeeperReachBonus = careerExtras?.signedKeeper?.reachBonus || 0;
+    this.stadiumCustom = (userSide === 'home' && careerExtras?.stadiumCustom) ? careerExtras.stadiumCustom : null;
     this.trophyCeremony = null;
 
     const userTeam = userSide === 'home' ? homeKit : awayKit;
@@ -430,22 +431,23 @@ export class PenaltyEngine {
     };
 
     const se = careerMods?.stadiumEffects || {};
+    const customShow = this.stadiumCustom?.homeShow || 'auto';
     const isEuro = competitionTheme === 'ucl' || competitionTheme === 'uel' || competitionTheme === 'uecl';
     const isBigFinal = mode === 'knockout' && /final/i.test(matchLabel);
     const isBigClash = Boolean(this.derbyInfo) || (homeTeam?.rating >= 84 && awayTeam?.rating >= 84) || mode === 'knockout';
     const roll = Math.random();
 
     this.stadiumEffects = {
-      tifoMosaic: Boolean(se.tifoMosaic || this.derbyInfo || isBigFinal || (isBigClash && roll < 0.45)),
-      flares: Boolean(se.flares || this.derbyInfo || isBigFinal || competitionTheme === 'uel' || (isBigClash && roll >= 0.45 && roll < 0.78)),
+      tifoMosaic: Boolean(se.tifoMosaic || customShow === 'tifoMosaic' || this.derbyInfo || isBigFinal || (isBigClash && roll < 0.45)),
+      flares: Boolean(se.flares || customShow === 'flares' || this.derbyInfo || isBigFinal || competitionTheme === 'uel' || (isBigClash && roll >= 0.45 && roll < 0.78)),
       gkTribute: Boolean(se.gkTribute),
-      laserShow: Boolean(se.laserShow || competitionTheme === 'ucl' || isBigFinal || (isEuro && roll < 0.65) || roll < 0.25),
+      laserShow: Boolean(se.laserShow || customShow === 'laserShow' || competitionTheme === 'ucl' || isBigFinal || (isEuro && roll < 0.65) || roll < 0.25),
       fireworks: Boolean(se.fireworks || this.derbyInfo || competitionTheme === 'ucl' || isBigFinal || (isEuro && roll < 0.55)),
-      tickerTape: Boolean(se.tickerTape || this.derbyInfo || isBigFinal || isBigClash || roll < 0.45),
+      tickerTape: Boolean(se.tickerTape || customShow === 'tickerTape' || this.derbyInfo || isBigFinal || isBigClash || roll < 0.45),
       mexicanWave: Boolean(se.mexicanWave || roll < 0.42),
       phoneLights: Boolean(se.phoneLights || competitionTheme === 'ucl' || (isEuro && roll >= 0.5)),
-      scarfWall: Boolean(se.scarfWall || this.derbyInfo || isEuro || isBigClash || roll >= 0.35),
-      goalPyro: Boolean(se.goalPyro || this.derbyInfo || isEuro || isBigClash || roll < 0.55),
+      scarfWall: Boolean(se.scarfWall || customShow === 'tickerTape' || this.derbyInfo || isEuro || isBigClash || roll >= 0.35),
+      goalPyro: Boolean(se.goalPyro || customShow === 'flares' || this.derbyInfo || isEuro || isBigClash || roll < 0.55),
       skyBanner: Boolean(se.skyBanner || this.derbyInfo || isEuro || isBigFinal || roll < 0.48),
       bannerText: se.bannerText || (
         this.derbyInfo ? `${this.derbyInfo.name} EN DIRECTO`

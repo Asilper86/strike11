@@ -987,25 +987,62 @@ export class MatchRenderer {
     ctx.fillStyle = grass;
     ctx.fillRect(0, horizonY, w, h - horizonY);
 
-    // Alternating mowed grass bands (horizontal)
-    for (let z = 14.5; z >= -3.5; z -= 2.0) {
-      const p1 = e.project(0, 0, z);
-      const p2 = e.project(0, 0, z - 1.0);
-      ctx.fillStyle = 'rgba(255, 255, 255, 0.058)';
-      ctx.fillRect(0, p1.y, w, Math.max(0, p2.y - p1.y));
-    }
+    const turfPattern = e.stadiumCustom?.turfPattern || 'stripes';
 
-    // Perspective vertical mowing lanes (stadium checkerboard turf)
-    ctx.fillStyle = 'rgba(0, 0, 0, 0.048)';
-    for (let x = -12; x <= 12; x += 6) {
-      const a = e.project(x, 0, 14);
-      const b = e.project(x + 3, 0, 14);
-      const c = e.project(x + 3, 0, -4);
-      const d = e.project(x, 0, -4);
+    if (turfPattern === 'circles') {
+      // Anillos concéntricos centrados en el punto de penalti
+      ctx.save();
       ctx.beginPath();
-      ctx.moveTo(a.x, a.y); ctx.lineTo(b.x, b.y); ctx.lineTo(c.x, c.y); ctx.lineTo(d.x, d.y);
-      ctx.closePath();
-      ctx.fill();
+      ctx.rect(0, horizonY, w, h - horizonY);
+      ctx.clip();
+      const spot = e.project(0, 0, 2.2);
+      for (let i = 9; i >= 1; i--) {
+        ctx.fillStyle = i % 2 === 0 ? 'rgba(255, 255, 255, 0.068)' : 'rgba(0, 0, 0, 0.045)';
+        ctx.beginPath();
+        ctx.ellipse(spot.x, spot.y, i * (w * 0.095), i * (h * 0.036), 0, 0, Math.PI * 2);
+        ctx.fill();
+      }
+      ctx.restore();
+    } else if (turfPattern === 'checkers') {
+      // Tablero ajedrezado Premier de alto contraste
+      for (let z = 14.5; z >= -3.5; z -= 1.8) {
+        const p1 = e.project(0, 0, z);
+        const p2 = e.project(0, 0, z - 0.9);
+        ctx.fillStyle = 'rgba(255, 255, 255, 0.08)';
+        ctx.fillRect(0, p1.y, w, Math.max(0, p2.y - p1.y));
+      }
+      ctx.fillStyle = 'rgba(0, 0, 0, 0.085)';
+      for (let x = -14; x <= 14; x += 4) {
+        const a = e.project(x, 0, 14);
+        const b = e.project(x + 2, 0, 14);
+        const c = e.project(x + 2, 0, -4);
+        const d = e.project(x, 0, -4);
+        ctx.beginPath();
+        ctx.moveTo(a.x, a.y); ctx.lineTo(b.x, b.y); ctx.lineTo(c.x, c.y); ctx.lineTo(d.x, d.y);
+        ctx.closePath();
+        ctx.fill();
+      }
+    } else {
+      // Alternating mowed grass bands (horizontal)
+      for (let z = 14.5; z >= -3.5; z -= 2.0) {
+        const p1 = e.project(0, 0, z);
+        const p2 = e.project(0, 0, z - 1.0);
+        ctx.fillStyle = 'rgba(255, 255, 255, 0.058)';
+        ctx.fillRect(0, p1.y, w, Math.max(0, p2.y - p1.y));
+      }
+
+      // Perspective vertical mowing lanes (subtle)
+      ctx.fillStyle = 'rgba(0, 0, 0, 0.048)';
+      for (let x = -12; x <= 12; x += 6) {
+        const a = e.project(x, 0, 14);
+        const b = e.project(x + 3, 0, 14);
+        const c = e.project(x + 3, 0, -4);
+        const d = e.project(x, 0, -4);
+        ctx.beginPath();
+        ctx.moveTo(a.x, a.y); ctx.lineTo(b.x, b.y); ctx.lineTo(c.x, c.y); ctx.lineTo(d.x, d.y);
+        ctx.closePath();
+        ctx.fill();
+      }
     }
 
     // Floodlight spotlight sheen on penalty area
@@ -1109,12 +1146,21 @@ export class MatchRenderer {
     ctx.closePath();
     ctx.fill();
 
-    // 3D Spring-Mass Deformable Net
-    const netTint = theme.id === 'ucl' ? 'rgba(219, 234, 254, 0.5)' : 'rgba(241, 248, 255, 0.46)';
+    // 3D Spring-Mass Deformable Net (personalizable en Modo Carrera: blanca, club u oro)
+    const netStyle = e.stadiumCustom?.netStyle || 'white';
+    let netTint = theme.id === 'ucl' ? 'rgba(219, 234, 254, 0.5)' : 'rgba(241, 248, 255, 0.46)';
+    let stanchionColor = theme.accent;
+    if (netStyle === 'gold') {
+      netTint = 'rgba(250, 204, 21, 0.68)';
+      stanchionColor = '#facc15';
+    } else if (netStyle === 'club' && e.homeTeam?.primary) {
+      netTint = `${e.homeTeam.primary}99`;
+      stanchionColor = e.homeTeam.primary;
+    }
     e.net.draw(ctx, (x, y, z) => proj(x, y, z), netTint);
 
-    // Rear stanchions accented by competition
-    ctx.strokeStyle = theme.accent;
+    // Rear stanchions accented by competition or club/gold stadium
+    ctx.strokeStyle = stanchionColor;
     ctx.globalAlpha = 0.62;
     ctx.lineWidth = 2.8;
     ctx.beginPath();

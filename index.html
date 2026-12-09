@@ -12,11 +12,11 @@
   <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:ital,wght@0,700;0,800;1,800&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet">
   <link rel="icon" type="image/svg+xml" href="./assets/favicon.svg">
   <link rel="manifest" href="./manifest.json">
-  <link rel="stylesheet" href="./styles/tokens.css?v=433">
-  <link rel="stylesheet" href="./styles/base.css?v=433">
-  <link rel="stylesheet" href="./styles/views.css?v=433">
-  <link rel="stylesheet" href="./styles/match.css?v=433">
-  <link rel="stylesheet" href="./styles/themes.css?v=433">
+  <link rel="stylesheet" href="./styles/tokens.css?v=434">
+  <link rel="stylesheet" href="./styles/base.css?v=434">
+  <link rel="stylesheet" href="./styles/views.css?v=434">
+  <link rel="stylesheet" href="./styles/match.css?v=434">
+  <link rel="stylesheet" href="./styles/themes.css?v=434">
 </head>
 <body>
 <div class="ember-ambient-bg" aria-hidden="true"></div>
@@ -309,6 +309,8 @@
       </div>
     </div>
 
+    <div id="hub-missions-slot"></div>
+
     <div class="glass-card hub-main-card">
       <!-- Desktop / Tablet tabs (en móvil se muestran en la barra fija inferior) -->
       <div class="hub-nav-desktop">
@@ -357,6 +359,7 @@
                 <th class="col-extra">GF</th>
                 <th class="col-extra">GC</th>
                 <th>DG</th>
+                <th class="col-form">Últ. 5</th>
                 <th class="col-pts-h">Pts</th>
               </tr>
             </thead>
@@ -964,6 +967,7 @@
       <button type="button" class="active" data-ctab="upgrades">⚡ Mejoras</button>
       <button type="button" data-ctab="specialists">👥 5 Lanzadores</button>
       <button type="button" data-ctab="market">🌟 Mercado</button>
+      <button type="button" data-ctab="stadium">🏟️ Estadio</button>
     </div>
     <div id="club-tab-upgrades">
       <p id="upgrades-modal-sub" style="margin-bottom:10px;">Invierte las primas de victorias y títulos para hacer crecer la valoración real (★) de tu club.</p>
@@ -979,6 +983,15 @@
       <div class="upgrades-grid" id="keeper-market-list" style="margin-bottom:10px;"></div>
       <div class="field-label" style="text-align:left;margin:4px 0;">🌟 Lanzadores Estrella (reemplaza el turno elegido)</div>
       <div class="upgrades-grid" id="specialist-market-list"></div>
+    </div>
+    <div id="club-tab-stadium" style="display:none;">
+      <p style="margin-bottom:8px;">Personaliza el césped, el color de las redes y el espectáculo de grada de tus partidos en casa.</p>
+      <div class="field-label" style="text-align:left;margin:6px 0 4px;">🟩 Patrón del Césped</div>
+      <div class="stadium-opt-grid" id="stadium-turf-list"></div>
+      <div class="field-label" style="text-align:left;margin:10px 0 4px;">🥅 Color de las Redes</div>
+      <div class="stadium-opt-grid" id="stadium-net-list"></div>
+      <div class="field-label" style="text-align:left;margin:10px 0 4px;">🔥 Espectáculo de Grada en Casa</div>
+      <div class="stadium-opt-grid" id="stadium-show-list"></div>
     </div>
     <div class="modal-actions">
       <button class="btn-ghost" id="btn-close-upgrades">Cerrar</button>
@@ -1013,6 +1026,16 @@
     </div>
     <div class="modal-actions">
       <button class="btn-ghost" id="btn-close-achievements">Cerrar</button>
+    </div>
+  </div>
+</div>
+
+<!-- MODAL FICHA RÁPIDA DE CLUB + HISTORIAL CARA A CARA (H2H) -->
+<div class="modal-backdrop" id="modal-club-profile">
+  <div class="modal-box settings-modal-box">
+    <div id="club-profile-body"></div>
+    <div class="modal-actions">
+      <button type="button" class="btn-ghost" id="btn-close-club-profile" style="width:100%;">Cerrar</button>
     </div>
   </div>
 </div>
@@ -1088,20 +1111,21 @@
       "./src/data/badges.js": "./src/data/badges.js?v=430",
       "./src/data/extras.js": "./src/data/extras.js?v=430",
       "./src/data/kits.js": "./src/data/kits.js?v=430",
-      "./src/career/CareerManager.js": "./src/career/CareerManager.js?v=430",
-      "./src/career/ClubProgression.js": "./src/career/ClubProgression.js?v=430",
-      "./src/career/EuropeanEngine.js": "./src/career/EuropeanEngine.js?v=430",
-      "./src/engine/AudioEngine.js": "./src/engine/AudioEngine.js?v=430",
-      "./src/engine/PenaltyEngine.js": "./src/engine/PenaltyEngine.js?v=430",
-      "./src/engine/Renderer.js": "./src/engine/Renderer.js?v=432",
-      "./src/engine/UserProfileStore.js": "./src/engine/UserProfileStore.js?v=432",
-      "./src/ui/Shields.js": "./src/ui/Shields.js?v=432",
-      "./src/ui/Storage.js": "./src/ui/Storage.js?v=432",
-      "./src/ui/CloudService.js": "./src/ui/CloudService.js?v=432",
-      "./src/ui/UIController.js": "./src/ui/UIController.js?v=433"
+      "./src/career/CareerManager.js": "./src/career/CareerManager.js?v=434",
+      "./src/career/CareerExtras.js": "./src/career/CareerExtras.js?v=434",
+      "./src/career/ClubProgression.js": "./src/career/ClubProgression.js?v=434",
+      "./src/career/EuropeanEngine.js": "./src/career/EuropeanEngine.js?v=434",
+      "./src/engine/AudioEngine.js": "./src/engine/AudioEngine.js?v=434",
+      "./src/engine/PenaltyEngine.js": "./src/engine/PenaltyEngine.js?v=434",
+      "./src/engine/Renderer.js": "./src/engine/Renderer.js?v=434",
+      "./src/engine/UserProfileStore.js": "./src/engine/UserProfileStore.js?v=434",
+      "./src/ui/Shields.js": "./src/ui/Shields.js?v=434",
+      "./src/ui/Storage.js": "./src/ui/Storage.js?v=434",
+      "./src/ui/CloudService.js": "./src/ui/CloudService.js?v=434",
+      "./src/ui/UIController.js": "./src/ui/UIController.js?v=434"
     }
   }
 </script>
-<script type="module" src="./src/main.js?v=433"></script>
+<script type="module" src="./src/main.js?v=434"></script>
 </body>
 </html>
