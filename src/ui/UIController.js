@@ -1107,27 +1107,6 @@ export class UIController {
         </div>`;
     }).join('');
 
-    const renderBracketMatch = m => {
-      if (!m) {
-        return `<div class="bracket-match" style="color:var(--muted);text-align:center;padding:12px;">Por definir</div>`;
-      }
-      const h = TEAM_MAP[m.home], a = TEAM_MAP[m.away];
-      const isUser = m.home === highlightTeamId || m.away === highlightTeamId;
-      return `
-        <div class="bracket-match ${isUser ? 'user-fixture' : ''}">
-          <div class="bracket-row ${m.winner === m.home ? 'winner' : ''}">
-            <div class="bracket-row-team">${createShieldSVG(h, 18)}<span>${h.name}</span></div>
-            <strong>${m.played ? m.homeGoals : '-'}</strong>
-          </div>
-          <div class="bracket-row ${m.winner === m.away ? 'winner' : ''}">
-            <div class="bracket-row-team">${createShieldSVG(a, 18)}<span>${a.name}</span></div>
-            <strong>${m.played ? m.awayGoals : '-'}</strong>
-          </div>
-        </div>`;
-    };
-
-    const qfList = tourney.qf || [null, null, null, null];
-    const sfList = tourney.sf || [null, null];
     const groupRuleText = isSixGroups
       ? 'Fase de Grupos (6 líderes + 2 mejores segundos pasan a Cuartos)'
       : 'Fase de Grupos (Top 2 de cada grupo pasan a Cuartos)';
@@ -1136,11 +1115,171 @@ export class UIController {
       ${champBanner}
       <div class="field-label" style="margin-bottom:6px;">${groupRuleText}</div>
       <div class="euro-groups-grid">${groupsHtml}</div>
-      <div class="field-label" style="margin-bottom:4px;">Cuadro Eliminatorio (Muerte Súbita)</div>
-      <div class="bracket-grid">
-        <div class="bracket-col"><h5>Cuartos de Final</h5>${qfList.map(renderBracketMatch).join('')}</div>
-        <div class="bracket-col"><h5>Semifinales</h5>${sfList.map(renderBracketMatch).join('')}</div>
-        <div class="bracket-col"><h5>🏆 Gran Final</h5>${renderBracketMatch(tourney.final)}</div>
+      <div class="field-label" style="margin-bottom:6px;">Cuadro Eliminatorio · Muerte Súbita</div>
+      ${this.renderSymmetricBracketHTML({
+        qf: tourney.qf,
+        sf: tourney.sf,
+        final: tourney.final,
+        champion: tourney.champion,
+        highlightTeamId,
+        trophyKey: tourney.compId,
+        accent: comp.accent
+      })}`;
+  }
+
+  renderSymmetricBracketHTML({
+    r16 = null,
+    qf = null,
+    sf = null,
+    final = null,
+    champion = null,
+    highlightTeamId = null,
+    trophyKey = 'generic',
+    accent = '#facc15'
+  }) {
+    const hasR16 = Array.isArray(r16) && r16.length === 8;
+    const r16List = hasR16 ? r16 : null;
+    const qfList = Array.isArray(qf) && qf.length === 4 ? qf : [null, null, null, null];
+    const sfList = Array.isArray(sf) && sf.length === 2 ? sf : [null, null];
+    const champTeam = champion ? TEAM_MAP[champion] : null;
+
+    const renderMatchCard = (m, { isFinal = false } = {}) => {
+      if (!m || !TEAM_MAP[m.home] || !TEAM_MAP[m.away]) {
+        return `
+          <div class="pb-card pb-tbd ${isFinal ? 'pb-card-final' : ''}">
+            <div class="pb-row pb-row-tbd"><span class="pb-tbd-dot"></span><span class="pb-tbd-txt">Por definir</span><strong class="pb-score">-</strong></div>
+            <div class="pb-row pb-row-tbd"><span class="pb-tbd-dot"></span><span class="pb-tbd-txt">Por definir</span><strong class="pb-score">-</strong></div>
+          </div>`;
+      }
+      const h = TEAM_MAP[m.home];
+      const a = TEAM_MAP[m.away];
+      const isUser = m.home === highlightTeamId || m.away === highlightTeamId;
+      const hWin = m.played && m.winner === m.home;
+      const aWin = m.played && m.winner === m.away;
+      const hLose = m.played && m.winner && m.winner !== m.home;
+      const aLose = m.played && m.winner && m.winner !== m.away;
+      const shieldSize = isFinal ? 19 : 16;
+
+      return `
+        <div class="pb-card ${isUser ? 'user-fixture' : ''} ${isFinal ? 'pb-card-final' : ''}">
+          <div class="pb-row ${hWin ? 'winner' : ''} ${hLose ? 'loser' : ''}" title="${h.name}">
+            <div class="pb-team">${createShieldSVG(h, shieldSize)}<span>${h.name}</span></div>
+            <strong class="pb-score ${hWin ? 'winner' : ''}">${m.played ? m.homeGoals : '-'}</strong>
+          </div>
+          <div class="pb-row ${aWin ? 'winner' : ''} ${aLose ? 'loser' : ''}" title="${a.name}">
+            <div class="pb-team">${createShieldSVG(a, shieldSize)}<span>${a.name}</span></div>
+            <strong class="pb-score ${aWin ? 'winner' : ''}">${m.played ? m.awayGoals : '-'}</strong>
+          </div>
+        </div>`;
+    };
+
+    const renderPair = (mA, mB, { hasIn = false } = {}) => `
+      <div class="pb-pair">
+        <div class="pb-slot ${hasIn ? 'pb-has-in' : ''}">${renderMatchCard(mA)}</div>
+        <div class="pb-slot ${hasIn ? 'pb-has-in' : ''}">${renderMatchCard(mB)}</div>
+      </div>`;
+
+    const leftCols = hasR16
+      ? `
+        <div class="pb-round pb-side-left">
+          <div class="pb-round-hdr">Octavos</div>
+          <div class="pb-slots">
+            ${renderPair(r16List[0], r16List[1])}
+            ${renderPair(r16List[2], r16List[3])}
+          </div>
+        </div>
+        <div class="pb-round pb-side-left">
+          <div class="pb-round-hdr">Cuartos</div>
+          <div class="pb-slots">
+            ${renderPair(qfList[0], qfList[1], { hasIn: true })}
+          </div>
+        </div>
+        <div class="pb-round pb-side-left">
+          <div class="pb-round-hdr">Semifinal</div>
+          <div class="pb-slots">
+            <div class="pb-slot pb-has-in pb-to-final">${renderMatchCard(sfList[0])}</div>
+          </div>
+        </div>`
+      : `
+        <div class="pb-round pb-side-left">
+          <div class="pb-round-hdr">Cuartos</div>
+          <div class="pb-slots">
+            ${renderPair(qfList[0], qfList[1])}
+          </div>
+        </div>
+        <div class="pb-round pb-side-left">
+          <div class="pb-round-hdr">Semifinal</div>
+          <div class="pb-slots">
+            <div class="pb-slot pb-has-in pb-to-final">${renderMatchCard(sfList[0])}</div>
+          </div>
+        </div>`;
+
+    const rightCols = hasR16
+      ? `
+        <div class="pb-round pb-side-right">
+          <div class="pb-round-hdr">Semifinal</div>
+          <div class="pb-slots">
+            <div class="pb-slot pb-has-in pb-to-final">${renderMatchCard(sfList[1])}</div>
+          </div>
+        </div>
+        <div class="pb-round pb-side-right">
+          <div class="pb-round-hdr">Cuartos</div>
+          <div class="pb-slots">
+            ${renderPair(qfList[2], qfList[3], { hasIn: true })}
+          </div>
+        </div>
+        <div class="pb-round pb-side-right">
+          <div class="pb-round-hdr">Octavos</div>
+          <div class="pb-slots">
+            ${renderPair(r16List[4], r16List[5])}
+            ${renderPair(r16List[6], r16List[7])}
+          </div>
+        </div>`
+      : `
+        <div class="pb-round pb-side-right">
+          <div class="pb-round-hdr">Semifinal</div>
+          <div class="pb-slots">
+            <div class="pb-slot pb-has-in pb-to-final">${renderMatchCard(sfList[1])}</div>
+          </div>
+        </div>
+        <div class="pb-round pb-side-right">
+          <div class="pb-round-hdr">Cuartos</div>
+          <div class="pb-slots">
+            ${renderPair(qfList[2], qfList[3])}
+          </div>
+        </div>`;
+
+    const champBadgeHtml = champTeam
+      ? `<div class="pb-champ-pill">${createShieldSVG(champTeam, 18)}<span>🏆 ${champTeam.name}</span></div>`
+      : '';
+
+    return `
+      <div class="pro-bracket-shell" style="--pb-accent:${accent};">
+        <div class="pb-nav-bar">
+          <button type="button" class="pb-nav-btn" data-bracket-jump="left">◀ Lado Izq.</button>
+          <button type="button" class="pb-nav-btn pb-nav-center" data-bracket-jump="center">🏆 Gran Final</button>
+          <button type="button" class="pb-nav-btn" data-bracket-jump="right">Lado Der. ▶</button>
+        </div>
+        <div class="pro-bracket-scroll">
+          <div class="pro-bracket ${hasR16 ? 'pb-cols-7' : 'pb-cols-5'}">
+            ${leftCols}
+            <div class="pb-round pb-final-col">
+              <div class="pb-round-hdr pb-final-hdr">🏆 Gran Final</div>
+              <div class="pb-slots pb-final-slots">
+                <div class="pb-final-stage">
+                  <div class="pb-trophy-glow">
+                    ${createTrophySVG(trophyKey, { team: champTeam, size: 70 })}
+                  </div>
+                  <div class="pb-final-card-wrap">
+                    ${renderMatchCard(final, { isFinal: true })}
+                  </div>
+                  ${champBadgeHtml}
+                </div>
+              </div>
+            </div>
+            ${rightCols}
+          </div>
+        </div>
       </div>`;
   }
 
@@ -1171,36 +1310,19 @@ export class UIController {
            <span class="badge badge-uel">${stageTxt}</span>
          </div>${statusHtml}`;
 
-    const renderM = m => {
-      if (!m) return `<div class="bracket-match" style="color:var(--muted);text-align:center;padding:12px;">Por definir</div>`;
-      const h = TEAM_MAP[m.home], a = TEAM_MAP[m.away];
-      const isUser = m.home === highlightTeamId || m.away === highlightTeamId;
-      return `
-        <div class="bracket-match ${isUser ? 'user-fixture' : ''}">
-          <div class="bracket-row ${m.winner === m.home ? 'winner' : ''}">
-            <div class="bracket-row-team">${createShieldSVG(h, 17)}<span>${h.name}</span></div>
-            <strong>${m.played ? m.homeGoals : '-'}</strong>
-          </div>
-          <div class="bracket-row ${m.winner === m.away ? 'winner' : ''}">
-            <div class="bracket-row-team">${createShieldSVG(a, 17)}<span>${a.name}</span></div>
-            <strong>${m.played ? m.awayGoals : '-'}</strong>
-          </div>
-        </div>`;
-    };
-
-    const r16List = cup.r16 || Array(8).fill(null);
-    const qfList = cup.qf || [null, null, null, null];
-    const sfList = cup.sf || [null, null];
-
     return `
       ${champBanner}
-      <div class="field-label" style="margin-bottom:4px;">Cuadro a Partido Único · Muerte Súbita (Campeón → Europa League)</div>
-      <div class="bracket-grid bracket-grid-4">
-        <div class="bracket-col"><h5>Octavos</h5>${r16List.map(renderM).join('')}</div>
-        <div class="bracket-col"><h5>Cuartos</h5>${qfList.map(renderM).join('')}</div>
-        <div class="bracket-col"><h5>Semifinales</h5>${sfList.map(renderM).join('')}</div>
-        <div class="bracket-col"><h5>🏆 Gran Final</h5>${renderM(cup.final)}</div>
-      </div>`;
+      <div class="field-label" style="margin-bottom:6px;">Cuadro a Partido Único · Muerte Súbita (Campeón → Europa League)</div>
+      ${this.renderSymmetricBracketHTML({
+        r16: cup.r16,
+        qf: cup.qf,
+        sf: cup.sf,
+        final: cup.final,
+        champion: cup.champion,
+        highlightTeamId,
+        trophyKey: cupInfo.id,
+        accent: cupInfo.accent
+      })}`;
   }
 
   renderCareerEuropeTab() {
@@ -2138,50 +2260,26 @@ export class UIController {
         </div>`;
     }).join('');
 
-    const renderBracketMatch = m => {
-      if (!m) {
-        return `<div class="bracket-match" style="color:var(--muted);text-align:center;padding:12px;">Por definir</div>`;
-      }
-      const h = TEAM_MAP[m.home], a = TEAM_MAP[m.away];
-      const isUser = m.home === highlightTeamId || m.away === highlightTeamId;
-      return `
-        <div class="bracket-match ${isUser ? 'user-fixture' : ''}">
-          <div class="bracket-row ${m.winner === m.home ? 'winner' : ''}">
-            <div class="bracket-row-team">${createShieldSVG(h, 18)}<span>${h.name}</span></div>
-            <strong>${m.played ? m.homeGoals : '-'}</strong>
-          </div>
-          <div class="bracket-row ${m.winner === m.away ? 'winner' : ''}">
-            <div class="bracket-row-team">${createShieldSVG(a, 18)}<span>${a.name}</span></div>
-            <strong>${m.played ? m.awayGoals : '-'}</strong>
-          </div>
-        </div>`;
-    };
-
-    const r16List = tourney.r16 || Array(8).fill(null);
-    const qfList = tourney.qf || Array(4).fill(null);
-    const sfList = tourney.sf || Array(2).fill(null);
     const groupRuleText = isWc
       ? 'Fase de Grupos (Top 2 de cada grupo pasan a Octavos de Final)'
       : 'Fase de Grupos (6 líderes + 2 mejores segundos pasan a Cuartos)';
 
-    const bracketHtml = isWc
-      ? `<div class="bracket-grid bracket-grid-4">
-           <div class="bracket-col"><h5>Octavos de Final</h5>${r16List.map(renderBracketMatch).join('')}</div>
-           <div class="bracket-col"><h5>Cuartos de Final</h5>${qfList.map(renderBracketMatch).join('')}</div>
-           <div class="bracket-col"><h5>Semifinales</h5>${sfList.map(renderBracketMatch).join('')}</div>
-           <div class="bracket-col"><h5>🏆 Gran Final</h5>${renderBracketMatch(tourney.final)}</div>
-         </div>`
-      : `<div class="bracket-grid">
-           <div class="bracket-col"><h5>Cuartos de Final</h5>${qfList.map(renderBracketMatch).join('')}</div>
-           <div class="bracket-col"><h5>Semifinales</h5>${sfList.map(renderBracketMatch).join('')}</div>
-           <div class="bracket-col"><h5>🏆 Gran Final</h5>${renderBracketMatch(tourney.final)}</div>
-         </div>`;
+    const bracketHtml = this.renderSymmetricBracketHTML({
+      r16: isWc ? (tourney.r16 || Array(8).fill(null)) : null,
+      qf: tourney.qf,
+      sf: tourney.sf,
+      final: tourney.final,
+      champion: tourney.champion,
+      highlightTeamId,
+      trophyKey: tourney.compId,
+      accent: comp.accent
+    });
 
     return `
       ${champBanner}
       <div class="field-label" style="margin-bottom:6px;">${groupRuleText}</div>
       <div class="euro-groups-grid">${groupsHtml}</div>
-      <div class="field-label" style="margin-bottom:4px;">Cuadro Eliminatorio (Muerte Súbita)</div>
+      <div class="field-label" style="margin-bottom:6px;">Cuadro Eliminatorio · Muerte Súbita</div>
       ${bracketHtml}`;
   }
 
@@ -3622,6 +3720,20 @@ export class UIController {
         this.renderHome();
       };
     }
+
+    // Navegación rápida (Lado Izq / Gran Final / Lado Der) en cuadros eliminatorios en móvil/tablet
+    document.addEventListener('click', e => {
+      const btn = e.target.closest?.('[data-bracket-jump]');
+      if (!btn) return;
+      const shell = btn.closest('.pro-bracket-shell');
+      const scroller = shell?.querySelector('.pro-bracket-scroll');
+      if (!scroller) return;
+      const dir = btn.dataset.bracketJump;
+      const maxScroll = Math.max(0, scroller.scrollWidth - scroller.clientWidth);
+      const target = dir === 'left' ? 0 : dir === 'right' ? maxScroll : Math.round(maxScroll * 0.5);
+      scroller.scrollTo({ left: target, behavior: 'smooth' });
+      shell.querySelectorAll('.pb-nav-btn').forEach(b => b.classList.toggle('active', b === btn));
+    });
     $('btn-nav-career').onclick = () => this.renderCareerHub();
     if ($('btn-nav-cup')) $('btn-nav-cup').onclick = () => this.renderEuroCupHub();
     if ($('btn-nav-intl')) $('btn-nav-intl').onclick = () => this.renderIntlHub();

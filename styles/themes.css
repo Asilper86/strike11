@@ -2082,6 +2082,418 @@ html.colorblind-mode .form-dot.f-l { background: #D55E00; color: #fff; }
 }
 
 /* ==========================================================================
+   CUADRO ELIMINATORIO SIMÉTRICO PROFESIONAL (FINAL EN EL CENTRO + LLAVES)
+   ========================================================================== */
+.pro-bracket-shell {
+  --pb-accent: #facc15;
+  --pb-line: rgba(148, 163, 184, 0.36);
+  --pb-line-final: rgba(250, 204, 21, 0.68);
+  --pb-gap: 16px;
+  position: relative;
+  background:
+    radial-gradient(circle at 50% 48%, rgba(250, 204, 21, 0.09), transparent 52%),
+    linear-gradient(180deg, rgba(6, 10, 22, 0.84), rgba(4, 7, 15, 0.94));
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  border-radius: 16px;
+  padding: 12px 10px 14px;
+  margin-top: 6px;
+}
+
+.pb-nav-bar {
+  display: none;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  margin-bottom: 10px;
+}
+.pb-nav-btn {
+  padding: 5px 11px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.055);
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  color: #cbd5e1;
+  font-size: 0.72rem;
+  font-weight: 800;
+  cursor: pointer;
+}
+.pb-nav-btn.pb-nav-center {
+  border-color: rgba(250, 204, 21, 0.45);
+  color: #fde047;
+  background: rgba(250, 204, 21, 0.12);
+}
+.pb-nav-btn.active {
+  background: rgba(255, 77, 28, 0.22);
+  border-color: #ff4d1c;
+  color: #ffffff;
+}
+
+@media (max-width: 1020px) {
+  .pb-nav-bar { display: flex; }
+}
+
+.pro-bracket-scroll {
+  width: 100%;
+  overflow-x: auto;
+  overflow-y: hidden;
+  -webkit-overflow-scrolling: touch;
+  padding: 2px 4px 6px;
+  scrollbar-width: thin;
+  scrollbar-color: rgba(255, 255, 255, 0.2) transparent;
+}
+
+.pro-bracket {
+  display: grid;
+  column-gap: var(--pb-gap);
+  align-items: stretch;
+  margin: 0 auto;
+}
+.pro-bracket.pb-cols-7 {
+  grid-template-columns:
+    minmax(118px, 1fr)
+    minmax(118px, 1fr)
+    minmax(118px, 1fr)
+    minmax(144px, 1.18fr)
+    minmax(118px, 1fr)
+    minmax(118px, 1fr)
+    minmax(118px, 1fr);
+  min-width: 960px;
+}
+.pro-bracket.pb-cols-5 {
+  grid-template-columns:
+    minmax(136px, 1fr)
+    minmax(136px, 1fr)
+    minmax(166px, 1.18fr)
+    minmax(136px, 1fr)
+    minmax(136px, 1fr);
+  min-width: 780px;
+}
+
+.pb-round {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.pb-round-hdr {
+  height: 26px;
+  margin-bottom: 10px;
+  border-radius: 8px;
+  background: rgba(255, 255, 255, 0.045);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-family: "Barlow Condensed", sans-serif;
+  font-size: 0.78rem;
+  font-weight: 800;
+  letter-spacing: 0.9px;
+  text-transform: uppercase;
+  color: #94a3b8;
+  flex-shrink: 0;
+}
+.pb-round-hdr.pb-final-hdr {
+  background: linear-gradient(135deg, rgba(250, 204, 21, 0.22), rgba(255, 77, 28, 0.16));
+  border-color: rgba(250, 204, 21, 0.5);
+  color: #fde047;
+  box-shadow: 0 0 16px rgba(250, 204, 21, 0.16);
+}
+
+.pb-slots {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  min-height: 248px;
+}
+.pro-bracket.pb-cols-7 .pb-slots {
+  min-height: 360px;
+}
+
+.pb-pair {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  position: relative;
+}
+
+.pb-slot {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  position: relative;
+  padding: 5px 0;
+}
+
+/* ---- Conectores geométricos exactos: Lado Izquierdo ( ]──► ) ---- */
+.pb-side-left .pb-pair > .pb-slot::after {
+  content: "";
+  position: absolute;
+  top: 50%;
+  right: calc(var(--pb-gap) * -0.5);
+  width: calc(var(--pb-gap) * 0.5);
+  height: 2px;
+  background: var(--pb-line);
+  transform: translateY(-50%);
+  pointer-events: none;
+}
+.pb-side-left .pb-pair::after {
+  content: "";
+  position: absolute;
+  right: calc(var(--pb-gap) * -0.5);
+  top: 25%;
+  bottom: 25%;
+  width: 2px;
+  background: var(--pb-line);
+  pointer-events: none;
+}
+.pb-side-left .pb-pair::before {
+  content: "";
+  position: absolute;
+  top: 50%;
+  right: calc(var(--pb-gap) * -1);
+  width: calc(var(--pb-gap) * 0.5);
+  height: 2px;
+  background: var(--pb-line);
+  transform: translateY(-50%);
+  pointer-events: none;
+}
+.pb-side-left .pb-slot.pb-to-final::after {
+  content: "";
+  position: absolute;
+  top: 50%;
+  right: calc(var(--pb-gap) * -1);
+  width: var(--pb-gap);
+  height: 2px;
+  background: linear-gradient(90deg, var(--pb-line), var(--pb-line-final));
+  transform: translateY(-50%);
+  pointer-events: none;
+}
+
+/* ---- Conectores geométricos exactos: Lado Derecho ( ◄──[ ) ---- */
+.pb-side-right .pb-pair > .pb-slot::after {
+  content: "";
+  position: absolute;
+  top: 50%;
+  left: calc(var(--pb-gap) * -0.5);
+  width: calc(var(--pb-gap) * 0.5);
+  height: 2px;
+  background: var(--pb-line);
+  transform: translateY(-50%);
+  pointer-events: none;
+}
+.pb-side-right .pb-pair::after {
+  content: "";
+  position: absolute;
+  left: calc(var(--pb-gap) * -0.5);
+  top: 25%;
+  bottom: 25%;
+  width: 2px;
+  background: var(--pb-line);
+  pointer-events: none;
+}
+.pb-side-right .pb-pair::before {
+  content: "";
+  position: absolute;
+  top: 50%;
+  left: calc(var(--pb-gap) * -1);
+  width: calc(var(--pb-gap) * 0.5);
+  height: 2px;
+  background: var(--pb-line);
+  transform: translateY(-50%);
+  pointer-events: none;
+}
+.pb-side-right .pb-slot.pb-to-final::after {
+  content: "";
+  position: absolute;
+  top: 50%;
+  left: calc(var(--pb-gap) * -1);
+  width: var(--pb-gap);
+  height: 2px;
+  background: linear-gradient(270deg, var(--pb-line), var(--pb-line-final));
+  transform: translateY(-50%);
+  pointer-events: none;
+}
+
+/* ---- Tarjeta de partido (altura idéntica en todas las rondas para cuadre exacto) ---- */
+.pb-card {
+  width: 100%;
+  background: linear-gradient(180deg, rgba(20, 24, 38, 0.94), rgba(13, 16, 26, 0.96));
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  border-radius: 10px;
+  padding: 6px 8px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.32);
+  position: relative;
+  z-index: 2;
+}
+.pb-card.pb-tbd {
+  background: rgba(15, 19, 32, 0.56);
+  border-style: dashed;
+  border-color: rgba(255, 255, 255, 0.12);
+  box-shadow: none;
+}
+.pb-card.user-fixture {
+  border-color: rgba(255, 77, 28, 0.82);
+  background: linear-gradient(180deg, rgba(255, 77, 28, 0.2), rgba(20, 14, 18, 0.95));
+  box-shadow: 0 0 18px rgba(255, 77, 28, 0.24);
+}
+.pb-card.pb-card-final {
+  border: 1.5px solid rgba(250, 204, 21, 0.72);
+  background: linear-gradient(180deg, rgba(44, 34, 14, 0.88), rgba(15, 14, 22, 0.98));
+  box-shadow: 0 8px 26px rgba(0, 0, 0, 0.52), 0 0 24px rgba(250, 204, 21, 0.22);
+  padding: 8px 9px;
+}
+
+.pb-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  min-height: 20px;
+  font-size: 0.74rem;
+  line-height: 1.15;
+  color: #e2e8f0;
+}
+.pb-row + .pb-row {
+  border-top: 1px solid rgba(255, 255, 255, 0.06);
+  padding-top: 4px;
+}
+.pb-row.winner {
+  color: #86efac;
+  font-weight: 800;
+}
+.pb-row.loser {
+  color: #64748b;
+  opacity: 0.76;
+}
+.pb-row-tbd {
+  color: #64748b;
+}
+.pb-tbd-dot {
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  border: 1px dashed rgba(148, 163, 184, 0.35);
+  flex-shrink: 0;
+}
+.pb-tbd-txt {
+  flex: 1;
+  font-size: 0.7rem;
+  font-style: italic;
+}
+
+.pb-team {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  min-width: 0;
+  flex: 1;
+}
+.pb-team span {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.pb-score {
+  min-width: 19px;
+  height: 18px;
+  padding: 0 4px;
+  border-radius: 5px;
+  background: rgba(255, 255, 255, 0.06);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-family: "Barlow Condensed", sans-serif;
+  font-size: 0.84rem;
+  font-weight: 800;
+  color: #cbd5e1;
+  flex-shrink: 0;
+}
+.pb-score.winner {
+  background: rgba(34, 197, 94, 0.22);
+  color: #86efac;
+}
+
+/* ---- Columna Central: Trofeo 2D Real + Gran Final exactamente al 50% ---- */
+.pb-final-slots {
+  justify-content: center;
+  align-items: center;
+}
+.pb-final-stage {
+  position: relative;
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.pb-final-card-wrap {
+  width: 100%;
+  position: relative;
+  z-index: 3;
+}
+.pb-trophy-glow {
+  position: absolute;
+  bottom: calc(100% + 10px);
+  left: 50%;
+  transform: translateX(-50%);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  pointer-events: none;
+  filter: drop-shadow(0 6px 18px rgba(250, 204, 21, 0.35));
+}
+.pb-champ-pill {
+  position: absolute;
+  top: calc(100% + 10px);
+  left: 50%;
+  transform: translateX(-50%);
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 5px 10px;
+  border-radius: 999px;
+  background: linear-gradient(135deg, rgba(250, 204, 21, 0.22), rgba(245, 158, 11, 0.16));
+  border: 1px solid rgba(250, 204, 21, 0.58);
+  color: #fef08a;
+  font-size: 0.72rem;
+  font-weight: 800;
+  white-space: nowrap;
+  max-width: 170px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  box-shadow: 0 4px 16px rgba(245, 158, 11, 0.24);
+}
+
+@media (max-width: 640px) {
+  .pro-bracket-shell {
+    padding: 9px 7px 10px;
+    --pb-gap: 16px;
+  }
+  .pro-bracket.pb-cols-7 {
+    min-width: 980px;
+    grid-template-columns:
+      minmax(124px, 1fr)
+      minmax(124px, 1fr)
+      minmax(124px, 1fr)
+      minmax(148px, 1.15fr)
+      minmax(124px, 1fr)
+      minmax(124px, 1fr)
+      minmax(124px, 1fr);
+  }
+  .pro-bracket.pb-cols-5 {
+    min-width: 740px;
+    grid-template-columns:
+      minmax(132px, 1fr)
+      minmax(132px, 1fr)
+      minmax(154px, 1.15fr)
+      minmax(132px, 1fr)
+      minmax(132px, 1fr);
+  }
+  .pb-row { font-size: 0.7rem; }
+}
+
+/* ==========================================================================
    CEREMONIA OFICIAL DE ENTREGA DE TROFEOS Y ASCENSOS (2D TROPHIES GALA)
    ========================================================================== */
 .trophy-ceremony-backdrop {
