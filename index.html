@@ -16,7 +16,7 @@
   <link rel="stylesheet" href="./styles/base.css?v=437">
   <link rel="stylesheet" href="./styles/views.css?v=441">
   <link rel="stylesheet" href="./styles/match.css?v=437">
-  <link rel="stylesheet" href="./styles/themes.css?v=441">
+  <link rel="stylesheet" href="./styles/themes.css?v=442">
 </head>
 <body>
 <div class="ember-ambient-bg" aria-hidden="true"></div>
@@ -1156,9 +1156,31 @@
     <p class="ceremony-subtitle" id="ceremony-subtitle">¡Campeón oficial STRIKE11!</p>
     <div class="ceremony-podium" id="ceremony-podium"></div>
     <div class="modal-actions ceremony-actions">
-      <button type="button" class="btn-secondary btn-compact" id="btn-ceremony-celebrate">🎆 Celebrar</button>
+      <button type="button" class="btn-primary btn-compact" id="btn-ceremony-celebrate">🎆 Celebrar con tu Equipo</button>
       <button type="button" class="btn-secondary btn-compact" id="btn-ceremony-share" style="display:none;">📸 Compartir</button>
       <button type="button" class="btn-gold" id="btn-ceremony-next">Continuar →</button>
+    </div>
+  </div>
+</div>
+
+<!-- MODAL ESCENA DE CELEBRACIÓN EN EL ESTADIO (JUGADORES + COPA 2D) -->
+<div class="modal-backdrop celebration-stage-backdrop" id="modal-celebration-stage">
+  <div class="modal-box celebration-stage-box">
+    <div class="celebration-head">
+      <div>
+        <span class="section-kicker">Celebración en el Estadio · Directo</span>
+        <h3 id="celeb-stage-title">🏆 ¡A Celebrar con la Afición!</h3>
+      </div>
+      <button type="button" class="btn-ghost btn-compact" id="btn-celeb-close">← Volver</button>
+    </div>
+    <div class="celebration-canvas-wrap">
+      <canvas id="celebration-canvas"></canvas>
+      <div class="celebration-tap-hint">Toca el estadio para lanzar más fuegos y levantar la copa</div>
+    </div>
+    <div class="modal-actions celebration-actions">
+      <button type="button" class="btn-gold" id="btn-celeb-lift">🏆 ¡Alzar la Copa + Fuegos!</button>
+      <button type="button" class="btn-secondary" id="btn-celeb-photo">📸 Foto del Equipo</button>
+      <button type="button" class="btn-ghost" id="btn-celeb-done">Continuar →</button>
     </div>
   </div>
 </div>
@@ -1178,6 +1200,7 @@
       "./src/career/ClubProgression.js": "./src/career/ClubProgression.js?v=434",
       "./src/career/EuropeanEngine.js": "./src/career/EuropeanEngine.js?v=434",
       "./src/engine/AudioEngine.js": "./src/engine/AudioEngine.js?v=436",
+      "./src/engine/CelebrationScene.js": "./src/engine/CelebrationScene.js?v=442",
       "./src/engine/DeformableNet.js": "./src/engine/DeformableNet.js?v=437",
       "./src/engine/DeviceCompat.js": "./src/engine/DeviceCompat.js?v=436",
       "./src/engine/PenaltyEngine.js": "./src/engine/PenaltyEngine.js?v=439",
@@ -1188,10 +1211,10 @@
       "./src/ui/ShareCardService.js": "./src/ui/ShareCardService.js?v=437",
       "./src/ui/Storage.js": "./src/ui/Storage.js?v=440",
       "./src/ui/CloudService.js": "./src/ui/CloudService.js?v=436",
-      "./src/ui/UIController.js": "./src/ui/UIController.js?v=441"
+      "./src/ui/UIController.js": "./src/ui/UIController.js?v=442"
     }
   }
 </script>
-<script type="module" src="./src/main.js?v=437"></script>
+<script type="module" src="./src/main.js?v=442"></script>
 </body>
 </html>

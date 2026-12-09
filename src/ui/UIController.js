@@ -14,6 +14,7 @@ import {
 } from '../data/index.js';
 import { audio } from '../engine/AudioEngine.js';
 import { PenaltyEngine } from '../engine/PenaltyEngine.js';
+import { CelebrationScene } from '../engine/CelebrationScene.js';
 import { computeAdaptiveMatchProfile } from '../engine/DifficultyProfile.js';
 import {
   getUserSettings,
@@ -3022,16 +3023,13 @@ export class UIController {
       const celebBtn = $('btn-ceremony-celebrate');
       if (celebBtn) {
         celebBtn.onclick = () => {
-          stage.classList.remove('lift-pop');
-          void stage.offsetWidth;
-          stage.classList.add('lift-pop');
-          spawnModalConfetti(team);
-          if (fromMatch && this.engine?.trophyCeremony) {
-            this.engine.triggerCeremonyBurst();
-          } else {
-            audio.playTrophyFanfare();
-            audio.playCrowdGoal(true);
-          }
+          audio.playClick(640);
+          this.openTeamCelebration({
+            team: team || (this.state.career ? TEAM_MAP[this.state.career.userTeamId] : null),
+            title: item.title || '¡CAMPEONES!',
+            trophyKey: key,
+            seasonLabel: seasonLbl
+          });
         };
       }
 
@@ -3057,6 +3055,87 @@ export class UIController {
       audio.playCrowdGoal(true);
     }
     modal.classList.add('open');
+  }
+
+  openTeamCelebration({ team, title = '¡CAMPEONES!', trophyKey = 'generic', seasonLabel = '2026/27' } = {}) {
+    const modal = $('modal-celebration-stage');
+    const canvas = $('celebration-canvas');
+    if (!modal || !canvas) return;
+
+    const activeTeam = team || (this.state.career ? TEAM_MAP[this.state.career.userTeamId] : null);
+    const titleEl = $('celeb-stage-title');
+    if (titleEl) {
+      titleEl.textContent = `🏆 ${(activeTeam?.name || 'Tu Equipo')} · ${title}`;
+    }
+
+    if (!this.celebrationScene) {
+      this.celebrationScene = new CelebrationScene(canvas);
+    }
+
+    const specs = activeTeam ? getClubSpecialists(activeTeam, this.state.career) : [];
+    const playerNumbers = specs.map(sp => String(sp.number || '10'));
+
+    const closeStage = () => {
+      audio.playClick(520);
+      this.celebrationScene?.stop();
+      modal.classList.remove('open');
+    };
+
+    const triggerBurst = () => {
+      this.celebrationScene?.triggerLiftBurst(true);
+    };
+
+    modal.classList.add('open');
+    // Arrancar tras abrir el modal para que clientWidth/Height estén calculados
+    requestAnimationFrame(() => {
+      this.celebrationScene.start({
+        team: activeTeam,
+        title,
+        trophyKey,
+        seasonLabel,
+        playerNumbers
+      });
+    });
+
+    canvas.onclick = triggerBurst;
+    if ($('btn-celeb-lift')) $('btn-celeb-lift').onclick = triggerBurst;
+    if ($('btn-celeb-close')) $('btn-celeb-close').onclick = closeStage;
+    if ($('btn-celeb-done')) $('btn-celeb-done').onclick = closeStage;
+
+    const photoBtn = $('btn-celeb-photo');
+    if (photoBtn) {
+      photoBtn.onclick = async () => {
+        audio.playClick(620);
+        photoBtn.disabled = true;
+        photoBtn.textContent = '⏳ Guardando...';
+        try {
+          const blob = await this.celebrationScene.capturePhoto();
+          if (blob) {
+            const fname = `strike11-celebracion-${(activeTeam?.abbr || 'champ').toLowerCase()}.png`;
+            const file = new File([blob], fname, { type: 'image/png' });
+            if (navigator.canShare && navigator.canShare({ files: [file] })) {
+              await navigator.share({ title: `¡Campeones! ${activeTeam?.name || ''}`, files: [file] });
+              this.showToast('📸 Foto de celebración compartida');
+            } else {
+              const url = URL.createObjectURL(blob);
+              const a = document.createElement('a');
+              a.href = url;
+              a.download = fname;
+              document.body.appendChild(a);
+              a.click();
+              document.body.removeChild(a);
+              setTimeout(() => URL.revokeObjectURL(url), 1500);
+              this.showToast('📸 Foto de celebración descargada');
+            }
+          }
+        } catch (err) {
+          if (!err || err.name !== 'AbortError') this.showToast('⚠️ No se pudo guardar la foto');
+        } finally {
+          photoBtn.disabled = false;
+          photoBtn.textContent = '📸 Foto del Equipo';
+        }
+      };
+    }
   }
 
   showSeasonSummaryModal({ skipCeremony = false } = {}) {
