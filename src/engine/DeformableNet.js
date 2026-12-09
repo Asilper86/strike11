@@ -130,40 +130,64 @@ export class DeformableNet {
 
   draw(ctx, projectFn, tint = 'rgba(241, 248, 255, 0.42)') {
     ctx.save();
-    const boost = this.energy * 0.2;
-    ctx.lineWidth = 1.05;
+    const boost = this.energy * 0.24;
 
-    const drawGrid = (grid, strokeStyle) => {
-      ctx.strokeStyle = strokeStyle;
+    const drawGrid = (grid, strokeStyle, width = 1.05, shadowStyle = null) => {
       const rows = grid.length;
       const cols = grid[0].length;
-      for (let r = 0; r < rows; r++) {
+      if (shadowStyle) {
+        ctx.strokeStyle = shadowStyle;
+        ctx.lineWidth = width + 0.9;
         ctx.beginPath();
+        for (let r = 0; r < rows; r++) {
+          for (let c = 0; c < cols; c++) {
+            const p = projectFn(grid[r][c].x, grid[r][c].y, grid[r][c].z);
+            if (c === 0) ctx.moveTo(p.x, p.y + 0.8);
+            else ctx.lineTo(p.x, p.y + 0.8);
+          }
+        }
+        ctx.stroke();
+      }
+
+      ctx.strokeStyle = strokeStyle;
+      ctx.lineWidth = width;
+      ctx.beginPath();
+      for (let r = 0; r < rows; r++) {
         for (let c = 0; c < cols; c++) {
           const p = projectFn(grid[r][c].x, grid[r][c].y, grid[r][c].z);
           if (c === 0) ctx.moveTo(p.x, p.y);
           else ctx.lineTo(p.x, p.y);
         }
-        ctx.stroke();
       }
       for (let c = 0; c < cols; c++) {
-        ctx.beginPath();
         for (let r = 0; r < rows; r++) {
           const p = projectFn(grid[r][c].x, grid[r][c].y, grid[r][c].z);
           if (r === 0) ctx.moveTo(p.x, p.y);
           else ctx.lineTo(p.x, p.y);
         }
-        ctx.stroke();
       }
+      ctx.stroke();
     };
 
-    // Subtle dark backing scrim inside the net for contrast against bright stands
-    const backAlpha = (0.31 + boost).toFixed(2);
-    const roofAlpha = (0.38 + boost).toFixed(2);
-    drawGrid(this.backGrid, `rgba(220, 236, 255, ${backAlpha})`);
-    drawGrid(this.roofGrid, `rgba(240, 248, 255, ${roofAlpha})`);
-    drawGrid(this.leftGrid, tint);
-    drawGrid(this.rightGrid, tint);
+    // Subtle interior depth scrim so white net strands pop sharply against stadium stands
+    const backAlpha = Math.min(0.88, 0.38 + boost).toFixed(2);
+    const roofAlpha = Math.min(0.92, 0.44 + boost).toFixed(2);
+    drawGrid(this.backGrid, `rgba(228, 240, 255, ${backAlpha})`, 1.05, 'rgba(3, 8, 18, 0.34)');
+    drawGrid(this.roofGrid, `rgba(242, 248, 255, ${roofAlpha})`, 1.0);
+    drawGrid(this.leftGrid, tint, 1.15);
+    drawGrid(this.rightGrid, tint, 1.15);
+
+    // Reinforced ground anchor cord along back floor of the net
+    const lastRow = this.backGrid[0];
+    ctx.strokeStyle = 'rgba(255, 255, 255, 0.55)';
+    ctx.lineWidth = 1.8;
+    ctx.beginPath();
+    for (let c = 0; c < lastRow.length; c++) {
+      const p = projectFn(lastRow[c].x, lastRow[c].y, lastRow[c].z);
+      if (c === 0) ctx.moveTo(p.x, p.y);
+      else ctx.lineTo(p.x, p.y);
+    }
+    ctx.stroke();
     ctx.restore();
   }
 }

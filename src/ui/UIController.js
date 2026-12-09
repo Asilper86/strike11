@@ -132,6 +132,7 @@ import {
   renderMiniKitSVG
 } from '../data/kits.js';
 import { createShieldSVG } from './Shields.js';
+import { createTrophySVG, getTrophyMeta, resolveTrophyKey } from './TrophyArt.js';
 import { badgeService } from './BadgeService.js';
 import { cloudService } from './CloudService.js';
 import { shareMatchCard } from './ShareCardService.js';
@@ -2402,10 +2403,242 @@ export class UIController {
     }).join('') + `</div>`;
   }
 
-  showSeasonSummaryModal() {
+  buildSeasonEndCeremonyItems(c, { includeLeague = true, includePromotion = true, includeAllTrophies = false } = {}) {
+    const sum = c?.seasonSummary;
+    if (!sum) return [];
+    const uTeam = TEAM_MAP[c.userTeamId];
+    const uLg = LEAGUES[c.userLeague];
+    const seasonLabel = formatSeasonLabel(c.seasonYear);
+    const items = [];
+
+    const wonLeague = sum.leagueChampions?.[c.userLeague] === c.userTeamId;
+    const promoted = uLg?.tier === 2 && Boolean(sum.userOutcome?.includes('Ascenso'));
+    const targetLg = uLg?.partner ? LEAGUES[uLg.partner] : null;
+
+    if (includeLeague && wonLeague && uLg?.tier === 1) {
+      items.push({
+        trophyKey: uLg.id,
+        title: uLg.name,
+        headline: '¡CAMPEONES DE LIGA!',
+        subtitle: getTrophyMeta(uLg.id).subtitle,
+        team: uTeam,
+        seasonLabel,
+        badgeText: `${uLg.flag} ${uLg.shortName} · ${sum.userPts} PTS`
+      });
+    }
+
+    if (includePromotion && promoted) {
+      const viaPlayoff = sum.userOutcome?.includes('Playoff');
+      items.push({
+        trophyKey: 'promotion',
+        title: wonLeague ? `${uLg.name} & Ascenso` : `Ascenso a ${targetLg?.name || '1ª División'}`,
+        headline: wonLeague ? '¡CAMPEÓN Y ASCENSO!' : '¡ASCENSO A PRIMERA!',
+        subtitle: viaPlayoff
+          ? `¡Campeón del Playoff! Rumbo a ${targetLg?.name || '1ª División'}`
+          : wonLeague
+            ? `¡Líder indiscutible! Bienvenido a ${targetLg?.name || '1ª División'}`
+            : `¡Ascenso directo a ${targetLg?.name || '1ª División'}!`,
+        team: uTeam,
+        seasonLabel,
+        badgeText: `${uLg.flag} ${targetLg?.shortName || '1ª División'} · ${sum.userPos}º (${sum.userPts} PTS)`
+      });
+    }
+
+    if (includeAllTrophies) {
+      EUROPE_ORDER.forEach(compId => {
+        if (sum.euroChampions?.[compId] === c.userTeamId) {
+          const comp = EUROPEAN_COMPETITIONS[compId];
+          items.push({
+            trophyKey: compId,
+            title: comp.name,
+            headline: '¡CAMPEONES DE EUROPA!',
+            subtitle: getTrophyMeta(compId).subtitle,
+            team: uTeam,
+            seasonLabel,
+            badgeText: `${comp.icon} ${comp.abbr} · TEMPORADA ${seasonLabel}`
+          });
+        }
+      });
+      const cupInfo = NATIONAL_CUPS[uLg?.countryId];
+      if (sum.cupChampion === c.userTeamId && cupInfo) {
+        items.push({
+          trophyKey: cupInfo.id,
+          title: cupInfo.name,
+          headline: '¡CAMPEONES DE COPA!',
+          subtitle: getTrophyMeta(cupInfo.id).subtitle,
+          team: uTeam,
+          seasonLabel,
+          badgeText: `${cupInfo.flag} ${cupInfo.shortName} · ${seasonLabel}`
+        });
+      }
+    }
+
+    return items;
+  }
+
+  openTrophyCeremony(itemsOrItem, { onClose = null, shareOptions = null, fromMatch = false } = {}) {
+    const list = (Array.isArray(itemsOrItem) ? itemsOrItem : [itemsOrItem]).filter(Boolean);
+    if (!list.length) {
+      if (typeof onClose === 'function') onClose();
+      return;
+    }
+
+    const modal = $('modal-trophy-ceremony');
+    if (!modal) {
+      if (typeof onClose === 'function') onClose();
+      return;
+    }
+
+    let idx = 0;
+
+    const spawnModalConfetti = (team) => {
+      const layer = $('ceremony-confetti-layer');
+      if (!layer) return;
+      layer.innerHTML = '';
+      const palette = [team?.primary || '#ff4d1c', team?.secondary || '#ffffff', '#facc15', '#38bdf8', '#4ade80'];
+      const count = window.innerWidth < 540 ? 28 : 48;
+      for (let i = 0; i < count; i++) {
+        const piece = document.createElement('span');
+        piece.className = 'ceremony-confetti-piece';
+        piece.style.left = `${(Math.random() * 100).toFixed(1)}%`;
+        piece.style.background = palette[i % palette.length];
+        piece.style.animationDelay = `${(Math.random() * 1.4).toFixed(2)}s`;
+        piece.style.animationDuration = `${(2.4 + Math.random() * 2.1).toFixed(2)}s`;
+        piece.style.width = `${6 + Math.round(Math.random() * 6)}px`;
+        piece.style.height = `${10 + Math.round(Math.random() * 8)}px`;
+        layer.appendChild(piece);
+      }
+    };
+
+    const renderCurrent = () => {
+      const item = list[idx];
+      const team = item.team || null;
+      const key = resolveTrophyKey({ trophyKey: item.trophyKey, title: item.title });
+      const meta = getTrophyMeta(key);
+      const seasonLbl = item.seasonLabel || '2026/27';
+
+      modal.style.setProperty('--ceremony-accent', meta.accent);
+      modal.style.setProperty('--ceremony-glow', meta.glow);
+      modal.style.setProperty('--ceremony-club', team?.primary || '#ff4d1c');
+      modal.classList.toggle('over-stadium', Boolean(fromMatch));
+
+      $('ceremony-kicker').textContent = item.badgeText || `🏆 CEREMONIA OFICIAL · ${seasonLbl}`;
+      $('ceremony-headline').textContent = item.headline || '¡CAMPEONES!';
+      $('ceremony-trophy-title').textContent = item.title || 'Trofeo Oficial';
+      $('ceremony-subtitle').textContent = item.subtitle || meta.subtitle;
+
+      const stage = $('ceremony-trophy-stage');
+      stage.classList.remove('lift-pop');
+      stage.innerHTML = `
+        <div class="ceremony-rays"></div>
+        <div class="ceremony-trophy-wrap">${createTrophySVG(key, { team, size: window.innerWidth < 480 ? 168 : 206 })}</div>`;
+      // Force reflow to replay triumphant lift animation
+      void stage.offsetWidth;
+      stage.classList.add('lift-pop');
+
+      $('ceremony-podium').innerHTML = `
+        <div class="ceremony-podium-crest">${team ? createShieldSVG(team, 42) : '🏆'}</div>
+        <div class="ceremony-podium-plaque">
+          <strong>${(team?.name || 'Campeón').toUpperCase()}</strong>
+          <span>${item.title} · ${seasonLbl}</span>
+        </div>`;
+
+      const stepEl = $('ceremony-step-indicator');
+      if (stepEl) {
+        stepEl.style.display = list.length > 1 ? 'inline-flex' : 'none';
+        stepEl.textContent = `TROFEO ${idx + 1} DE ${list.length}`;
+      }
+
+      const nextBtn = $('btn-ceremony-next');
+      if (nextBtn) {
+        nextBtn.textContent = idx < list.length - 1
+          ? `Siguiente Trofeo (${idx + 1}/${list.length}) 🏆 →`
+          : 'Continuar →';
+      }
+
+      const shareBtn = $('btn-ceremony-share');
+      if (shareBtn) {
+        shareBtn.style.display = shareOptions ? 'inline-flex' : 'none';
+        shareBtn.onclick = async () => {
+          audio.playClick(620);
+          shareBtn.disabled = true;
+          shareBtn.textContent = '⏳ Creando...';
+          try {
+            const res = await shareMatchCard({
+              ...shareOptions,
+              trophyTitle: item.title,
+              trophyKey: key
+            });
+            if (res.ok) {
+              this.showToast(res.method === 'share' ? '📸 Tarjeta de campeón compartida' : '📸 Tarjeta PNG descargada');
+            }
+          } catch (_) {
+            this.showToast('⚠️ No se pudo generar la tarjeta');
+          } finally {
+            shareBtn.disabled = false;
+            shareBtn.textContent = '📸 Compartir';
+          }
+        };
+      }
+
+      const celebBtn = $('btn-ceremony-celebrate');
+      if (celebBtn) {
+        celebBtn.onclick = () => {
+          stage.classList.remove('lift-pop');
+          void stage.offsetWidth;
+          stage.classList.add('lift-pop');
+          spawnModalConfetti(team);
+          if (fromMatch && this.engine?.trophyCeremony) {
+            this.engine.triggerCeremonyBurst();
+          } else {
+            audio.playTrophyFanfare();
+            audio.playCrowdGoal(true);
+          }
+        };
+      }
+
+      spawnModalConfetti(team);
+    };
+
+    $('btn-ceremony-next').onclick = () => {
+      audio.playClick(620);
+      if (idx < list.length - 1) {
+        idx++;
+        renderCurrent();
+        audio.playTrophyFanfare();
+        if (fromMatch && this.engine?.trophyCeremony) this.engine.triggerCeremonyBurst();
+        return;
+      }
+      modal.classList.remove('open', 'over-stadium');
+      if (typeof onClose === 'function') onClose();
+    };
+
+    renderCurrent();
+    if (!fromMatch) {
+      audio.playTrophyFanfare();
+      audio.playCrowdGoal(true);
+    }
+    modal.classList.add('open');
+  }
+
+  showSeasonSummaryModal({ skipCeremony = false } = {}) {
     const c = this.state.career;
-    const sum = c.seasonSummary;
+    const sum = c?.seasonSummary;
     if (!sum) return;
+
+    if (!skipCeremony && !sum._ceremonyShown) {
+      const pendingItems = this.buildSeasonEndCeremonyItems(c, { includeLeague: true, includePromotion: true });
+      if (pendingItems.length) {
+        sum._ceremonyShown = true;
+        autoSaveCareer(c);
+        this.openTrophyCeremony(pendingItems, {
+          fromMatch: false,
+          onClose: () => this.showSeasonSummaryModal({ skipCeremony: true })
+        });
+        return;
+      }
+    }
+
     const uTeam = TEAM_MAP[c.userTeamId];
     const uLg = LEAGUES[c.userLeague];
     const lbl = formatSeasonLabel(c.seasonYear);
@@ -2414,6 +2647,38 @@ export class UIController {
 
     if (sum.trophies.length || sum.userOutcome.includes('Ascenso')) audio.playTrophyFanfare();
     if (sum.userOutcome.includes('Ascenso')) this.grantAchievement('promotion_hero');
+
+    const allCelebrationItems = this.buildSeasonEndCeremonyItems(c, {
+      includeLeague: true,
+      includePromotion: true,
+      includeAllTrophies: true
+    });
+    const heroSlot = $('season-end-trophies-hero');
+    if (heroSlot) {
+      if (allCelebrationItems.length) {
+        heroSlot.innerHTML = `
+          <div class="season-trophies-showcase">
+            ${allCelebrationItems.map(it => `
+              <div class="season-trophy-chip">
+                ${createTrophySVG(it.trophyKey, { team: uTeam, size: 68 })}
+                <span>${it.title}</span>
+              </div>`).join('')}
+          </div>
+          <button type="button" class="btn-gold btn-compact" id="btn-replay-season-ceremony" style="margin:6px auto 4px;">🏆 Repetir Ceremonia de Entrega</button>`;
+        const repBtn = $('btn-replay-season-ceremony');
+        if (repBtn) {
+          repBtn.onclick = () => {
+            $('modal-season-end').classList.remove('open');
+            this.openTrophyCeremony(allCelebrationItems, {
+              fromMatch: false,
+              onClose: () => $('modal-season-end').classList.add('open')
+            });
+          };
+        }
+      } else {
+        heroSlot.innerHTML = `<div style="font-size:2.3rem;margin-bottom:4px;">🏆</div>`;
+      }
+    }
 
     $('season-end-title').textContent = `Resumen Temporada ${lbl}`;
     const nextEuroTxt = sum.nextEuroQual
@@ -2699,7 +2964,9 @@ export class UIController {
     }
 
     // Actualizar estadísticas globales de mánager y especialistas si es partido de Modo Carrera
-    let trophyCeremonyTitle = null;
+    const ceremonyItems = [];
+    const userTeamForCeremony = ctx.userSide === 'home' ? ctx.homeTeam : ctx.awayTeam;
+    const careerSeasonLbl = this.state.career ? formatSeasonLabel(this.state.career.seasonYear) : '2026/27';
     if (ctx.source?.startsWith('career_') && this.state.career) {
       const c = this.state.career;
       if (!c.managerStats) c.managerStats = { played: 0, wins: 0, goals: 0, saves: 0, bestKmh: 0 };
@@ -2733,6 +3000,14 @@ export class UIController {
       });
       processPostMatchCareerPulse(c, { userGoals: uGoals, rivalGoals: cGoals, rivalTeam, source: 'career_league', nextAction: nextAct });
       const ult = evaluateBoardUltimatum(c, uGoals > cGoals);
+      if (c.stage === 'season_end' && c.seasonSummary && !c.seasonSummary._ceremonyShown) {
+        const endItems = this.buildSeasonEndCeremonyItems(c, { includeLeague: true, includePromotion: true });
+        if (endItems.length) {
+          ceremonyItems.push(...endItems);
+          c.seasonSummary._ceremonyShown = true;
+          if (c.seasonSummary.userOutcome?.includes('Ascenso')) this.grantAchievement('promotion_hero');
+        }
+      }
       autoSaveCareer(c);
 
       const ultNote = ult.fired
@@ -2786,8 +3061,23 @@ export class UIController {
       autoSaveCareer(c);
 
       if (wonTrophy) {
-        trophyCeremonyTitle = comp.name;
+        ceremonyItems.push({
+          trophyKey: ctx.compId,
+          title: comp.name,
+          headline: '¡CAMPEONES DE EUROPA!',
+          subtitle: getTrophyMeta(ctx.compId).subtitle,
+          team: userTeamForCeremony,
+          seasonLabel: careerSeasonLbl,
+          badgeText: `${comp.icon} ${comp.abbr} · TEMPORADA ${careerSeasonLbl}`
+        });
         this.grantAchievement('euro_champion');
+      }
+      if (c.stage === 'season_end' && c.seasonSummary && !c.seasonSummary._ceremonyShown) {
+        const endItems = this.buildSeasonEndCeremonyItems(c, { includeLeague: true, includePromotion: true });
+        if (endItems.length) {
+          ceremonyItems.push(...endItems);
+          c.seasonSummary._ceremonyShown = true;
+        }
       }
 
       $('end-subtitle').textContent = wonTrophy
@@ -2823,8 +3113,23 @@ export class UIController {
       autoSaveCareer(c);
 
       if (wonTrophy) {
-        trophyCeremonyTitle = cupInfo.name;
+        ceremonyItems.push({
+          trophyKey: cupInfo.id,
+          title: cupInfo.name,
+          headline: '¡CAMPEONES DE COPA!',
+          subtitle: getTrophyMeta(cupInfo.id).subtitle,
+          team: userTeamForCeremony,
+          seasonLabel: careerSeasonLbl,
+          badgeText: `${cupInfo.flag} ${cupInfo.shortName} · TEMPORADA ${careerSeasonLbl}`
+        });
         this.grantAchievement('cup_champion');
+      }
+      if (c.stage === 'season_end' && c.seasonSummary && !c.seasonSummary._ceremonyShown) {
+        const endItems = this.buildSeasonEndCeremonyItems(c, { includeLeague: true, includePromotion: true });
+        if (endItems.length) {
+          ceremonyItems.push(...endItems);
+          c.seasonSummary._ceremonyShown = true;
+        }
       }
 
       $('end-subtitle').textContent = wonTrophy
@@ -2855,7 +3160,16 @@ export class UIController {
       });
       autoSaveCareer(c);
       if (scRes.won) {
-        trophyCeremonyTitle = ctx.supercupTitle;
+        const scKey = ctx.competitionTheme === 'ucl' ? 'supercup_euro' : 'supercup';
+        ceremonyItems.push({
+          trophyKey: scKey,
+          title: ctx.supercupTitle,
+          headline: '¡SUPERCAMPEONES!',
+          subtitle: getTrophyMeta(scKey).subtitle,
+          team: userTeamForCeremony,
+          seasonLabel: careerSeasonLbl,
+          badgeText: `🏆 ${ctx.supercupTitle.toUpperCase()} · ${careerSeasonLbl}`
+        });
         this.grantAchievement('cup_champion');
       }
       $('end-subtitle').textContent = scRes.won
@@ -2884,7 +3198,18 @@ export class UIController {
       autoSaveCareer(c);
 
       if (won && c.stage === 'season_end') {
-        trophyCeremonyTitle = 'Ascenso a 1ª División';
+        const uLg = LEAGUES[c.userLeague];
+        const targetLg = uLg?.partner ? LEAGUES[uLg.partner] : null;
+        ceremonyItems.push({
+          trophyKey: 'promotion',
+          title: `Ascenso a ${targetLg?.name || '1ª División'}`,
+          headline: '¡ASCENSO A PRIMERA!',
+          subtitle: `¡Campeón del Playoff! Bienvenido a ${targetLg?.name || '1ª División'}`,
+          team: userTeamForCeremony,
+          seasonLabel: careerSeasonLbl,
+          badgeText: `${uLg?.flag || '⬆️'} PLAYOFF DE ASCENSO · ${careerSeasonLbl}`
+        });
+        if (c.seasonSummary) c.seasonSummary._ceremonyShown = true;
         this.grantAchievement('promotion_hero');
       }
 
@@ -2914,7 +3239,15 @@ export class UIController {
 
       const wonTrophy = cup.tournament.champion === cup.userTeamId;
       if (wonTrophy) {
-        trophyCeremonyTitle = comp.name;
+        ceremonyItems.push({
+          trophyKey: cup.compId,
+          title: comp.name,
+          headline: '¡CAMPEONES DE EUROPA!',
+          subtitle: getTrophyMeta(cup.compId).subtitle,
+          team: userTeamForCeremony,
+          seasonLabel: '2026/27',
+          badgeText: `${comp.icon} ${comp.abbr} · CAMPEÓN OFICIAL`
+        });
         this.grantAchievement('euro_champion');
       }
 
@@ -2943,7 +3276,15 @@ export class UIController {
 
       const wonTrophy = cup.tournament.champion === cup.userTeamId;
       if (wonTrophy) {
-        trophyCeremonyTitle = comp.name;
+        ceremonyItems.push({
+          trophyKey: cup.compId,
+          title: comp.name,
+          headline: cup.compId === 'worldcup' ? '¡CAMPEONES DEL MUNDO!' : '¡CAMPEONES DE EUROPA!',
+          subtitle: getTrophyMeta(cup.compId).subtitle,
+          team: userTeamForCeremony,
+          seasonLabel: '2026',
+          badgeText: `${comp.icon} ${comp.shortName.toUpperCase()} · FINAL`
+        });
         this.grantAchievement('euro_champion');
       }
 
@@ -3083,6 +3424,19 @@ export class UIController {
     }
 
     // Añadir botón Compartir Resultado PNG en todos los partidos (#8)
+    const primaryCeremony = ceremonyItems[0] || null;
+    const baseShareOptions = {
+      homeTeam: ctx.homeTeam,
+      awayTeam: ctx.awayTeam,
+      homeGoals: result.homeGoals,
+      awayGoals: result.awayGoals,
+      matchLabel: ctx.matchLabel || 'STRIKE11 2026/27',
+      headline: $('end-title').textContent,
+      subtitle: $('end-subtitle').textContent,
+      stats: result.stats,
+      trophyTitle: primaryCeremony?.title || null,
+      trophyKey: primaryCeremony?.trophyKey || null
+    };
     const shareBtn = document.createElement('button');
     shareBtn.type = 'button';
     shareBtn.className = 'btn-secondary';
@@ -3092,17 +3446,7 @@ export class UIController {
       shareBtn.disabled = true;
       shareBtn.textContent = '⏳ Creando...';
       try {
-        const res = await shareMatchCard({
-          homeTeam: ctx.homeTeam,
-          awayTeam: ctx.awayTeam,
-          homeGoals: result.homeGoals,
-          awayGoals: result.awayGoals,
-          matchLabel: ctx.matchLabel || 'STRIKE11 2026/27',
-          headline: $('end-title').textContent,
-          subtitle: $('end-subtitle').textContent,
-          stats: result.stats,
-          trophyTitle: trophyCeremonyTitle
-        });
+        const res = await shareMatchCard(baseShareOptions);
         if (res.ok) {
           this.showToast(res.method === 'share' ? '📸 Tarjeta compartida' : '📸 Tarjeta PNG descargada');
         }
@@ -3118,14 +3462,25 @@ export class UIController {
     // Sincronizar perfil global (logros, mapa de calor, récords, mundial) con Supabase
     pushProfileToCloud();
 
-    // Si ganó un trofeo, lanzar Ceremonia de Trofeo animada en el estadio antes del modal (#8)
-    if (trophyCeremonyTitle) {
-      const userTeam = ctx.userSide === 'home' ? ctx.homeTeam : ctx.awayTeam;
+    // Si ganó un trofeo o ascendió, lanzar Ceremonia Oficial de Entrega de Trofeos con fuegos artificiales en el estadio
+    if (ceremonyItems.length > 0) {
+      const first = ceremonyItems[0];
       this.engine.startTrophyCeremony({
-        title: trophyCeremonyTitle,
-        team: userTeam,
-        duration: 2.9,
-        onDone: () => $('modal-match-end').classList.add('open')
+        title: first.title,
+        trophyKey: first.trophyKey,
+        team: first.team || userTeamForCeremony,
+        duration: 60,
+        keepAlive: true,
+        onReady: () => {
+          this.openTrophyCeremony(ceremonyItems, {
+            fromMatch: true,
+            shareOptions: baseShareOptions,
+            onClose: () => {
+              this.engine.finishTrophyCeremony();
+              $('modal-match-end').classList.add('open');
+            }
+          });
+        }
       });
     } else {
       $('modal-match-end').classList.add('open');

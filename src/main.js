@@ -12,8 +12,13 @@ document.addEventListener('DOMContentLoaded', () => {
   // Cerrar cualquier modal abierto con Escape en escritorio/teclado externo
   window.addEventListener('keydown', e => {
     if (e.key === 'Escape') {
+      const ceremony = document.getElementById('modal-trophy-ceremony');
+      if (ceremony && ceremony.classList.contains('open')) {
+        document.getElementById('btn-ceremony-next')?.click();
+        return;
+      }
       document.querySelectorAll('.modal-backdrop.open').forEach(m => {
-        if (m.id !== 'modal-match-end') m.classList.remove('open');
+        if (m.id !== 'modal-match-end' && m.id !== 'modal-trophy-ceremony') m.classList.remove('open');
       });
     }
   });

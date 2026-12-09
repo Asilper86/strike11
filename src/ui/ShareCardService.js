@@ -1,4 +1,5 @@
 import { badgeService } from './BadgeService.js';
+import { loadTrophyBitmapAsync, resolveTrophyKey } from './TrophyArt.js';
 
 /**
  * Generador de Tarjeta Compartible (PNG 1200×630) estilo retransmisión TV STRIKE11
@@ -93,7 +94,8 @@ export async function generateMatchShareBlob({
   headline = 'FINAL DE TANDA',
   subtitle = '',
   stats = {},
-  trophyTitle = null
+  trophyTitle = null,
+  trophyKey = null
 }) {
   const W = 1200;
   const H = 630;
@@ -161,10 +163,25 @@ export async function generateMatchShareBlob({
     ctx.fillText(String(headline).toUpperCase(), W / 2, 134);
   }
 
-  // Cargar escudos
-  const [hImg, aImg] = await Promise.all([loadBadgeBitmap(homeTeam), loadBadgeBitmap(awayTeam)]);
+  // Cargar escudos + trofeo 2D real si hay título
+  const champTeam = homeGoals >= awayGoals ? homeTeam : awayTeam;
+  const resolvedTrophy = trophyTitle ? resolveTrophyKey({ trophyKey, title: trophyTitle }) : null;
+  const [hImg, aImg, trophyImg] = await Promise.all([
+    loadBadgeBitmap(homeTeam),
+    loadBadgeBitmap(awayTeam),
+    resolvedTrophy ? loadTrophyBitmapAsync(resolvedTrophy, champTeam) : Promise.resolve(null)
+  ]);
   drawCrestOrFlag(ctx, homeTeam, hImg, 250, 295, 138);
   drawCrestOrFlag(ctx, awayTeam, aImg, W - 250, 295, 138);
+
+  if (trophyImg) {
+    ctx.save();
+    ctx.globalAlpha = 0.24;
+    ctx.drawImage(trophyImg, W / 2 - 96, 152, 192, 208);
+    ctx.restore();
+    // Mini trofeo nítido al lado derecho del titular
+    ctx.drawImage(trophyImg, W / 2 - 22, 148, 44, 48);
+  }
 
   // Nombres equipos
   ctx.fillStyle = '#ffffff';

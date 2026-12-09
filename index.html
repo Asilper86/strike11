@@ -12,11 +12,11 @@
   <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:ital,wght@0,700;0,800;1,800&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet">
   <link rel="icon" type="image/svg+xml" href="./assets/favicon.svg">
   <link rel="manifest" href="./manifest.json">
-  <link rel="stylesheet" href="./styles/tokens.css?v=436">
-  <link rel="stylesheet" href="./styles/base.css?v=436">
-  <link rel="stylesheet" href="./styles/views.css?v=436">
-  <link rel="stylesheet" href="./styles/match.css?v=436">
-  <link rel="stylesheet" href="./styles/themes.css?v=436">
+  <link rel="stylesheet" href="./styles/tokens.css?v=437">
+  <link rel="stylesheet" href="./styles/base.css?v=437">
+  <link rel="stylesheet" href="./styles/views.css?v=437">
+  <link rel="stylesheet" href="./styles/match.css?v=437">
+  <link rel="stylesheet" href="./styles/themes.css?v=437">
 </head>
 <body>
 <div class="ember-ambient-bg" aria-hidden="true"></div>
@@ -946,7 +946,7 @@
 <!-- MODAL FIN DE TEMPORADA -->
 <div class="modal-backdrop" id="modal-season-end">
   <div class="modal-box">
-    <div style="font-size:2.4rem;margin-bottom:4px;">🏆</div>
+    <div id="season-end-trophies-hero"><div style="font-size:2.4rem;margin-bottom:4px;">🏆</div></div>
     <h3 id="season-end-title">Fin de Temporada</h3>
     <p id="season-end-desc"></p>
     <div id="season-end-details"></div>
@@ -1101,6 +1101,28 @@
   </div>
 </div>
 
+<!-- MODAL CEREMONIA OFICIAL DE ENTREGA DE TROFEOS Y ASCENSOS -->
+<div class="modal-backdrop trophy-ceremony-backdrop" id="modal-trophy-ceremony">
+  <div class="ceremony-confetti-layer" id="ceremony-confetti-layer" aria-hidden="true"></div>
+  <div class="modal-box trophy-ceremony-box">
+    <div class="ceremony-spotlight" aria-hidden="true"></div>
+    <div class="ceremony-top-row">
+      <div class="ceremony-kicker" id="ceremony-kicker">🏆 CEREMONIA OFICIAL</div>
+      <div class="ceremony-step-pill" id="ceremony-step-indicator" style="display:none;">TROFEO 1 DE 2</div>
+    </div>
+    <h2 class="ceremony-headline" id="ceremony-headline">¡CAMPEONES!</h2>
+    <div class="ceremony-trophy-stage" id="ceremony-trophy-stage"></div>
+    <div class="ceremony-trophy-title" id="ceremony-trophy-title">Trofeo Oficial</div>
+    <p class="ceremony-subtitle" id="ceremony-subtitle">¡Campeón oficial STRIKE11!</p>
+    <div class="ceremony-podium" id="ceremony-podium"></div>
+    <div class="modal-actions ceremony-actions">
+      <button type="button" class="btn-secondary btn-compact" id="btn-ceremony-celebrate">🎆 Celebrar</button>
+      <button type="button" class="btn-secondary btn-compact" id="btn-ceremony-share" style="display:none;">📸 Compartir</button>
+      <button type="button" class="btn-gold" id="btn-ceremony-next">Continuar →</button>
+    </div>
+  </div>
+</div>
+
 <div class="toast" id="toast"></div>
 
 <script type="importmap">
@@ -1116,17 +1138,20 @@
       "./src/career/ClubProgression.js": "./src/career/ClubProgression.js?v=434",
       "./src/career/EuropeanEngine.js": "./src/career/EuropeanEngine.js?v=434",
       "./src/engine/AudioEngine.js": "./src/engine/AudioEngine.js?v=436",
+      "./src/engine/DeformableNet.js": "./src/engine/DeformableNet.js?v=437",
       "./src/engine/DeviceCompat.js": "./src/engine/DeviceCompat.js?v=436",
-      "./src/engine/PenaltyEngine.js": "./src/engine/PenaltyEngine.js?v=436",
-      "./src/engine/Renderer.js": "./src/engine/Renderer.js?v=436",
+      "./src/engine/PenaltyEngine.js": "./src/engine/PenaltyEngine.js?v=437",
+      "./src/engine/Renderer.js": "./src/engine/Renderer.js?v=437",
       "./src/engine/UserProfileStore.js": "./src/engine/UserProfileStore.js?v=436",
       "./src/ui/Shields.js": "./src/ui/Shields.js?v=436",
+      "./src/ui/TrophyArt.js": "./src/ui/TrophyArt.js?v=437",
+      "./src/ui/ShareCardService.js": "./src/ui/ShareCardService.js?v=437",
       "./src/ui/Storage.js": "./src/ui/Storage.js?v=436",
       "./src/ui/CloudService.js": "./src/ui/CloudService.js?v=436",
-      "./src/ui/UIController.js": "./src/ui/UIController.js?v=436"
+      "./src/ui/UIController.js": "./src/ui/UIController.js?v=437"
     }
   }
 </script>
-<script type="module" src="./src/main.js?v=436"></script>
+<script type="module" src="./src/main.js?v=437"></script>
 </body>
 </html>

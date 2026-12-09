@@ -573,23 +573,28 @@ export class PenaltyEngine {
     this.rafId = requestAnimationFrame(loop);
   }
 
-  startTrophyCeremony({ title, team, duration = 3.1, onDone = null }) {
+  startTrophyCeremony({ title, team, trophyKey = 'generic', duration = 3.1, keepAlive = false, onReady = null, onDone = null }) {
     this.trophyCeremony = {
       title: title || '¡CAMPEONES!',
       team: team || this.getUserTeam(),
+      trophyKey,
       timer: duration,
       maxTimer: duration,
+      keepAlive: Boolean(keepAlive),
+      readyFired: false,
+      onReady,
       onDone
     };
     this.running = true;
-    this.crowdExcitement = 2.4;
+    this.crowdExcitement = 2.6;
     this.stadiumEffects.fireworks = true;
     this.stadiumEffects.laserShow = true;
     this.stadiumEffects.tickerTape = true;
-    this.pyroTimer = 3.0;
+    this.stadiumEffects.flares = true;
+    this.pyroTimer = 3.5;
     this.spawnConfetti(this.trophyCeremony.team);
-    this.spawnSkyFirework(4);
-    this.spawnTickerTape(42);
+    this.spawnSkyFirework(5);
+    this.spawnTickerTape(48);
     audio.playTrophyFanfare();
     audio.playCrowdGoal(true);
     this.lastTime = performance.now();
@@ -601,22 +606,44 @@ export class PenaltyEngine {
       this.lastTime = now;
       this.matchElapsed += dt;
       this.trophyCeremony.timer -= dt;
-      if (Math.random() < dt * 2.2 && !this.settings?.lowPowerMode) {
+      if (this.pyroTimer > 0) this.pyroTimer = Math.max(0, this.pyroTimer - dt * 0.45);
+      if (Math.random() < dt * (this.trophyCeremony.keepAlive ? 1.8 : 2.2) && !this.isLightGraphics()) {
         this.spawnSkyFirework(1);
         this.spawnConfetti(this.trophyCeremony.team);
       }
       this.updateParticlesAndStadium(dt);
       this.renderer.draw();
-      if (this.trophyCeremony.timer <= 0) {
-        const cb = this.trophyCeremony.onDone;
-        this.trophyCeremony = null;
-        this.stop();
-        if (typeof cb === 'function') cb();
+
+      if (this.trophyCeremony.keepAlive) {
+        if (!this.trophyCeremony.readyFired && (this.trophyCeremony.maxTimer - this.trophyCeremony.timer) >= 0.85) {
+          this.trophyCeremony.readyFired = true;
+          if (typeof this.trophyCeremony.onReady === 'function') this.trophyCeremony.onReady();
+        }
+      } else if (this.trophyCeremony.timer <= 0) {
+        this.finishTrophyCeremony();
         return;
       }
       this.rafId = requestAnimationFrame(loop);
     };
     this.rafId = requestAnimationFrame(loop);
+  }
+
+  triggerCeremonyBurst() {
+    if (!this.trophyCeremony) return;
+    this.pyroTimer = 2.6;
+    this.crowdExcitement = 2.8;
+    this.spawnConfetti(this.trophyCeremony.team);
+    this.spawnSkyFirework(4);
+    this.spawnTickerTape(36);
+    audio.playTrophyFanfare();
+    audio.playCrowdGoal(true);
+  }
+
+  finishTrophyCeremony() {
+    const cb = this.trophyCeremony?.onDone;
+    this.trophyCeremony = null;
+    this.stop();
+    if (typeof cb === 'function') cb();
   }
 
   updateParticlesAndStadium(dt) {
@@ -1106,15 +1133,22 @@ export class PenaltyEngine {
 
   spawnTurf(wx, wz, count = 8, color = '#4ade80') {
     const p = this.project(wx, 0.05, wz);
-    for (let i = 0; i < count; i++) {
+    const isSpot = Math.abs(wx) < 0.25 && Math.abs(wz) < 0.25;
+    const isWet = this.atmosphere === 'drizzle';
+    const realCount = this.isLightGraphics() ? Math.max(3, Math.round(count * 0.5)) : count;
+    for (let i = 0; i < realCount; i++) {
+      let col = color;
+      if (isSpot && i % 3 === 0) col = '#f8fafc'; // polvo de cal del punto de penalti
+      else if (isWet && i % 4 === 1) col = '#bae6fd'; // spray de agua en césped mojado
+      else if (i % 4 === 0) col = '#78350f'; // tierra
       this.particles.push({
-        x: p.x + (Math.random() - 0.5) * 14,
+        x: p.x + (Math.random() - 0.5) * 16,
         y: p.y,
-        vx: (Math.random() - 0.5) * 130,
-        vy: -48 - Math.random() * 102,
-        size: 2.5 + Math.random() * 3.2,
-        color: i % 3 === 0 ? '#92400e' : color,
-        life: 0.38 + Math.random() * 0.36
+        vx: (Math.random() - 0.5) * (isSpot ? 175 : 135),
+        vy: -55 - Math.random() * (isSpot ? 120 : 102),
+        size: isSpot && col === '#f8fafc' ? (3.2 + Math.random() * 3.6) : (2.4 + Math.random() * 3.2),
+        color: col,
+        life: 0.4 + Math.random() * 0.42
       });
     }
   }
