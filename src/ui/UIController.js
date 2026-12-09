@@ -426,6 +426,10 @@ export class UIController {
     if (cupNav) {
       cupNav.style.display = (this.state.euroCup && viewId !== 'view-euro-hub' && !inMatch) ? 'inline-flex' : 'none';
     }
+    const intlNav = $('btn-nav-intl');
+    if (intlNav) {
+      intlNav.style.display = (this.state.intlCup && viewId !== 'view-intl-hub' && !inMatch) ? 'inline-flex' : 'none';
+    }
     if (!inMatch) window.scrollTo({ top: 0, behavior: 'instant' });
   }
 
@@ -1266,17 +1270,29 @@ export class UIController {
     if (!list) return;
     list.innerHTML = specs.map((sp, idx) => {
       const pct = sp.stats.shots > 0 ? Math.round((sp.stats.goals / sp.stats.shots) * 100) : null;
-      const statsStr = sp.stats.shots > 0 ? `${sp.stats.goals}/${sp.stats.shots} (${pct}%)` : 'Sin tiros aún';
+      const statsStr = sp.stats.shots > 0 ? `${sp.stats.goals}/${sp.stats.shots} goles (${pct}%)` : 'Sin tiros registrados';
       const formCls = sp.form.id === 'hot' ? 'form-hot' : sp.form.id === 'cold' ? 'form-cold' : '';
+      const barCol = pct === null ? 'rgba(255,255,255,0.2)' : pct >= 75 ? 'linear-gradient(90deg,#f59e0b,#ff4d1c)' : pct >= 50 ? '#38bdf8' : '#ef4444';
       return `
-      <div class="upgrade-card">
-        <div class="upgrade-info">
-          <strong>${idx + 1}º Tiro · #${sp.number} ${sp.name}${sp.isStar ? '<span class="spec-star-tag">⭐ ESTRELLA</span>' : ''}<span class="spec-form-pill ${formCls}">${sp.form.icon} ${sp.form.label}</span></strong>
-          <small>${sp.trait.icon} <strong>${sp.trait.label}:</strong> ${sp.starData?.desc || sp.trait.desc} · 📊 ${statsStr}</small>
+      <div class="upgrade-card specialist-card ${sp.isStar ? 'market-star-card' : ''}">
+        <div class="spec-card-left">
+          <div class="spec-num-badge ${sp.isStar ? 'is-star' : ''}">#${sp.number}</div>
+          <div class="upgrade-info">
+            <div class="spec-title-line">
+              <strong>${idx + 1}º · ${sp.name}</strong>
+              ${sp.isStar ? '<span class="spec-star-tag">⭐ ESTRELLA</span>' : ''}
+              <span class="spec-form-pill ${formCls}">${sp.form.icon} ${sp.form.label}</span>
+            </div>
+            <small>${sp.trait.icon} <strong>${sp.trait.label}:</strong> ${sp.starData?.desc || sp.trait.desc}</small>
+            <div class="spec-stat-line">
+              <span>📊 ${statsStr}</span>
+              <div class="pulse-track" style="flex:1;max-width:110px;"><div class="pulse-fill" style="width:${pct ?? 0}%;background:${barCol};"></div></div>
+            </div>
+          </div>
         </div>
-        <div style="display:flex;gap:4px;">
-          <button type="button" class="btn-ghost btn-compact" data-sp-up="${idx}" ${idx === 0 ? 'disabled' : ''}>⬆</button>
-          <button type="button" class="btn-ghost btn-compact" data-sp-dn="${idx}" ${idx === 4 ? 'disabled' : ''}>⬇</button>
+        <div class="spec-order-btns">
+          <button type="button" class="btn-ghost btn-compact" data-sp-up="${idx}" ${idx === 0 ? 'disabled' : ''} aria-label="Subir turno">⬆</button>
+          <button type="button" class="btn-ghost btn-compact" data-sp-dn="${idx}" ${idx === 4 ? 'disabled' : ''} aria-label="Bajar turno">⬇</button>
         </div>
       </div>`;
     }).join('');
@@ -1314,10 +1330,16 @@ export class UIController {
         const owned = c.signedKeeper?.id === gk.id;
         const canBuy = !owned && (c.clubBudget || 0) >= gk.cost;
         return `
-          <div class="upgrade-card">
-            <div class="upgrade-info">
-              <strong>${gk.icon} ${gk.name}${owned ? '<span class="spec-star-tag">✓ TITULAR</span>' : ''}</strong>
-              <small>${gk.desc}</small>
+          <div class="upgrade-card market-star-card ${owned ? 'is-owned' : ''}">
+            <div class="spec-card-left">
+              <div class="spec-num-badge is-star">${gk.icon}</div>
+              <div class="upgrade-info">
+                <div class="spec-title-line">
+                  <strong>${gk.name}</strong>
+                  ${owned ? '<span class="spec-star-tag">✓ TITULAR</span>' : `<span class="spec-form-pill form-hot">+${gk.ratingBonus}★ Club</span>`}
+                </div>
+                <small>${gk.desc}</small>
+              </div>
             </div>
             <button type="button" class="${owned ? 'btn-ghost' : 'btn-gold'} btn-compact" data-buy-gk="${gk.id}" ${canBuy ? '' : 'disabled'}>
               ${owned ? '✓ Fichado' : `${gk.cost.toFixed(1)} M€`}
@@ -1343,10 +1365,16 @@ export class UIController {
         const canBuy = !owned && (c.clubBudget || 0) >= sp.cost;
         const targetSlot = idx % 5;
         return `
-          <div class="upgrade-card">
-            <div class="upgrade-info">
-              <strong>⭐ #${sp.number} ${sp.name} <small style="color:#fde047;">(Slot ${targetSlot + 1}º)</small></strong>
-              <small>${sp.desc}</small>
+          <div class="upgrade-card market-star-card ${owned ? 'is-owned' : ''}">
+            <div class="spec-card-left">
+              <div class="spec-num-badge is-star">#${sp.number}</div>
+              <div class="upgrade-info">
+                <div class="spec-title-line">
+                  <strong>${sp.name}</strong>
+                  <span class="spec-star-tag">Turno ${targetSlot + 1}º</span>
+                </div>
+                <small>${sp.desc}</small>
+              </div>
             </div>
             <button type="button" class="${owned ? 'btn-ghost' : 'btn-gold'} btn-compact" data-buy-sp="${sp.id}" data-buy-slot="${targetSlot}" ${canBuy ? '' : 'disabled'}>
               ${owned ? '✓ En plantilla' : `${sp.cost.toFixed(1)} M€`}
@@ -1902,72 +1930,113 @@ export class UIController {
     if (!tourney) return '';
     const comp = INTERNATIONAL_COMPETITIONS[tourney.compId];
     const stage = getIntlStage(tourney);
+    const stageTxt = INTL_STAGE_LABELS[stage] || 'Finalizada';
     const bestRunners = getIntlBestRunnersUpIds(tourney);
     const isWc = tourney.compId === 'worldcup';
 
-    const renderKoCard = (title, matches) => {
-      if (!matches || !matches.length) return '';
+    const champBanner = tourney.champion
+      ? `<div class="saved-banner" style="margin:0 0 14px;background:linear-gradient(135deg, rgba(245,158,11,0.2), rgba(16,15,20,0.96));border-color:rgba(250,204,21,0.58);">
+           <div class="saved-info">
+             ${createShieldSVG(TEAM_MAP[tourney.champion], 40)}
+             <div class="saved-meta-text">
+               <span class="saved-kicker" style="color:#fde047;">Campeón ${comp.abbr}</span>
+               <strong>🏆 ${TEAM_MAP[tourney.champion].name}</strong>
+               <small>${comp.name}</small>
+             </div>
+           </div>
+         </div>`
+      : `<div class="league-banner-row" style="margin-bottom:10px;">
+           <div class="league-banner-title">${comp.icon} ${comp.name} (${tourney.teams.length} selecciones)</div>
+           <span class="badge ${isWc ? 'badge-uel' : 'badge-ucl'}">${stageTxt}</span>
+         </div>`;
+
+    const groupsHtml = tourney.groups.map(g => {
+      const rows = getIntlGroupStandings(g);
+      const fixturesHtml = g.rounds.map((rnd, rIdx) =>
+        rnd.map(m => {
+          const hm = TEAM_MAP[m.home];
+          const am = TEAM_MAP[m.away];
+          const isUserM = m.home === highlightTeamId || m.away === highlightTeamId;
+          return `
+            <div class="group-fix-row ${isUserM ? 'is-user' : ''}">
+              <span class="gf-j">J${rIdx + 1}</span>
+              <span class="gf-home">${hm ? hm.abbr : m.home}</span>
+              <span class="gf-sc">${m.played ? `${m.homeGoals}-${m.awayGoals}` : 'vs'}</span>
+              <span class="gf-away">${am ? am.abbr : m.away}</span>
+            </div>`;
+        }).join('')
+      ).join('');
+
       return `
-        <div class="ko-stage-block">
-          <div class="field-label" style="margin-bottom:6px;">${title}</div>
-          <div class="ko-grid">
-            ${matches.map(m => {
-              const h = TEAM_MAP[m.home], a = TEAM_MAP[m.away];
-              const isU = m.home === highlightTeamId || m.away === highlightTeamId;
-              return `
-                <div class="ko-match-card ${isU ? 'user-fixture' : ''}">
-                  <div class="ko-team ${m.winner === m.home ? 'winner' : ''}">${createShieldSVG(h, 20)}<span>${h.name}</span><strong>${m.played ? m.homeGoals : '-'}</strong></div>
-                  <div class="ko-team ${m.winner === m.away ? 'winner' : ''}">${createShieldSVG(a, 20)}<span>${a.name}</span><strong>${m.played ? m.awayGoals : '-'}</strong></div>
-                </div>`;
-            }).join('')}
+        <div class="group-card">
+          <h5>Grupo ${g.name}</h5>
+          <div class="table-wrap">
+            <table class="standings compact-group">
+              <thead><tr><th class="col-pos">#</th><th class="col-team">Selección</th><th>PJ</th><th>DG</th><th class="col-pts-h">Pts</th></tr></thead>
+              <tbody>
+                ${rows.map((r, idx) => {
+                  const q = isWc ? idx < 2 : (idx === 0 || (idx === 1 && bestRunners.has(r.id)));
+                  return `
+                  <tr class="${r.id === highlightTeamId ? 'user-row' : ''}">
+                    <td class="col-pos">${q ? '<span class="zone-bar z-champions"></span>' : ''}${idx + 1}</td>
+                    <td class="col-team"><div class="team-cell-flex">${createShieldSVG(r.team, 18)}<span>${r.team.name}</span></div></td>
+                    <td>${r.pj}</td>
+                    <td>${r.dg > 0 ? '+' + r.dg : r.dg}</td>
+                    <td class="col-pts"><span class="pts-chip">${r.pts}</span></td>
+                  </tr>`;
+                }).join('')}
+              </tbody>
+            </table>
+          </div>
+          <div class="group-fixtures-mini">${fixturesHtml}</div>
+        </div>`;
+    }).join('');
+
+    const renderBracketMatch = m => {
+      if (!m) {
+        return `<div class="bracket-match" style="color:var(--muted);text-align:center;padding:12px;">Por definir</div>`;
+      }
+      const h = TEAM_MAP[m.home], a = TEAM_MAP[m.away];
+      const isUser = m.home === highlightTeamId || m.away === highlightTeamId;
+      return `
+        <div class="bracket-match ${isUser ? 'user-fixture' : ''}">
+          <div class="bracket-row ${m.winner === m.home ? 'winner' : ''}">
+            <div class="bracket-row-team">${createShieldSVG(h, 18)}<span>${h.name}</span></div>
+            <strong>${m.played ? m.homeGoals : '-'}</strong>
+          </div>
+          <div class="bracket-row ${m.winner === m.away ? 'winner' : ''}">
+            <div class="bracket-row-team">${createShieldSVG(a, 18)}<span>${a.name}</span></div>
+            <strong>${m.played ? m.awayGoals : '-'}</strong>
           </div>
         </div>`;
     };
 
-    const champBanner = tourney.champion ? `
-      <div class="euro-champ-banner" style="border-color:${comp.accent};">
-        <div>🏆 CAMPEÓN · ${comp.name.toUpperCase()}</div>
-        <div style="display:flex;align-items:center;justify-content:center;gap:10px;margin-top:6px;">
-          ${createShieldSVG(TEAM_MAP[tourney.champion], 34)}
-          <strong style="font-size:1.15rem;">${TEAM_MAP[tourney.champion].name}</strong>
-        </div>
-      </div>` : '';
+    const r16List = tourney.r16 || Array(8).fill(null);
+    const qfList = tourney.qf || Array(4).fill(null);
+    const sfList = tourney.sf || Array(2).fill(null);
+    const groupRuleText = isWc
+      ? 'Fase de Grupos (Top 2 de cada grupo pasan a Octavos de Final)'
+      : 'Fase de Grupos (6 líderes + 2 mejores segundos pasan a Cuartos)';
 
-    const koHtml = [
-      tourney.final ? renderKoCard('🏆 Gran Final', [tourney.final]) : '',
-      renderKoCard('🔥 Semifinales', tourney.sf),
-      renderKoCard('⚡ Cuartos de Final', tourney.qf),
-      renderKoCard('⚔️ Octavos de Final', tourney.r16)
-    ].filter(Boolean).join('');
+    const bracketHtml = isWc
+      ? `<div class="bracket-grid bracket-grid-4">
+           <div class="bracket-col"><h5>Octavos de Final</h5>${r16List.map(renderBracketMatch).join('')}</div>
+           <div class="bracket-col"><h5>Cuartos de Final</h5>${qfList.map(renderBracketMatch).join('')}</div>
+           <div class="bracket-col"><h5>Semifinales</h5>${sfList.map(renderBracketMatch).join('')}</div>
+           <div class="bracket-col"><h5>🏆 Gran Final</h5>${renderBracketMatch(tourney.final)}</div>
+         </div>`
+      : `<div class="bracket-grid">
+           <div class="bracket-col"><h5>Cuartos de Final</h5>${qfList.map(renderBracketMatch).join('')}</div>
+           <div class="bracket-col"><h5>Semifinales</h5>${sfList.map(renderBracketMatch).join('')}</div>
+           <div class="bracket-col"><h5>🏆 Gran Final</h5>${renderBracketMatch(tourney.final)}</div>
+         </div>`;
 
-    const groupsHtml = `
-      <div class="field-label" style="margin:12px 0 8px;">📊 Fase de Grupos (${isWc ? 'pasan los 2 primeros de cada grupo' : 'pasan los 6 primeros + 2 mejores segundos'})</div>
-      <div class="euro-groups-grid">
-        ${tourney.groups.map(g => {
-          const rows = getIntlGroupStandings(g);
-          return `
-            <div class="euro-group-card">
-              <div class="euro-group-head">Grupo ${g.name}</div>
-              <table class="euro-group-table">
-                <thead><tr><th>#</th><th>Selección</th><th>PJ</th><th>DG</th><th>Pts</th></tr></thead>
-                <tbody>
-                  ${rows.map((r, idx) => {
-                    const q = isWc ? idx < 2 : (idx === 0 || (idx === 1 && bestRunners.has(r.id)));
-                    return `<tr class="${r.id === highlightTeamId ? 'user-row' : ''}">
-                      <td>${q ? '<span class="zone-bar z-champions"></span>' : ''}${idx + 1}</td>
-                      <td><div class="team-cell-flex">${createShieldSVG(r.team, 18)}<span>${r.team.name}</span></div></td>
-                      <td>${r.pj}</td>
-                      <td>${r.dg > 0 ? '+' + r.dg : r.dg}</td>
-                      <td><strong>${r.pts}</strong></td>
-                    </tr>`;
-                  }).join('')}
-                </tbody>
-              </table>
-            </div>`;
-        }).join('')}
-      </div>`;
-
-    return `${champBanner}${koHtml}${groupsHtml}`;
+    return `
+      ${champBanner}
+      <div class="field-label" style="margin-bottom:6px;">${groupRuleText}</div>
+      <div class="euro-groups-grid">${groupsHtml}</div>
+      <div class="field-label" style="margin-bottom:4px;">Cuadro Eliminatorio (Muerte Súbita)</div>
+      ${bracketHtml}`;
   }
 
   renderIntlHub() {
@@ -1993,6 +2062,10 @@ export class UIController {
     const simBtn = $('btn-sim-intl-rest');
     const newBtn = $('btn-new-intl-done');
     const strip = $('intl-cup-adaptive-strip');
+    const matchCard = $('intl-cup-match-card');
+    if (matchCard) {
+      matchCard.className = `next-match-card ${cup.compId === 'euro' ? 'theme-ucl' : 'theme-playoff'}`;
+    }
 
     if (pending) {
       const h = TEAM_MAP[pending.match.home];
@@ -2001,21 +2074,37 @@ export class UIController {
       const rival = isHome ? a : h;
       const { homeKit, awayKit } = resolveMatchKits(h, a);
       $('intl-cup-next-matchup').innerHTML = `
-        <div class="matchup-team">${createShieldSVG(h, 40)}<strong>${h.name}</strong><small>${renderMiniKitSVG(homeKit, 15)} ★${h.rating}</small></div>
-        <div class="matchup-vs">VS</div>
-        <div class="matchup-team">${createShieldSVG(a, 40)}<strong>${a.name}</strong><small>${renderMiniKitSVG(awayKit, 15)} ★${a.rating}</small></div>`;
-      $('intl-cup-match-stadium').textContent = `🏟️ ${h.stadium} · ${pending.stageLabel}`;
+        <div class="matchup-team">
+          <div class="matchup-crest-ring">${createShieldSVG(h, 42)}</div>
+          <strong>${h.name}</strong>
+          <span>${h.id === cup.userTeamId ? 'Local (Tú)' : 'Local'} · ★${h.rating}</span>
+          <span class="kit-tag-inline">${renderMiniKitSVG(homeKit, 16)} 1ª Eq.</span>
+        </div>
+        <div class="vs-pill">VS</div>
+        <div class="matchup-team">
+          <div class="matchup-crest-ring">${createShieldSVG(a, 42)}</div>
+          <strong>${a.name}</strong>
+          <span>${a.id === cup.userTeamId ? 'Visitante (Tú)' : 'Visitante'} · ★${a.rating}</span>
+          <span class="kit-tag-inline is-away">${renderMiniKitSVG(awayKit, 16)} 2ª Eq.</span>
+        </div>`;
+      $('intl-cup-match-stadium').textContent = `🏟️ ${h.stadium}${pending.isKnockout ? ' · Muerte súbita' : ''}`;
       strip.style.display = 'flex';
       strip.innerHTML = this.renderAdaptiveStripHTML(uTeam, rival, cup.difficulty, {
         isKnockout: pending.isKnockout, isAway: !isHome, competitionTheme: cup.compId
       });
       $('intl-cup-status-strip').textContent = `En competición · ${pending.stageLabel}`;
       playBtn.style.display = 'inline-flex';
+      playBtn.textContent = `${comp.icon} Jugar ${pending.stageLabel}`;
       simBtn.style.display = 'none';
       newBtn.style.display = 'none';
     } else if (stage !== 'finished') {
-      $('intl-cup-next-matchup').innerHTML = `<div style="padding:12px 0;color:var(--muted);">Tu selección fue eliminada. Puedes simular el resto del torneo para conocer al campeón.</div>`;
-      $('intl-cup-match-stadium').textContent = `${comp.name} · ${INTL_STAGE_LABELS[stage]}`;
+      $('intl-cup-next-matchup').innerHTML = `
+        <div class="matchup-team">
+          <div class="matchup-crest-ring">${createShieldSVG(uTeam, 42)}</div>
+          <strong>${uTeam.name}</strong>
+          <span>Eliminado del torneo</span>
+        </div>`;
+      $('intl-cup-match-stadium').textContent = 'Puedes simular el resto del torneo para conocer al campeón.';
       strip.style.display = 'none';
       $('intl-cup-status-strip').textContent = 'Eliminado del torneo';
       playBtn.style.display = 'none';
@@ -2025,14 +2114,12 @@ export class UIController {
       const champ = TEAM_MAP[tourney.champion];
       const won = tourney.champion === cup.userTeamId;
       $('intl-cup-next-matchup').innerHTML = `
-        <div style="display:flex;align-items:center;justify-content:center;gap:12px;padding:10px 0;">
-          ${createShieldSVG(champ, 44)}
-          <div>
-            <div style="font-size:0.78rem;color:#facc15;font-weight:800;">🏆 CAMPEÓN ${comp.abbr}</div>
-            <strong style="font-size:1.15rem;">${champ.name}</strong>
-          </div>
+        <div class="matchup-team">
+          <div class="matchup-crest-ring">${createShieldSVG(champ, 44)}</div>
+          <strong>🏆 Campeón: ${champ.name}</strong>
+          <span>${won ? `¡Has levantado ${comp.name}!` : `${comp.name} finalizada`}</span>
         </div>`;
-      $('intl-cup-match-stadium').textContent = won ? `🎉 ¡Campeón histórico de ${comp.name}!` : `${comp.name} finalizada`;
+      $('intl-cup-match-stadium').textContent = '';
       strip.style.display = 'none';
       $('intl-cup-status-strip').textContent = won ? `🏆 ¡CAMPEÓN DE ${comp.name.toUpperCase()}!` : `Campeón: ${champ.name}`;
       playBtn.style.display = 'none';
@@ -3005,6 +3092,7 @@ export class UIController {
 
     $('btn-nav-career').onclick = () => this.renderCareerHub();
     if ($('btn-nav-cup')) $('btn-nav-cup').onclick = () => this.renderEuroCupHub();
+    if ($('btn-nav-intl')) $('btn-nav-intl').onclick = () => this.renderIntlHub();
     $('btn-open-achievements').onclick = () => {
       audio.playClick(560);
       this.renderAchievementsModal();

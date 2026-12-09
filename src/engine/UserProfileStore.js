@@ -169,8 +169,14 @@ export function renderHeatmapCardHTML(hm = getShotHeatmap()) {
   return `
     <div class="heatmap-notebook-card">
       <div class="heatmap-head">
-        <div class="field-label" style="margin:0;">📓 Libreta del Portero · Mapa de Calor</div>
-        <span class="hm-totals">${totalGoals}/${totalShots} goles · ${totalSaves}/${totalDives} paradas</span>
+        <div>
+          <span class="section-kicker" style="margin-bottom:1px;">Scouting &amp; Telemetría</span>
+          <div class="heatmap-title">📓 Libreta del Portero · Mapa de Calor</div>
+        </div>
+        <div class="hm-totals-pills">
+          <span class="hm-pill hm-pill-fire">🎯 ${totalGoals}/${totalShots} goles</span>
+          <span class="hm-pill hm-pill-ice">🧤 ${totalSaves}/${totalDives} paradas</span>
+        </div>
       </div>
       <div class="heatmap-dual-grid">
         <div class="heatmap-col">

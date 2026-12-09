@@ -1045,6 +1045,243 @@ body.in-match .btn-primary {
   .kinetic-ticker-track { font-size: 0.7rem; }
 }
 
+/* ==================== COHESIÓN CARBONO & FUEGO EN NUEVOS MENÚS ==================== */
+
+/* Selector Mundial 2026 / Eurocopa coherente con .hub-euro-bar */
+.hub-intl-bar {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 7px;
+}
+.euro-pill.euro-wc {
+  background: rgba(245, 158, 11, 0.1);
+  border-color: rgba(250, 204, 21, 0.34);
+  color: #fde68a;
+}
+.euro-pill.euro-wc.active {
+  background: linear-gradient(135deg, #065f46, #0f766e 55%, #b45309);
+  border-color: #fde047;
+  color: #ffffff;
+  box-shadow: 0 6px 18px rgba(15, 118, 110, 0.36);
+}
+.national-flag-badge {
+  background: radial-gradient(circle at 30% 30%, rgba(255, 77, 28, 0.16), rgba(12, 12, 16, 0.94));
+  border: 1.5px solid rgba(255, 255, 255, 0.18);
+  box-shadow: 0 3px 10px rgba(0, 0, 0, 0.45);
+}
+
+/* Modal Ajustes — Editorial Carbono & Fuego */
+.settings-modal-box {
+  text-align: left;
+  max-width: 520px;
+}
+.settings-modal-box .setting-row {
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.042), rgba(255, 255, 255, 0.02));
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  border-left: 3px solid #ff4d1c;
+  border-radius: 12px;
+  padding: 11px 12px;
+  transition: border-color 0.18s ease, background 0.18s ease;
+}
+.settings-modal-box .setting-row:hover {
+  border-color: rgba(255, 77, 28, 0.45);
+  background: rgba(255, 77, 28, 0.07);
+}
+.setting-lead {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+  flex: 1;
+}
+.setting-ico {
+  width: 38px;
+  height: 38px;
+  border-radius: 10px;
+  background: rgba(255, 77, 28, 0.14);
+  border: 1px solid rgba(255, 77, 28, 0.36);
+  display: grid;
+  place-items: center;
+  font-size: 1.05rem;
+  flex-shrink: 0;
+}
+.s11-range {
+  -webkit-appearance: none;
+  appearance: none;
+  height: 6px;
+  border-radius: 999px;
+  background: linear-gradient(90deg, rgba(255, 77, 28, 0.55), rgba(250, 204, 21, 0.55));
+  outline: none;
+}
+.s11-range::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  background: linear-gradient(135deg, #ff4d1c, #facc15);
+  border: 2px solid #09090c;
+  box-shadow: 0 0 10px rgba(255, 77, 28, 0.55);
+  cursor: pointer;
+}
+.vol-badge {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 3px 7px;
+  border-radius: 7px;
+  background: rgba(9, 9, 12, 0.8);
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  color: #fde047 !important;
+  font-family: var(--font-display);
+  font-size: 0.84rem !important;
+  min-width: 42px !important;
+}
+.toggle-pill-btn {
+  border-radius: 999px;
+  background: rgba(9, 9, 12, 0.82);
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  color: var(--muted);
+  font-family: var(--font-display);
+  font-size: 0.86rem;
+  letter-spacing: 0.6px;
+  min-width: 74px;
+  min-height: 36px;
+}
+.toggle-pill-btn.active {
+  background: linear-gradient(135deg, #ff4d1c, #f59e0b) !important;
+  border-color: #fde047 !important;
+  color: #09090b !important;
+  box-shadow: 0 4px 14px rgba(255, 77, 28, 0.36);
+}
+
+/* Especialistas & Mercado de Estrellas — Carbono & Fuego */
+.specialist-card,
+.market-star-card {
+  border-left: 3px solid #ff4d1c !important;
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.042), rgba(14, 14, 18, 0.86)) !important;
+}
+.market-star-card {
+  border-left-color: #facc15 !important;
+  border-color: rgba(250, 204, 21, 0.28) !important;
+}
+.market-star-card.is-owned {
+  border-color: rgba(34, 197, 94, 0.45) !important;
+  background: rgba(34, 197, 94, 0.08) !important;
+}
+.spec-card-left {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  min-width: 0;
+  flex: 1;
+}
+.spec-num-badge {
+  width: 36px;
+  height: 36px;
+  border-radius: 10px;
+  background: rgba(255, 77, 28, 0.16);
+  border: 1px solid rgba(255, 77, 28, 0.45);
+  color: #fed7aa;
+  font-family: var(--font-display);
+  font-size: 0.96rem;
+  font-weight: 800;
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+}
+.spec-num-badge.is-star {
+  background: linear-gradient(135deg, rgba(250, 204, 21, 0.25), rgba(255, 77, 28, 0.22));
+  border-color: rgba(250, 204, 21, 0.65);
+  color: #fde047;
+}
+.spec-title-line {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+.spec-stat-line {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 4px;
+  font-size: 0.7rem;
+  font-weight: 700;
+  color: #cbd5e1;
+}
+.spec-order-btns {
+  display: flex;
+  gap: 5px;
+  flex-shrink: 0;
+}
+@media (max-width: 520px) {
+  .spec-order-btns {
+    width: 100%;
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+  }
+  .spec-order-btns button { width: 100%; }
+}
+
+/* Libreta del Portero (Mapa de Calor) — Carbono & Fuego */
+.heatmap-notebook-card {
+  background:
+    radial-gradient(ellipse 85% 60% at 50% -25%, rgba(255, 77, 28, 0.16), transparent 65%),
+    linear-gradient(180deg, rgba(22, 21, 26, 0.95), rgba(11, 11, 15, 0.98)) !important;
+  border: 1px solid rgba(255, 77, 28, 0.32) !important;
+  border-top: 2px solid #ff4d1c !important;
+  border-radius: 14px;
+  padding: 13px;
+}
+.heatmap-title {
+  font-family: var(--font-display);
+  font-size: 1.05rem;
+  font-weight: 800;
+  letter-spacing: 0.5px;
+  text-transform: uppercase;
+  color: #ffffff;
+}
+.hm-totals-pills {
+  display: flex;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+.hm-pill {
+  font-size: 0.69rem;
+  font-weight: 800;
+  padding: 3px 8px;
+  border-radius: 999px;
+  border: 1px solid rgba(255, 255, 255, 0.14);
+}
+.hm-pill-fire {
+  background: rgba(255, 77, 28, 0.16);
+  border-color: rgba(255, 77, 28, 0.45);
+  color: #fed7aa;
+}
+.hm-pill-ice {
+  background: rgba(56, 189, 248, 0.14);
+  border-color: rgba(56, 189, 248, 0.4);
+  color: #bae6fd;
+}
+.heatmap-goal-frame {
+  background:
+    repeating-linear-gradient(0deg, rgba(255, 255, 255, 0.03) 0 1px, transparent 1px 10px),
+    repeating-linear-gradient(90deg, rgba(255, 255, 255, 0.03) 0 1px, transparent 1px 10px),
+    rgba(8, 8, 12, 0.88) !important;
+  border: 2.5px solid rgba(255, 255, 255, 0.65) !important;
+  border-bottom: 2px dashed rgba(255, 77, 28, 0.55) !important;
+  box-shadow: inset 0 6px 18px rgba(0, 0, 0, 0.65);
+}
+
+/* Auth recuperación en tonos cálidos Carbono & Fuego */
+.auth-forgot-link {
+  color: #fb923c !important;
+}
+.auth-forgot-link:hover {
+  color: #fde047 !important;
+}
+
 @media (prefers-reduced-motion: reduce) {
   .ember-ambient-bg,
   .hero-ember-glow,

@@ -12,11 +12,11 @@
   <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:ital,wght@0,700;0,800;1,800&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet">
   <link rel="icon" type="image/svg+xml" href="./assets/favicon.svg">
   <link rel="manifest" href="./manifest.json">
-  <link rel="stylesheet" href="./styles/tokens.css?v=431">
-  <link rel="stylesheet" href="./styles/base.css?v=431">
-  <link rel="stylesheet" href="./styles/views.css?v=431">
-  <link rel="stylesheet" href="./styles/match.css?v=431">
-  <link rel="stylesheet" href="./styles/themes.css?v=431">
+  <link rel="stylesheet" href="./styles/tokens.css?v=432">
+  <link rel="stylesheet" href="./styles/base.css?v=432">
+  <link rel="stylesheet" href="./styles/views.css?v=432">
+  <link rel="stylesheet" href="./styles/match.css?v=432">
+  <link rel="stylesheet" href="./styles/themes.css?v=432">
 </head>
 <body>
 <div class="ember-ambient-bg" aria-hidden="true"></div>
@@ -38,6 +38,9 @@
       </button>
       <button class="icon-btn" id="btn-nav-cup" style="display:none;">
         <span>⭐</span><span class="btn-label-sm">Europa</span>
+      </button>
+      <button class="icon-btn" id="btn-nav-intl" style="display:none;">
+        <span>🌍</span><span class="btn-label-sm">Mundial</span>
       </button>
       <button class="icon-btn" id="btn-open-achievements" aria-label="Logros y trofeos">
         <span>🏅</span><span class="btn-label-sm">Logros</span>
@@ -518,9 +521,9 @@
         <div class="setup-options-row">
           <div class="opt-group">
             <div class="field-label">1. Competición Internacional</div>
-            <div class="segmented segmented-full" id="intl-setup-comp-seg">
-              <button type="button" class="active" data-comp="worldcup">🌍 Mundial 2026 (32)</button>
-              <button type="button" data-comp="euro">🇪🇺 Eurocopa (24)</button>
+            <div class="hub-euro-bar hub-intl-bar" id="intl-setup-comp-seg" style="margin-bottom:0;">
+              <button type="button" class="euro-pill euro-wc active" data-comp="worldcup">🌍 Mundial 2026 (32)</button>
+              <button type="button" class="euro-pill euro-ucl" data-comp="euro">🇪🇺 Eurocopa (24)</button>
             </div>
           </div>
           <div class="opt-group">
@@ -531,6 +534,9 @@
               <button type="button" data-diff="legend">Leyenda</button>
             </div>
           </div>
+        </div>
+        <div class="adaptive-info-note">
+          🌍 <strong>Formato Oficial:</strong> Fase de Grupos a 3 jornadas + Eliminatorias a muerte súbita hasta la Gran Final con Ceremonia de Trofeo.
         </div>
         <div class="setup-search-wrap">
           <div class="field-label">2. Elige tu selección nacional</div>
@@ -1010,48 +1016,61 @@
 
 <!-- MODAL AJUSTES (AUDIO, RENDIMIENTO, DALTÓNICO Y OFFLINE PWA) -->
 <div class="modal-backdrop" id="modal-settings">
-  <div class="modal-box">
+  <div class="modal-box settings-modal-box">
     <div class="event-modal-badge">⚙️ AJUSTES STRIKE11</div>
     <h3>Audio, Gráficos y Accesibilidad</h3>
+    <p style="margin-bottom:10px;">Personaliza la atmósfera del estadio, el rendimiento en móvil y el contraste visual.</p>
     <div class="settings-list">
       <div class="setting-row">
-        <div class="setting-copy">
-          <strong>🔊 Efectos (SFX)</strong>
-          <small>Disparos, silbato, palos, paradas y red</small>
+        <div class="setting-lead">
+          <div class="setting-ico">🔊</div>
+          <div class="setting-copy">
+            <strong>Efectos de Partido (SFX)</strong>
+            <small>Disparos, silbato, palos, paradas y red</small>
+          </div>
         </div>
         <div class="vol-slider-wrap">
-          <input type="range" id="set-sfx-vol" min="0" max="100" value="85">
-          <span id="set-sfx-val">85%</span>
+          <input type="range" id="set-sfx-vol" class="s11-range" min="0" max="100" value="85">
+          <span class="vol-badge" id="set-sfx-val">85%</span>
         </div>
       </div>
       <div class="setting-row">
-        <div class="setting-copy">
-          <strong>🏟️ Ambiente de Estadio</strong>
-          <small>Grada continua, lluvia, viento y pitidos visitante</small>
+        <div class="setting-lead">
+          <div class="setting-ico">🏟️</div>
+          <div class="setting-copy">
+            <strong>Ambiente de Estadio</strong>
+            <small>Grada continua, lluvia, viento y pitidos visitante</small>
+          </div>
         </div>
         <div class="vol-slider-wrap">
-          <input type="range" id="set-amb-vol" min="0" max="100" value="55">
-          <span id="set-amb-val">55%</span>
+          <input type="range" id="set-amb-vol" class="s11-range" min="0" max="100" value="55">
+          <span class="vol-badge" id="set-amb-val">55%</span>
         </div>
       </div>
       <div class="setting-row">
-        <div class="setting-copy">
-          <strong>🔋 Modo Ahorro de Batería</strong>
-          <small>Gráficos ligeros (menos partículas) para móviles</small>
+        <div class="setting-lead">
+          <div class="setting-ico">🔋</div>
+          <div class="setting-copy">
+            <strong>Modo Ahorro de Batería</strong>
+            <small>Gráficos ligeros (menos partículas) para móviles</small>
+          </div>
         </div>
-        <button type="button" class="toggle-pill-btn" id="btn-toggle-lowpower">OFF</button>
+        <button type="button" class="toggle-pill-btn" id="btn-toggle-lowpower" aria-pressed="false">OFF</button>
       </div>
       <div class="setting-row">
-        <div class="setting-copy">
-          <strong>👁️ Modo Daltónico (Alto Contraste)</strong>
-          <small>Paleta Azul / Naranja accesible en medidores y puntos</small>
+        <div class="setting-lead">
+          <div class="setting-ico">👁️</div>
+          <div class="setting-copy">
+            <strong>Modo Daltónico (Alto Contraste)</strong>
+            <small>Paleta Azul / Naranja accesible en medidores y puntos</small>
+          </div>
         </div>
-        <button type="button" class="toggle-pill-btn" id="btn-toggle-colorblind">OFF</button>
+        <button type="button" class="toggle-pill-btn" id="btn-toggle-colorblind" aria-pressed="false">OFF</button>
       </div>
     </div>
-    <div class="saves-cloud-bar" id="settings-pwa-status">📶 PWA lista para jugar offline (metro / avión) y sincronizar al reconectar.</div>
+    <div class="saves-cloud-bar connected" id="settings-pwa-status">📶 PWA lista para jugar offline (metro / avión) y sincronizar al reconectar.</div>
     <div class="modal-actions">
-      <button type="button" class="btn-primary" id="btn-close-settings">Guardar y Cerrar</button>
+      <button type="button" class="btn-primary" id="btn-close-settings" style="width:100%;">✓ Guardar y Cerrar</button>
     </div>
   </div>
 </div>
@@ -1071,14 +1090,15 @@
       "./src/career/EuropeanEngine.js": "./src/career/EuropeanEngine.js?v=430",
       "./src/engine/AudioEngine.js": "./src/engine/AudioEngine.js?v=430",
       "./src/engine/PenaltyEngine.js": "./src/engine/PenaltyEngine.js?v=430",
-      "./src/engine/Renderer.js": "./src/engine/Renderer.js?v=430",
-      "./src/ui/Shields.js": "./src/ui/Shields.js?v=430",
-      "./src/ui/Storage.js": "./src/ui/Storage.js?v=430",
-      "./src/ui/CloudService.js": "./src/ui/CloudService.js?v=430",
-      "./src/ui/UIController.js": "./src/ui/UIController.js?v=430"
+      "./src/engine/Renderer.js": "./src/engine/Renderer.js?v=432",
+      "./src/engine/UserProfileStore.js": "./src/engine/UserProfileStore.js?v=432",
+      "./src/ui/Shields.js": "./src/ui/Shields.js?v=432",
+      "./src/ui/Storage.js": "./src/ui/Storage.js?v=432",
+      "./src/ui/CloudService.js": "./src/ui/CloudService.js?v=432",
+      "./src/ui/UIController.js": "./src/ui/UIController.js?v=432"
     }
   }
 </script>
-<script type="module" src="./src/main.js?v=430"></script>
+<script type="module" src="./src/main.js?v=432"></script>
 </body>
 </html>
